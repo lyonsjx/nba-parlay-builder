@@ -1,0 +1,16 @@
+{
+  "version":"strategy-simulation-v1",
+  "purpose":"Fixed, retrospective research comparisons; never a strategy optimizer or production policy update",
+  "reservationFrom":"2026-07-01",
+  "outcomePolicy":"Default: keep reservation. A separate, explicit user-authorized evaluation-only date scope is required to score reserved dates. Never change the old replay or challenger reservation.",
+  "selection":"Earliest valid pregame context per sportsbook/game/slate across the entire verified snapshot; keep incomplete pools and failed selections visible. No outcome-based case sampling.",
+  "training":"None; no parameter fitting, tuning, strategy selection or promotion",
+  "chronology":{"earlyInputAuditThrough":"2026-10-22","developmentDescriptionThrough":"2026-10-23","laterDescriptionFrom":"2026-10-24","warning":"All dates were previously inspected in other research; the later date is not a fresh holdout. No policies are tuned between periods."},
+  "strategyParameters":{"stake":25,"boost":0,"funding":"cash","minLegs":3,"maxLegs":8,"preferredHit":80,"targetStrength":0.75,"defaultTarget":200,"probabilityFloors":[70,80,90],"softReturnTargets":[100,200,400],"higherProbabilityMinimumReturn":100,"higherPayoutMinimumReturn":300,"higherPayoutMinimumTicketProbability":0.10},
+  "search":{"clockChecks":4096,"nodesPerCheck":64,"maxApproximateNodes":262144,"nodeMemoryMiB":512,"processTimeoutSecondsPerCase":60,"concurrency":1,"warning":"Deterministic work allowance, not 2500ms wall time. Proof only covers completed threshold searches; never global Balanced utility."},
+  "uncertainty":{"seed":20261025,"bootstrapRepetitions":1000,"minimumDateGroups":6,"unit":"paired game-date clusters; strict shared-player/game/date connected-component sensitivity"},
+  "accounting":"Fixed virtual $25 per selected ticket per strategy. Alternative strategies are never summed as one wager portfolio. DNP/unknown outcomes do not become losses or automatic refunds. Drawdown is end-of-slate hypothetical scenario drawdown only when complete outcomes exist, not real money profit.",
+  "quotes":"Require exact book/contracts, price signature, funding/stake/boost, pre-tip timestamp, availability no later than decision and <=15min old. No later quote substitution, reconstructed odds, cross-ticket ratios or executable-price claim.",
+  "productionChanges":false,"shadowChanges":false,"networkDuringSelection":false,
+  "resources":"Black-Box, sequential 512MiB Node children, existing read-only verified backup, anticipated under 10 minutes and <1GiB working memory; no provider calls or production simulation."
+}

@@ -790,3 +790,35 @@ Production scoring, probability models, frozen shadow forecasts, journals,
 settlement and scheduled collection remain unchanged. No deployment is authorized
 by this audit. Timing-limited incumbents may differ on a rerun; deterministic
 small-pool enumeration and its input hashes provide the mathematical reproduction.
+
+
+## Historical SGP strategy simulation
+
+The research-only [strategy simulator](reports/strategy-simulation/report.html)
+compares nine fixed policies on every eligible earliest pregame game/book snapshot.
+It supports six-leg/flexible selection, higher-probability and higher-payout roles,
+explicit per-leg probability floors and different soft return targets. Every paper
+ticket keeps a fixed $25 stake, one game and one sportsbook. No wager is placed.
+
+The selector runs without labels/network in a temporary source-only Node sandbox.
+Selections are hash-locked before the separate final-box grading stage. NBA event
+grades are distinct from bookmaker cash settlements; DNP/missing/conflicting data
+are ungradable. Exact quote references must match the original contracts, prices,
+time and terms. Multiplied prices never establish profitability. Outcome metrics,
+calibration, slate-level scenario drawdown and grouped uncertainty are unavailable
+when labels, quotes or date coverage are insufficient.
+
+The existing prospective-season reservation stays active by default. An explicit,
+documented evaluation-only date exception may be supplied for this isolated study;
+it never authorizes training, tuning, model promotion or frozen-pilot changes. The
+initial real archive has three dates, insufficient for independent validation.
+See [eligibility](reports/strategy-simulation/data-eligibility-audit.md),
+[strategies](reports/strategy-simulation/strategy-definitions.md),
+[outcomes](reports/strategy-simulation/outcome-comparisons.md), and
+[reproduction](reports/strategy-simulation/reproducibility.md).
+Use `strategy_simulation.py audit`, `generate`, then `evaluate` with the documented
+read-only snapshot and fresh output directory. Focused tests: `PYTHONPATH=tests:.
+.venv/bin/python -m unittest test_strategy_simulation` and
+`node --test tests/test_strategy_policies.mjs`. Complete isolated regression:
+`.venv/bin/python tools/courtside_release.py test`. All simulations run on Black-Box;
+production strategies, stakes, models, forecasts and settlement remain unchanged.
