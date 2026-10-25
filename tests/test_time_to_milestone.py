@@ -144,6 +144,9 @@ class TimingRecoveryTests(unittest.TestCase):
     def submit(self,*args):jobs.append(args);return Future()
    s.replay.pool=Pool();queued=s.collect();self.assertEqual(queued['status'],'queued');self.assertFalse(queued['providerFetch']);jobs[0][0]()
    revised=s.get(GID);self.assertEqual(first['eventSourceHash'],revised['eventSourceHash']);self.assertNotEqual(first['officialSourceHash'],revised['officialSourceHash']);self.assertNotEqual(first['sourceHash'],revised['sourceHash'])
+   self.assertEqual(first['officialSnapshot']['totals']['101']['points'],3);self.assertEqual(revised['officialSnapshot']['totals']['101']['points'],4)
+   from courtside_replay import digest
+   self.assertEqual(digest(first['officialSnapshot']),first['officialSourceHash']);self.assertEqual(digest(revised['officialSnapshot']),revised['officialSourceHash'])
    self.assertTrue(any(r['dataQuality']=='official-reconciliation-review' for r in revised['rows']))
    with sqlite3.connect(s.path) as db:
     old=json.loads(db.execute('SELECT payload FROM pg_meta WHERE key=?',('milestone-timing:v2:'+GID+':'+first['sourceHash'],)).fetchone()[0]);self.assertEqual(old,first)

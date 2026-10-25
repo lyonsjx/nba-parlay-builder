@@ -12,8 +12,9 @@ def input_identity(evidence,official):
  # Retrieval bookkeeping is not a correction. Changed official totals are.
  event_hash=evidence.get('hash') or digest({k:v for k,v in evidence.items() if k!='fetchedAt'})
  totals={pid:{field:p.get('statistics',{}).get(field) for field in FIELDS.values()} for pid,p in official.get('players',{}).items()}
- official_hash=digest({'id':official.get('id'),'status':official.get('status'),'totals':totals})
- return {'eventSourceHash':event_hash,'officialSourceHash':official_hash,'sourceHash':digest({'event':event_hash,'official':official_hash})}
+ official_snapshot={'id':official.get('id'),'status':official.get('status'),'totals':totals}
+ official_hash=digest(official_snapshot)
+ return {'eventSourceHash':event_hash,'officialSourceHash':official_hash,'officialSnapshot':official_snapshot,'sourceHash':digest({'event':event_hash,'official':official_hash})}
 class TimingService:
  def __init__(self,root,replay):
   self.root=Path(root);self.replay=replay;self.path=self.root/'data/postgame_diagnostics.sqlite3';self.lock=threading.Lock();self.memo={};self.history=None;self.seed=None;self.health={'status':'unknown','stage':'not-run'}
