@@ -1,0 +1,14 @@
+{
+  "version": "recommendation-quality-audit-v1",
+  "purpose": "Outcome-blind engineering audit, not outcome-based policy selection or performance validation",
+  "productionChangesAllowed": false,
+  "reservation": {"from": "2026-07-01", "outcomesRead": false},
+  "inputs": "16 immutable pregame case exports from recommendation-replay; no current reports, later prices, histories or lineups added",
+  "settings": {"stake":25,"returnGoal":200,"preferredHit":80,"targetStrength":0.75,"minLegs":3,"maxLegs":8,"hardMinHit":null,"boost":0,"funding":"cash","maxRuntimeMs":2500},
+  "smallPools": "16 contracts per case, deterministic SHA256(contract key) order; exhaustive group enumeration, no outcome or probability based sampling",
+  "fullPools": "2500ms default, then 10000ms diagnostic; timing-dependent incumbent identity is reported and never called a reproducibility guarantee",
+  "counterfactuals": "Fixed six legs, no individual soft penalty (preferredHit=1), and minimum 10 effective games; diagnostic mechanisms only, never used to select a winning policy",
+  "resourceBudget": "Black-Box only, sequential workers, under 1GiB anticipated memory, under 10min computation, no network from solver, immutable SQLite snapshots",
+  "uncertainty": "Three dates cannot establish general recommendation quality; no independent-ticket confidence intervals or profit claims",
+  "pricing": "Only real append-only observations; deduplicate active comparable quote references; separate observed live/unknown timing from pregame. No fabricated quotes or transferred book ratios."
+}

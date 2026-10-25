@@ -762,3 +762,31 @@ reports/betlog-financial-audit` against a read-only online-backup snapshot on
 Black-Box. Focused checks: `PYTHONPATH=tests:. .venv/bin/python -m unittest
 test_bet_accounting` and `node --test tests/test_bet_accounting.mjs`. Full
 source-bound regression: `.venv/bin/python tools/courtside_release.py test`.
+
+
+## SGP recommendation quality audit
+
+The outcome-blind [recommendation quality audit](reports/recommendation-quality-audit/report.html)
+replays the unchanged selected-game Lab on 16 archived pregame game/book pools.
+It independently checks Bayesian sufficient-statistic arithmetic, ticket math,
+compatibility, payout thresholds and exhaustive small-pool frontiers. Full-pool
+time limits, weak-history eligibility, soft-preference incentives and real
+user-confirmed quote discrepancies are reported separately. This is an engineering
+audit, not a validated profitability study or a production policy change.
+
+See [findings](reports/recommendation-quality-audit/findings.md),
+[scoring](reports/recommendation-quality-audit/scoring-audit.md),
+[candidate coverage](reports/recommendation-quality-audit/candidate-coverage.md),
+and [reproduction](reports/recommendation-quality-audit/reproducibility.md).
+Run the inventory against an integrity-verified off-host snapshot on Black-Box:
+`.venv/bin/python quality_audit.py --snapshot /path/to/verified/generation`.
+Then run `node reports/recommendation-quality-audit/run.mjs` and
+`.venv/bin/python reports/recommendation-quality-audit/build_report.py`.
+The solver runner should use the documented Node filesystem permission sandbox.
+Focused regressions are `node --test tests/test_quality_audit.mjs` and
+`PYTHONPATH=tests:. .venv/bin/python -m unittest test_quality_audit`; the complete
+source-bound suite is `.venv/bin/python tools/courtside_release.py test`.
+Production scoring, probability models, frozen shadow forecasts, journals,
+settlement and scheduled collection remain unchanged. No deployment is authorized
+by this audit. Timing-limited incumbents may differ on a rerun; deterministic
+small-pool enumeration and its input hashes provide the mathematical reproduction.
