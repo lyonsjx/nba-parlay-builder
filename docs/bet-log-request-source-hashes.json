@@ -1,0 +1,27 @@
+{
+  "scope": "Compact journal POST payload only; preserve wager terms, exact quote provenance, retries and duplicate review. No payout, model, wager or settlement changes.",
+  "sourceHashes": {
+    "web/bet-log.js": "c6521cc04b3bd0e2a12b2862ae575d711d3ab45aa30ba987b396ae02cbb30042",
+    "web/bet-log-request.mjs": "95941e2cbb84a709bf35cf9d0be4a9f5adfbf1499d54b6a5e3b239f2a5dc82cb",
+    "tests/test_insights.py": "984f37fa40e5a4ccfc8f1651f88a8d30463ef11b247efa4cc9b67ed0b91da396",
+    "tests/test_slate_boost.py": "6a13cd65112592ad9b4a4169a23edaffe27898d6455cf148da6a5f5790d1883a",
+    "tests/timing_audit_guard.py": "c0dacfd0b29751b99068d82aae495bffba5a0eeebab3d47744347ecb016b69b5"
+  },
+  "priorHashes": {
+    "web/bet-log.js": "be4498d8353760a38ddb5b2c42a4f3db51416a4c41cef7568c80a1d8f32cd92f"
+  },
+  "sourceReversals": {
+    "web/bet-log.js": [
+      {
+        "addedText": "import {betLogRequest} from './bet-log-request.mjs';\n",
+        "priorText": "",
+        "count": 1
+      },
+      {
+        "addedText": "  const data=await api('/api/bets',betLogRequest({...(entry.draft||draft),requestId:entry.requestId,...entry.override}));\n",
+        "priorText": "  const data=await api('/api/bets',{...(entry.draft||draft),requestId:entry.requestId,...entry.override});\n",
+        "count": 1
+      }
+    ]
+  }
+}

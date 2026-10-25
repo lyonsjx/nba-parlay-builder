@@ -1,4 +1,5 @@
 import {explorerURL} from './player-explorer.mjs';
+import {betLogRequest} from './bet-log-request.mjs';
 import {accountingSummaryHTML} from './bet-accounting.mjs';
 import {playerIdentity,matchupLabel,milestoneLabel,setIdentityHTML} from './sports-identity.mjs';
 import {americanOdds,formatAmerican} from './points-math.mjs';
@@ -94,7 +95,7 @@ async function save(){
   if(entry?.fingerprint!==fingerprint||entry.betId)entry=loggedByBook[book]={fingerprint,requestId:crypto.randomUUID(),draft};
   pending={fingerprint,book,requestId:entry.requestId};
   remember();saving=true;lastSaveError='';syncBetLogButton();
-  const data=await api('/api/bets',{...(entry.draft||draft),requestId:entry.requestId,...entry.override});
+  const data=await api('/api/bets',betLogRequest({...(entry.draft||draft),requestId:entry.requestId,...entry.override}));
   entry.betId=data.bet.id;remember();
   bets=[data.bet,...bets.filter(bet=>bet.id!==data.bet.id)];
   render();config.onBetsChange?.(bets);
