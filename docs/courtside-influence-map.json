@@ -29,12 +29,12 @@
       "disconnected": null,
       "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
       "repositorySourceHashes": {
-        "server.py": "2b4213f9053bcc51d6e1aa8bb09b9615ac3645f6dbb1df7c3d7b34ab3e2802af",
+        "server.py": "a6b4fd8b84b685a802e198326551c3392a49d8ad05048abd9611d5806558f8a9",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "2b4213f9053bcc51d6e1aa8bb09b9615ac3645f6dbb1df7c3d7b34ab3e2802af",
+        "server.py": "a6b4fd8b84b685a802e198326551c3392a49d8ad05048abd9611d5806558f8a9",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
@@ -1303,5 +1303,9 @@
     "scope": "Automatic boost data refresh and status only; solver, probability, payout and frozen model sources unchanged.",
     "evidence": "reports/automatic-boost-refresh/",
     "reviewedAt": "2026-10-25T00:46:30.950312+00:00"
+  },
+  "deploymentAudit": {
+    "scope": "Source reconciliation and read-only release diagnostics; exact two-line /api/version delegation only. Model, optimizer, provider and scheduler wiring unchanged.",
+    "evidence": "reports/deployment-sync/"
   }
 }

@@ -1,0 +1,64 @@
+"""Guarded advisor release. One necessary restart installs new HTTP routes.
+Run only after idle/owned scheduler, verified backup, passed tests and prefix audit.
+"""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,os,shutil,subprocess,sys,tarfile,time,urllib.request
+ROOT=Path('/home/lyonsjx/apps/courtside');plan=json.loads(Path(sys.argv[2]).read_text());release=ROOT/('.'+plan['releaseId']);stage=release/'stage';rollback=release/'rollback';stage.mkdir(parents=True,exist_ok=True);rollback.mkdir(exist_ok=True)
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def get(path):
+ with urllib.request.urlopen('http://127.0.0.1:8766'+path,timeout=8) as r:return json.load(r)
+def service():return {k:subprocess.check_output(['systemctl','--user','show','courtside.service','-p',k,'--value'],text=True).strip() for k in ('MainPID','ActiveState','NRestarts','ActiveEnterTimestamp')}
+def health():return {k:v for k,v in get('/api/shadow/research').items() if k in ('status','error','activeJob','nextWindow','leaseOwned','lastCompletedRun')}
+def idle(h):
+ if h.get('error') or h.get('activeJob') or not h.get('leaseOwned') or h.get('status') not in ('running','degraded'):raise RuntimeError('Research must be idle, owned and without an execution error')
+ if not h.get('nextWindow') or (datetime.fromisoformat(h['nextWindow'])-datetime.now(timezone.utc)).total_seconds()<300:raise RuntimeError('Deployment requires five minutes before next collection')
+backup=json.loads(Path('/tmp/courtside-advisor-backup.json').read_text())
+if not backup.get('databases') or any(v['integrity']!='ok' for v in backup['databases'].values()):raise RuntimeError('Verified backup required')
+if (datetime.now(timezone.utc)-datetime.fromisoformat(backup['createdAt'])).total_seconds()>3600:raise RuntimeError('Backup is too old')
+before=service();h0=health();idle(h0)
+if before['ActiveState']!='active':raise RuntimeError('Main app must be healthy')
+for rel,want in plan['expectedRuntime'].items():
+ if sha(ROOT/rel)!=want:raise RuntimeError('Protected runtime changed: '+rel)
+files=plan['newHashes']
+with tarfile.open(sys.argv[1]) as tar:
+ members=tar.getmembers()
+ if {m.name for m in members}!=set(files) or any(not m.isfile() or '..' in Path(m.name).parts or Path(m.name).is_absolute() for m in members):raise RuntimeError('Invalid release archive')
+ for m in members:
+  p=stage/m.name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(tar.extractfile(m).read())
+for rel,want in files.items():
+ if sha(stage/rel)!=want:raise RuntimeError('Staged hash mismatch')
+ if (ROOT/rel).exists():
+  if rel not in plan['expectedRuntime'] and rel not in plan['existingTestHashes']:raise RuntimeError('Unexpected existing file: '+rel)
+  if rel in plan['existingTestHashes'] and sha(ROOT/rel)!=plan['existingTestHashes'][rel]:raise RuntimeError('Existing test changed: '+rel)
+  p=rollback/rel;p.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/rel,p)
+subprocess.run([str(ROOT/'.venv/bin/python'),'-m','py_compile',*[str(stage/p) for p in files if p.endswith('.py')]],check=True)
+idle(health());changed=[];restart=False
+try:
+ for rel in sorted(files,key=lambda p:(p=='server.py',p=='web/index.html',p)):
+  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_name(p.name+'.advisor-new');shutil.copy2(stage/rel,tmp);os.replace(tmp,p);changed.append(rel)
+ for rel,want in files.items():
+  if sha(ROOT/rel)!=want:raise RuntimeError('Deployed hash mismatch')
+ for rel,want in plan['expectedRuntime'].items():
+  if rel not in files and sha(ROOT/rel)!=want:raise RuntimeError('Protected file changed: '+rel)
+ idle(health());started=time.monotonic();restart=True;subprocess.run(['systemctl','--user','restart','courtside.service'],check=True,timeout=65)
+ last=None
+ for attempt in range(60):
+  try:
+   if get('/api/health').get('ok') and health().get('leaseOwned'):break
+  except Exception as e:last=str(e)
+  time.sleep(.5)
+ else:raise RuntimeError('App health/owned research did not recover: '+str(last))
+ after=service();h1=health()
+ if after['ActiveState']!='active' or h1.get('error') or not h1.get('leaseOwned'):raise RuntimeError('Research health did not recover cleanly')
+ r=get('/api/shadow/report')
+ if r.get('modelIntegrityError') or r.get('exactOptimizerError') or any(r.get('pilotIntegrityErrors',{}).values()):raise RuntimeError('Frozen model integrity problem')
+ result={'status':'deployed','completedAt':datetime.now(timezone.utc).isoformat(),'releaseId':plan['releaseId'],'files':files,'serviceBefore':before,'serviceAfter':after,'controlledRestarts':1,'restartReason':'New advisor HTTP routes require loading the additive handler adapter','recoverySeconds':round(time.monotonic()-started,3),'researchBefore':h0,'researchAfter':h1,'rollbackDirectory':str(rollback),'backupManifest':backup['manifest'],'modelsActivated':False,'providerPricingRequests':0,'productionBetWrites':0}
+ (release/'deployment.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result))
+except Exception:
+ for rel in reversed(changed):
+  p=ROOT/rel;old=rollback/rel
+  if old.exists():shutil.copy2(old,p)
+  elif p.exists():p.unlink()
+ if restart:subprocess.run(['systemctl','--user','restart','courtside.service'],check=True,timeout=65)
+ raise

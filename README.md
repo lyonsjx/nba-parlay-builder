@@ -40,9 +40,9 @@ The permanent operating policy is [AGENTS.md](AGENTS.md): **develop and compute 
 | Black-Box · M4 MacBook Air, macOS | `/Users/jameslyons/projects/nba-parlay-builder` | Implementation, isolated tests, browser QA, historical research and training |
 | hoxbox · Linux Mint | `/home/lyonsjx/apps/courtside` | Private Tailscale hosting, market collection, shadow validation, settlement and authoritative databases |
 
-Connect with `ssh lyonsjx@hoxbox` (`ssh hoxbox` is the existing alias). Start future Codex tasks at the Black-Box project root so its policy is discovered. There is currently no Git repository; preserve file copies and compare source hashes rather than assuming a clean branch.
+Connect with `ssh lyonsjx@hoxbox` (`ssh hoxbox` is the existing alias). Start future Codex tasks at the Black-Box project root so its policy is discovered. Preserve dirty/untracked changes and compare the deployed manifest before editing. No Git remote was configured or pushed.
 
-**Source transition:** recent deployed changes also exist in `/Users/jameslyons/projects/courtside-fanduel-source-staging-20261023`. The designated development folder is not yet synchronized with that release. Compare production and both local copies, preserve local differences, and reconcile the relevant source into `nba-parlay-builder` before the next application edit. The policy installation does not migrate application code.
+**Source authority:** this folder is now the reconciled Git development source on branch `main`. The dated staging tree remains preserved as historical source/artifact storage. [Synchronization evidence](reports/deployment-sync/source-comparison.md) records the checksum-based decisions and verified source backups. Production remains a non-Git runtime target with release manifests.
 
 For an authorized release:
 
@@ -56,6 +56,26 @@ Production SQLite databases on hoxbox are authoritative. Research uses consisten
 For **code rollback**, restore only that release's changed files from its verified rollback copy, preserve all newer production data, and restart only if required. Database recovery is a separate authorized operation with all writers stopped and an integrity-checked consistent backup; do not blindly execute the original migration restore notes or their old database inventory. Never enable a second authoritative collector.
 
 Policy verification and the documented source discrepancy are in [reports/development-policy/](reports/development-policy/).
+
+### Reusable synchronization and deployment commands
+
+Run from this project root on Black-Box:
+
+```sh
+.venv/bin/python tools/courtside_release.py audit
+.venv/bin/python tools/verify_artifacts.py       # --restore uses the named local artifact store
+.venv/bin/python tools/courtside_release.py test
+# Review and commit the tested changes; deployment refuses a dirty worktree.
+.venv/bin/python tools/courtside_release.py prepare --files web_assets.py release_state.py web/release-version.mjs --backup-manifest /home/lyonsjx/backups/courtside/GENERATION/manifest.json
+# Review the exact files and hashes in the generated manifest before activation.
+.venv/bin/python tools/courtside_release.py deploy .deploy-state/RELEASE/manifest.json
+.venv/bin/python tools/courtside_release.py verify
+.venv/bin/python tools/courtside_release.py rollback RELEASE --backup-manifest /home/lyonsjx/backups/courtside/GENERATION/manifest.json
+```
+
+The example file list is illustrative; supply only the reviewed files for each task. Backend changes require a recent completed backup already verified off-host; static releases need no backup argument or restart. Source deployment refuses database migrations, frozen-model replacements and dependency upgrades. Handle those separately with explicit scope and validation. Runtime data, actual quotes/forecasts, secrets, caches, logs, backups and generated exports are excluded. Never use unrestricted `rsync --delete`.
+
+Version metadata is available at the private `/api/version` endpoint and in HTML response headers/hidden boot metadata. It distinguishes installed commit, loaded backend hash, frontend graph revision, stale browser assets and an incomplete deployment. No new UI controls or automatic slip changes are introduced. [Architecture and rollback details](reports/deployment-sync/deployment-architecture.md) describe the staged in-place approach and its limits. Research outputs stay outside Git; checksum-pinned support can be restored from `/Users/jameslyons/courtside-artifacts/sha256` without overwriting conflicts.
 
 ## Historical local setup (development only)
 

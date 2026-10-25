@@ -372,6 +372,8 @@ class Handler(AppAssetHandler):
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path == '/api/version':
+            return AppAssetHandler.do_GET(self)
         if not url.path.startswith('/api/'):
             return super().do_GET()
         q=parse_qs(url.query)

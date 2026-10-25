@@ -4,6 +4,10 @@ from pathlib import Path
 import hashlib
 import io
 import re
+import json
+from urllib.parse import urlsplit,parse_qs
+from access_policy import allowed_request
+from release_state import RUNTIME,read_release
 
 
 APP_SUFFIXES = {'.html', '.css', '.js', '.mjs'}
@@ -28,15 +32,45 @@ def version_asset(source, suffix, revision):
 
 
 class AppAssetHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path != '/api/version':
+            return super().do_GET()
+        if not allowed_request(self.headers.get('Host', '')):
+            self.send_error(403, 'Open the private app')
+            return
+        query = parse_qs(url.query)
+        value = RUNTIME.report(asset_revision(self.directory), query.get('assets', [None])[0], query.get('release', [None])[0], query.get('backend', [None])[0])
+        raw = json.dumps(value, allow_nan=False).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(raw)))
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(raw)
+
     def send_head(self):
         path = Path(self.translate_path(self.path))
         if path.is_dir():
             path = path / 'index.html'
         if not path.is_file() or path.suffix not in APP_SUFFIXES:
             return super().send_head()
+        if read_release(RUNTIME.root).get('status') in ('activating', 'rolling-back'):
+            self.send_response(503)
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Retry-After', '2')
+            self.end_headers()
+            return None
         try:
             revision = asset_revision(self.directory)
-            data = version_asset(path.read_text(), path.suffix, revision).encode()
+            source = version_asset(path.read_text(), path.suffix, revision)
+            if path.suffix == '.html' and (Path(self.directory)/'release-version.mjs').is_file():
+                release = read_release(RUNTIME.root).get('releaseId', 'unversioned')
+                backend = RUNTIME.loaded.get('backendHash', 'unversioned')
+                metadata = f'<meta name="courtside-release" content="{release}"><meta name="courtside-assets" content="{revision}"><meta name="courtside-backend" content="{backend}"><script type="module" src="/release-version.mjs?v={revision}"></script>'
+                source = source.replace('</head>', metadata+'</head>')
+            data = source.encode()
         except OSError:
             self.send_error(404, 'File not found')
             return None
@@ -45,6 +79,8 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type', self.guess_type(str(path)) + '; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Courtside-Release', read_release(RUNTIME.root).get('releaseId', 'unversioned'))
+        self.send_header('X-Courtside-Assets', revision)
         self.send_header('Content-Length', str(len(data)))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.end_headers()

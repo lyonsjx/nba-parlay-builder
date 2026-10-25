@@ -16,28 +16,21 @@ authorize model promotion, production code deployment or a restart.
 Production SSH: `ssh lyonsjx@hoxbox` (`ssh hoxbox` is an existing local alias).
 Production is available privately through Tailscale. Keep it private.
 
-### Source transition and existing instructions
+### Source authority and existing instructions
 
-The dated local directory
-`/Users/jameslyons/projects/courtside-fanduel-source-staging-20261023` contains
-recent deployed changes that are missing or different in the designated primary
-development folder. The 24 October 2026 policy audit found 162 differences against
-220 recorded deployed file hashes in the primary folder. The staging copy matched
-except for the intentionally host-specific operational backup utility. See
-`reports/development-policy/before.json` and `verification.json`; these counts are
-a dated audit, not a permanent version identifier.
+The synchronization task established this folder as the authoritative Git source
+on branch `main`, after checksum-based reconciliation with the deployed release
+and the dated staging tree. Source archives of all three installations were
+verified before replacement. See `reports/deployment-sync/` for comparisons,
+retained conflicts, model identities, release manifests and verification.
 
-Use the staging directory as a comparison/recovery reference, not a second
-permanent development tree. Before the next application change, reconcile the
-relevant current production/staging source into the primary folder, preserving
-every local difference in a reviewable backup or patch. Never blindly copy either
-tree over the other. This policy task does not reconcile application code.
-
-Neither local tree nor production had Git metadata at policy installation. Do not
-assume `git status`, a branch, a remote or a clean working tree exists. If Git is
-available later, inspect its status/configuration and preserve uncommitted work.
-Until then use source hashes, before/after manifests and preserved file copies;
-do not initialize or reconfigure Git as an incidental deployment step.
+`/Users/jameslyons/projects/courtside-fanduel-source-staging-20261023` is retained as
+historical source/artifact storage, not a second development tree. Never blindly
+synchronize either whole tree. Current source must be compared with the recorded
+production deployment through `tools/courtside_release.py audit` before changes.
+Preserve dirty/untracked work; never reset it to make deployment possible.
+Production remains a non-Git runtime target; its source identities are recorded in
+release manifests. No remote was configured or pushed by synchronization.
 
 Existing research reports, frozen artifacts, hash manifests and deployment records
 remain evidence of their original releases. Historical README instructions to
@@ -189,14 +182,14 @@ or report the concrete limitation rather than forcing it.
 ## Instruction discovery and completion reporting
 
 Start future Courtside tasks at `/Users/jameslyons/projects/nba-parlay-builder`.
-The root `AGENTS.md` is automatically discovered from that working directory.
-With no Git/project root recognized, Codex checks only the current directory for
-project guidance; do not assume it inherits this file when launched in an arbitrary
-subdirectory. Start at the project root, or explicitly load this file before
-nested work. The workspace and legacy staging entry points route back here; the
-production root holds a copy of the policy. Do not create nested overrides that
-silently weaken these safeguards. Inspect any future `AGENTS.override.md` and
-configured fallback filenames before editing.
+The canonical Git root now supplies `AGENTS.md` to nested working directories.
+The workspace and legacy staging entry points route back here, and production
+holds a policy copy. Inspect any nested overrides or configured fallback names;
+never silently weaken these safeguards. Use the reusable workflow documented in
+the README: restore/verify named local research support artifacts when needed,
+run local tests, commit reviewed source, prepare an exact file manifest, deploy
+only in an idle guarded window, verify, and retain code rollback copies. Generated
+`deploy/release.json` and `.deploy-state/` are runtime metadata, not source.
 
 Every completion report must state, concisely (use "not run" or "not applicable"
 when appropriate): development machine; testing machine; research execution

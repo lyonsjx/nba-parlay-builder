@@ -162,6 +162,8 @@ class ScoringAndGuardTests(unittest.TestCase):
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
   server=(root/'server.py').read_text()
+  route="        if url.path == '/api/version':\n            return AppAssetHandler.do_GET(self)\n"
+  self.assertEqual(server.count(route),1);server=server.replace(route,'')
   hook="# Additive advisor adapter; existing handlers and model/scheduler wiring are unchanged.\nfrom advisor_http import attach_advisor\nHandler.settlement_checkers=[BET_CHECKER,*([SHADOW.settler] if SHADOW else []),*([EXACT_SHADOW.settler] if EXACT_SHADOW else [])]\nHandler=attach_advisor(Handler,PARLAY,ROOT,RESEARCH)\nfrom insights_http import attach_insights\nHandler=attach_insights(Handler,ROOT,MODEL_HEALTH,RESEARCH)\n\n"
   self.assertEqual(server.count(hook),1)
   self.assertEqual(hashlib.sha256(server.replace(hook,'').encode()).hexdigest(),before['server.py'])

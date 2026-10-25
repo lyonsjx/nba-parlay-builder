@@ -1,0 +1,13 @@
+{
+  "README.md": "a3e480bb77d9e89475307c61fe17e38bd2fa8b40531d1cc15c60d67410bf8e88",
+  "AGENTS.md": "9bf25c875b87c990ea2b4bd943c6b5ed34ac039cd0cab196b7fe056fc0d51cd7",
+  "server.py": "a6b4fd8b84b685a802e198326551c3392a49d8ad05048abd9611d5806558f8a9",
+  "web_assets.py": "277c558181c1a3233f2717470e7b9613af3bfc8b9f41543046a4cf9cf4f006dd",
+  "release_state.py": "071c18259f5454ddf903dba26338f12aa7d2a0c85632534d70c913df5081d55a",
+  "web/release-version.mjs": "d174a0e8a1c637b543a0aa960ed2ea7e75ccbc09c0faa2b8cbe2915b4e55bbbe",
+  "docs/courtside-influence-map.json": "1882f8a43abb7b7a6cbf1ad5423474e4399ea574feeead0ddf356ffb0d33a767",
+  "tests/test_insights.py": "27d7d37833e0fbcc7608ee24f153ff312b7b74c42c4fea48ab38d6b42581d451",
+  "tests/test_model_health.py": "8cc859b1c6f07b79b2f813686e3d7a519213249602649d91401b675052ea88bf",
+  "tests/test_postgame.py": "75e93a731650bc560cc7725a067c86a6132e9147b2f20ea48871ce66e50b5cef",
+  "tests/test_slate_boost.py": "218c2cb1491ee0cb5a9910cf68cbd514fb4d3ca58352116ce17931e63eae8fbe"
+}

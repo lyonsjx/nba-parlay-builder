@@ -201,6 +201,7 @@ class OperationTests(unittest.TestCase):
    with patch.object(server,'MODEL_HEALTH',h),patch.object(h,'evaluate',side_effect=AssertionError('No request evaluation')):
     http=ThreadingHTTPServer(('127.0.0.1',0),server.Handler);thread=threading.Thread(target=http.serve_forever,daemon=True);thread.start();base='http://127.0.0.1:'+str(http.server_port)
     try:
+     with urllib.request.urlopen(base+'/api/version') as version:self.assertTrue(json.load(version)['readOnly'])
      self.assertTrue(json.load(urllib.request.urlopen(base+'/api/model-health'))['report']['synthetic'])
      with self.assertRaises(urllib.error.HTTPError) as e:urllib.request.urlopen(base+'/api/model-health/report?period=../../etc/passwd')
      self.assertEqual(e.exception.code,404)
@@ -214,5 +215,6 @@ class OperationTests(unittest.TestCase):
   before=json.loads((ROOT/'reports/model-health/before/manifest.json').read_text());allowed={'server.py','research_scheduler.py','README.md','web/index.html','web/shadow-validation.html','web/parlay-lab.js','web/sgp-feedback.js','web/exact-lab.css','web/app.js','web/points.js','web/bet-log.js','web/mobile-shell.js','web/mobile-markets.js','web/style.css','web/mobile-betting.css','web/mobile.css','web/shadow-validation.css','web/model-health.html','web/model-health.css'}
   ingestion={k:v for k,v in json.loads((ROOT/'reports/market-coverage-audit/approved-ingestion-hashes.json').read_text()).items() if k in ('points_feed.py','fanline_feed.py','moviodds_feed.py','parlay_service.py','research_markets.py','tests/test_shadow.py','tests/test_expanded_research.py')}
   ingestion['parlay_service.py']=json.loads((ROOT/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())['parlay_service.py']
+  ingestion['web_assets.py']=json.loads((ROOT/'reports/deployment-sync/approved-source-hashes.json').read_text())['web_assets.py']
   for p,want in before.items():
    if p not in allowed:self.assertEqual(digest(ROOT/p),ingestion.get(p,want),p)
