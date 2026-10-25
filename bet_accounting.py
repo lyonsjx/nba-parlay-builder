@@ -101,11 +101,22 @@ def summarize(records, include_archived=False, now=None):
     comparison = [r for r in rows if r['comparisonReturnedCents'] is not None]
     comparison_stake = sum(r['cashStakeCents'] for r in comparison)
     comparison_return = sum(r['comparisonReturnedCents'] for r in comparison)
+    final_rows = [r for r in rows if not r['pendingOutcome']]
+    unconfirmed_final = [r for r in final_rows if not r['confirmed']]
+    settled_stake = sum(r['cashStakeCents'] or 0 for r in final_rows)
+    settled_reconciled = bool(final_rows) and not unconfirmed_final and all(r['valid'] for r in final_rows)
     complete = bool(rows) and len(confirmed) == len(rows) and not invalid
     return {'version': VERSION, 'tickets': len(rows), 'archivedExcluded': sum(bool(t.get('archived')) for t in records) if not include_archived else 0,
             'researchExcluded': len(active)-len(rows), 'invalidTickets': invalid,
             'totalCashStakedCents': outlay, 'bonusFaceValueCents': sum(r['bonusStakeCents'] or 0 for r in rows),
             'confirmedTickets': len(confirmed), 'unconfirmedTickets': len(rows)-len(confirmed),
+            'unconfirmedFinalTickets': len(unconfirmed_final),
+            'unconfirmedFinalCashTickets': sum(r['funding']=='cash' for r in unconfirmed_final),
+            'unconfirmedPendingTickets': sum(r['pendingOutcome'] for r in rows),
+            'settledCashStakeCents': settled_stake, 'settledReconciled': settled_reconciled,
+            'realizedReturnedCents': confirmed_return if settled_reconciled else None,
+            'realizedNetCents': confirmed_return-settled_stake if settled_reconciled else None,
+            'realizedRoi': (confirmed_return-settled_stake)/settled_stake if settled_reconciled and settled_stake else None,
             'confirmedCashStakeCents': confirmed_stake, 'confirmedReturnedCents': confirmed_return,
             'confirmedNetCents': confirmed_return-confirmed_stake,
             'confirmedCashWagerRoi': (cash_return-confirmed_stake)/confirmed_stake if confirmed_stake else None,

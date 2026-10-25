@@ -49,7 +49,7 @@ class SlateBoostService:
     def __init__(self,parlay,path,guard=lambda:None,clock=utc,engine=run_engine,autostart=False):
         self.parlay=parlay;self.store=BoostStore(path,clock);self.guard=guard;self.clock=clock;self.engine=engine
         self.lock=threading.RLock();self.engine_lock=threading.Lock();self.wake=threading.Event();self.stop=threading.Event();self.active=False;self.health={'status':'idle','error':None};self.retry={};self.last_attempt={}
-        self.thread=None;self.market_state={};self.remaining={}
+        self.thread=None;self.market_state={};self.remaining={};self.started=None;self.status_started=time.monotonic()
         if autostart:
             self.thread=threading.Thread(target=self.loop,daemon=True,name='slate-boost');self.thread.start()
     def close(self):
@@ -121,7 +121,7 @@ class SlateBoostService:
         if reason:self.health={'status':'waiting','error':None,'note':reason,'nextCheckAt':(self.clock()+timedelta(seconds=30)).isoformat()};return
         with self.lock:
             if self.active:return
-            self.active=True
+            self.active=True;self.started=time.monotonic()
         try:
             self.health={'status':'checking','error':None,'phase':'schedule'}
             schedule=self.parlay.current_schedule();deadline=time.monotonic()+90;total_budget=20000
@@ -184,7 +184,7 @@ class SlateBoostService:
         return True
     def report(self):
         # Read persisted answers only; no sportsbook/NBA/Node work on page load.
-        promos=self.store.list();results=[]
+        promos=self.store.list();results=[];joined={}
         for p in promos:
             e=self.store.latest(p['id'])
             if not e:continue
@@ -192,7 +192,9 @@ class SlateBoostService:
             else:
                 # Cache readers join existing provider snapshots only. Schedule
                 # refresh is owned by background, never a per-page computation.
-                priors=self.priors(e['slateDate'],p['book']);entries=copy.deepcopy(e['entries'])
+                entries=copy.deepcopy(e['entries']);key=(e['slateDate'],p['book'])
+                if any(v.get('ticket') and eligible(v['game'],self.clock()) for v in entries) and key not in joined:joined[key]=self.priors(*key)
+                priors=joined.get(key,{})
                 for v in entries:
                     if v.get('ticket') and (not eligible(v['game'],self.clock()) or not self.ticket_current(v,priors,p)):v.update(status='needs-refresh',ticket=None)
                 leader=next((v for v in entries if v['gameId']==e['leaderGameId'] and v.get('ticket')),None)
@@ -208,6 +210,31 @@ class SlateBoostService:
         updates={book:self.update_status(book,[p for p in promos if p['book']==book and p['status']=='available'],results) for book in ('fanduel','bet365')}
         return {'promotions':promos,'evaluations':results,'health':{**self.health,'active':self.active},'updates':updates,'automatic':True}
     def update_status(self,book,promos,results):
+        value=self._update_status(book,promos,results)
+        state=value['state'];elapsed=time.monotonic()-(self.started or self.status_started)
+        terminal={'inactive':'promotion-unavailable','complete':'no-opportunity','no-candidate':'no-opportunity','daily-limit':'incomplete-markets','provider-delay':'incomplete-markets','prices':'incomplete-markets','history':'incomplete-markets','markets':'incomplete-markets','retrying':'failed'}
+        available=[e for e in results if any(p['id']==e['promotionId'] and p['version']==e['promotionVersion'] for p in promos)]
+        if any(e.get('leaderGameId') for e in available):
+            value.update(terminal=True,terminalState='ready',message='Boost recommendation ready. '+(value['message']+' ' if state in ('prices','history','markets','provider-delay','daily-limit','waiting') else '')+'Exact sportsbook ticket pricing still requires verification.')
+        elif state in terminal:
+            value.update(terminal=True,terminalState=terminal[state])
+            if state=='inactive':value['message']='No confirmed, available promotion covers this sportsbook.'
+            elif state in ('prices','history','markets','provider-delay','daily-limit'):
+                detail=next((p.get('detail') for p in value.get('issues',[]) if p.get('detail')),None)
+                value['message']='Incomplete boost prop prices or player history.'+(' '+detail if detail else ' Fresh prices or player history are missing.')
+            elif state=='retrying':value['message']='Boost evaluation failed. '+str(self.health.get('error') or 'The next bounded background attempt is scheduled.')
+        elif elapsed>=100:
+            value.update(terminal=True,terminalState='timed-out',message='This boost evaluation exceeded its time budget. No new opportunity is available; background recovery is bounded.')
+        elif available and all(e['status']=='no-candidate' for e in available):
+            value.update(terminal=True,terminalState='no-opportunity',message='The last completed boost check found no qualifying opportunity. Newer prices are checked in the background.')
+        elif available and any(e['status']=='needs-refresh' for e in available):
+            failed=any(v.get('error') for e in available for v in e.get('entries',[]))
+            value.update(terminal=True,terminalState='failed' if failed else 'incomplete-markets',message='Boost evaluation failed; inspect the recorded worker error.' if failed else 'Incomplete or stale player markets prevent a current boost recommendation.')
+        elif state=='waiting':
+            value.update(terminal=True,terminalState='incomplete-markets',message=self.health.get('note','Boost evaluation is deferred.')+' Boost checks resume automatically. No completed current boost check is available.')
+        else:value.update(terminal=False,terminalState=None,elapsedSeconds=round(elapsed,1),deadlineSeconds=100)
+        return value
+    def _update_status(self,book,promos,results):
         # Status reads cached job/evaluation metadata; it never starts feed work.
         result={'automatic':True,'state':'checking','message':'Checking boost opportunities automatically…','nextCheckAt':(self.clock()+timedelta(seconds=30)).isoformat()}
         if not promos:return {**result,'state':'inactive','message':''}

@@ -1,0 +1,6 @@
+{
+  "appendedText": "\n\n## Application workflow recovery\n\nParlay Lab uses a bounded cached-market worker separate from the research queue;\nAdvisor analyses use cached markets and report progress, errors or a time limit.\nBoost checks distinguish ready picks, no qualifying opportunity, missing markets,\nunavailable promotions, failures and timeouts. Workflow health expands to show\nrecent request failures and worker states without storing ticket payloads.\n\nPlayer research and heatmaps open in a contextual dialog, retaining the selected\ngame, sportsbook and scroll position. Completed wager reconciliation supports\nexplicit, user-verified batches; pending NBA outcomes are not cash settlements\ndue for confirmation. No cash return is inferred from a box score or logged price.\nSee [application stability verification](reports/application-stability/completion.md)\nfor the issue audit, financial reconciliation, browser checks and release evidence.\n",
+  "appendedSha256": "b78e4f7c0739c65f0aaf2f61aa7f37c65ecdad09ba9e25089bc4c405bc74c0cf",
+  "priorSha256": "f2340bdd215efd1eef3750a6ed3e8541333069d8fe69233ceba9a554d8142ebf",
+  "currentSha256": "a2b0d700ee026ba429c6cd74cd22601830287e48c2bb84f51bfadccf315a61e1"
+}

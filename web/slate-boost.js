@@ -1,11 +1,12 @@
 import {pregameMarkup} from './pregame-intelligence.mjs';
+import {requestJSON} from './workflow-client.mjs';
 import {copyBoostToSlip} from './points.js';
 import {boostStatusLines} from './boost-status.mjs';
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=v=>Number(v).toLocaleString('en-CA',{style:'currency',currency:'CAD'}),name=b=>b==='fanduel'?'FanDuel':'bet365';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-async function api(path='',data){const r=await fetch('/api/slate-boost'+path,{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});const v=await r.json();if(!r.ok)throw Error(v.error||'Boost information unavailable');return v;}
+async function api(path='',data){return requestJSON('/api/slate-boost'+path,{data,timeoutMs:15000});}
 export function setupSlateBoost({getGames,onView,onBook,notify}){
- let data={promotions:[],evaluations:[]},selected=null,saving=false,loading=false,observer=null;
+ let data={promotions:[],evaluations:[]},selected=null,saving=false,loading=null,observer=null;
  const dialog=document.createElement('dialog');dialog.id='boost-dialog';dialog.className='boost-dialog';dialog.setAttribute('aria-labelledby','boost-dialog-title');document.body.append(dialog);
  const settings=document.createElement('button');settings.id='boost-settings';settings.className='boost-settings';settings.type='button';settings.textContent='Boost settings';document.querySelector('.tonight-heading').append(settings);
  const status=document.createElement('p');status.id='boost-slate-status';status.className='boost-slate-status';status.setAttribute('role','status');status.hidden=true;document.querySelector('.slate-strip').after(status);
@@ -33,7 +34,10 @@ export function setupSlateBoost({getGames,onView,onBook,notify}){
   settings.textContent=active.length?`Boost settings · ${active.length}`:'Boost settings';
   observer?.observe($('tonight-games'),{childList:true});
  }
- async function refresh(){if(loading)return;loading=true;try{data=await api();render();}catch(e){status.hidden=false;status.textContent='Boost status temporarily unavailable; reconnecting automatically.';}finally{loading=false;}}
+ function refresh(){
+  if(loading)return loading;
+  loading=(async()=>{try{data=await api();render();return true;}catch(e){status.hidden=false;status.textContent='Boost status request failed: '+e.message;return false;}finally{loading=null;}})();return loading;
+ }
  function edit(p){
   const fresh=!p;p=p||{book:'fanduel',label:'',boostPercent:'',maxStake:25,bonusCap:'',minOdds:'',maxOdds:'',minLegs:6,maxLegs:8,markets:['PTS','REB','AST','FG3M'],dates:[today()],expiresAt:'',maxUses:1,remainingUses:1,status:'unknown',stake:25,returnGoal:200,minHit:80,legCounts:[6,7]};
   const input=(key,label,type='number',extra='')=>`<label>${label}<input name="${key}" type="${type}" value="${esc(p[key]??'')}" ${extra}></label>`;
@@ -65,7 +69,7 @@ export function setupSlateBoost({getGames,onView,onBook,notify}){
   $('boost-used').onclick=()=>{const b=$('boost-used');b.textContent='Confirm: I used this boost';b.onclick=async()=>{b.disabled=true;try{await api('/use',{promotionId:p.id,version:p.version,requestId:crypto.randomUUID()});dialog.close();await refresh();notify('Promotion use recorded.');}catch(e){message(e);b.disabled=false;}};};
   $('boost-quote-form').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;try{const q=await api('/quote',{evaluationId:e.id,american:new FormData(ev.target).get('american'),allLegsAccepted:true});$('boost-actual').textContent=`Actual exact-ticket boosted return ${money(q.assessment.boostedReturn)}. ${q.assessment.reason}`;await refresh();}catch(err){message(err);}finally{b.disabled=false;}};
  }
- settings.onclick=()=>{void refresh();showSettings();};
+ settings.onclick=async()=>{settings.disabled=true;shell('Slate boost settings','<p role=\"status\">Reading boost settings…</p>');try{if(await refresh())showSettings();else message(Error(status.textContent));}finally{settings.disabled=false;}};
  observer=new MutationObserver(records=>{if(records.some(r=>r.target===$('tonight-games')&&[...r.addedNodes].some(n=>n.matches?.('.tonight-game'))))render();});observer.observe($('tonight-games'),{childList:true});
  void refresh();setInterval(()=>{if(document.visibilityState==='visible')void refresh();},5000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refresh();});

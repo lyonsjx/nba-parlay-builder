@@ -1,3 +1,5 @@
+import {requestJSON} from './workflow-client.mjs';
+import {setupReconciliation} from './reconciliation.js';
 import {explorerURL} from './player-explorer.mjs';
 import {betLogRequest} from './bet-log-request.mjs';
 import {accountingSummaryHTML} from './bet-accounting.mjs';
@@ -24,12 +26,7 @@ try{
 }catch{}
 function remember(){try{sessionStorage.setItem('courtside-bet-log-requests-v2',JSON.stringify(loggedByBook));}catch{}}
 function ticketKey(draft){return JSON.stringify({...draft,legs:draft.legs.map(({checkedAt,updatedAt,...leg})=>leg)});}
-async function api(path,body){
- const response=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const data=await response.json();
- if(!response.ok){const error=new Error(data.error||'The bet log could not be reached.');error.data=data;throw error;}
- return data;
-}
+async function api(url,data){return requestJSON(url,{data});}
 export function syncBetLogButton(){
  if(!config)return;
  let fingerprint='',entry=null;
@@ -122,6 +119,7 @@ async function save(){
 }
 export function setupBetLog(settings){
  config=settings;
+ setupReconciliation({getBets:()=>bets,onSaved:()=>load()});
  $('bet-log-save').addEventListener('click',save);
  $('duplicate-bet-cancel').addEventListener('click',()=>$('duplicate-bet-dialog').close());
  $('duplicate-bet-dialog').addEventListener('close',()=>{duplicatePending=null;});

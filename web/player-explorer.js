@@ -1,3 +1,4 @@
+import {requestJSON} from './workflow-client.mjs';
 import {mountTiming} from './milestone-timing.js';
 import {mountHeatmaps} from './milestone-heatmaps.js';
 import {METRICS,selectWindow,summary,splits,returnURL,displayPriceState} from './player-explorer.mjs';
@@ -45,7 +46,7 @@ function render(){
  mountTiming($('pe-profiles'),data,{metric});
  syncURL();
 }
-async function fetchJSON(url,signal){const r=await fetch(url,{cache:'no-store',signal});const v=await r.json();if(!r.ok)throw Error(v.error||'Source unavailable');return v;}
+async function fetchJSON(url,signal){return requestJSON(url,{signal,timeoutMs:15000});}
 let loading=false;
 async function load(warm=true){
  loading=true;
@@ -82,3 +83,12 @@ async function refreshCached(){
 }
 setInterval(()=>{if(!document.hidden){if(data)render();refreshCached();}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(data)render();refreshCached();}});
+
+if(window.parent!==window&&query.get('embedded')==='1'){
+ document.body.classList.add('pe-embedded');
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();window.parent.postMessage({type:'courtside-research-close'},location.origin);}});
+ document.addEventListener('click',event=>{
+  const a=event.target.closest('a[href]');if(!a||event.metaKey||event.ctrlKey||event.shiftKey)return;const u=new URL(a.href,location.href);
+  if(u.origin===location.origin&&u.pathname==='/'&&u.searchParams.get('marketContract')){event.preventDefault();window.parent.postMessage({type:'courtside-research-market',url:u.pathname+u.search+u.hash},location.origin);}
+ });
+}

@@ -10,10 +10,9 @@ def attach_advisor(base,parlay,root,research):
     def guard():
         if not research:return None
         h=research.health
-        if h.get('error') or research.active_id or h.get('status') in ('stopped','standby','starting') or not research.state.owns(research.owner):return 'Scheduled research is collecting or recovering. Try advisor analysis shortly.'
-        if h.get('nextWindow') and (instant(h['nextWindow'])-datetime.now(timezone.utc)).total_seconds()<180:return 'A scheduled market collection is due shortly. Try advisor analysis after it completes.'
+        if h.get('error') or h.get('status') in ('stopped','standby','starting') or not research.state.owns(research.owner):return 'Scheduler health is unavailable or recovering. Advisor analysis is deferred.'
         return None
-    advisor=AdvisorService(parlay,root/'data/betslip_advisor.sqlite3',guard=guard)
+    advisor=AdvisorService(parlay,root/'data/betslip_advisor.sqlite3',guard=guard,cache_only=True)
     class AdvisorHandler(base):
         def do_POST(self):
             path=urlsplit(self.path).path

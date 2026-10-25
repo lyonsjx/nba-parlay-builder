@@ -222,6 +222,7 @@ class OperationTests(unittest.TestCase):
   ingestion.update(json.loads((ROOT/'docs/parlay-lab-redesign-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/adaptive-pricing-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'])
+  ingestion.update(json.loads((ROOT/'docs/application-stability-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
    if p=='live_stats.py':
     audit=json.loads((ROOT/'docs/live-sgp-tracker-source-hashes.json').read_text())

@@ -1035,3 +1035,19 @@ and reconcile final NBA totals; missing events remain unknown. Historical traini
 stays on Black-Box. No event clock, historical price or joint timing forecast is
 invented. See `reports/time-to-milestone/README.md`, `verification.json` and the
 private `/timing-research.html` dashboard for evidence, limitations and deployment.
+
+
+## Application workflow recovery
+
+Parlay Lab uses a bounded cached-market worker separate from the research queue;
+Advisor analyses use cached markets and report progress, errors or a time limit.
+Boost checks distinguish ready picks, no qualifying opportunity, missing markets,
+unavailable promotions, failures and timeouts. Workflow health expands to show
+recent request failures and worker states without storing ticket payloads.
+
+Player research and heatmaps open in a contextual dialog, retaining the selected
+game, sportsbook and scroll position. Completed wager reconciliation supports
+explicit, user-verified batches; pending NBA outcomes are not cash settlements
+due for confirmation. No cash return is inferred from a box score or logged price.
+See [application stability verification](reports/application-stability/completion.md)
+for the issue audit, financial reconciliation, browser checks and release evidence.

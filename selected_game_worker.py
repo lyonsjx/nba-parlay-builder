@@ -13,7 +13,7 @@ def solve(rows,settings,node,remaining,cancel):
   try:
    while True:
     if cancel():raise BlockingIOError('Yielded to new selection or scheduled work')
-    if time.monotonic()>deadline:raise RuntimeError('Selected-game worker exceeded its execution budget')
+    if time.monotonic()>deadline:raise TimeoutError('Selected-game worker exceeded its execution budget')
     try:out,err=p.communicate(raw if first else None,timeout=.1);break
     except subprocess.TimeoutExpired:first=False
    if p.returncode:raise RuntimeError('Selected-game optimizer failed: '+err[:200].decode(errors='replace'))

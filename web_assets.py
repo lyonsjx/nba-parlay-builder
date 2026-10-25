@@ -5,6 +5,7 @@ import hashlib
 import io
 import re
 import json
+import threading
 from urllib.parse import urlsplit,parse_qs
 from access_policy import allowed_request
 from release_state import RUNTIME,read_release
@@ -24,6 +25,24 @@ def asset_revision(directory):
     return digest.hexdigest()[:16]
 
 
+_REVISION_LOCK=threading.RLock()
+_REVISION_CACHE={}
+def cached_asset_revision(directory):
+    # Re-stat source paths so edits are visible immediately. Hash file contents
+    # once per signature, rather than re-reading the entire module graph for
+    # every CSS/module request. The release's hash algorithm is unchanged.
+    directory=Path(directory).resolve()
+    with _REVISION_LOCK:
+        paths=sorted(p for p in directory.rglob('*') if p.suffix in APP_SUFFIXES and p.is_file())
+        signature=tuple((str(p.relative_to(directory)),p.stat().st_mtime_ns,p.stat().st_size,p.stat().st_ino) for p in paths)
+        old=_REVISION_CACHE.get(str(directory))
+        if old and old[0]==signature:return old[1]
+        revision=asset_revision(directory)
+        if len(_REVISION_CACHE)>=8:_REVISION_CACHE.pop(next(iter(_REVISION_CACHE)))
+        _REVISION_CACHE[str(directory)]=(signature,revision)
+        return revision
+
+
 def version_asset(source, suffix, revision):
     pattern = HTML_ASSET if suffix == '.html' else MODULE_IMPORT if suffix in ('.js', '.mjs') else None
     if pattern is None:
@@ -40,7 +59,7 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
             self.send_error(403, 'Open the private app')
             return
         query = parse_qs(url.query)
-        value = RUNTIME.report(asset_revision(self.directory), query.get('assets', [None])[0], query.get('release', [None])[0], query.get('backend', [None])[0])
+        value = RUNTIME.report(cached_asset_revision(self.directory), query.get('assets', [None])[0], query.get('release', [None])[0], query.get('backend', [None])[0])
         raw = json.dumps(value, allow_nan=False).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -63,7 +82,7 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             return None
         try:
-            revision = asset_revision(self.directory)
+            revision = cached_asset_revision(self.directory)
             source = version_asset(path.read_text(), path.suffix, revision)
             if path.suffix == '.html' and (Path(self.directory)/'release-version.mjs').is_file():
                 release = read_release(RUNTIME.root).get('releaseId', 'unversioned')

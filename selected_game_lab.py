@@ -1,4 +1,4 @@
-"""Selected-game Lab on the existing scheduler executor and market caches.
+"""Selected-game Lab with bounded cached-input interactive execution.
 
 No model, wager, forecast or research-policy writes. Existing automatic tables
 hold versioned runs/cache entries; no migration or new scheduler is needed.
@@ -25,8 +25,8 @@ def settings_config(data):
  return c
 
 class SelectedGameLab(AutomaticParlay):
- def __init__(self,*a,dispatch=None,**kw):
-  super().__init__(*a,**kw);self.selection=None;self.revision=0;self.future=None;self.dispatch=dispatch;self.refresh_after={};self.view_cache={}
+ def __init__(self,*a,dispatch=None,cache_only=False,**kw):
+  super().__init__(*a,**kw);self.selection=None;self.revision=0;self.future=None;self.dispatch=dispatch;self.refresh_after={};self.view_cache={};self.cache_only=cache_only;self.queued_at=None;self.wait_limit=45
  def settings(self,book):
   self.check_book(book)
   with self.db() as db:r=db.execute('SELECT payload FROM strategy WHERE book=?',(book,)).fetchone()
@@ -41,7 +41,13 @@ class SelectedGameLab(AutomaticParlay):
  def wake(self):
   self.next_tick=0
   with self.lock:
-   if self.dispatch and not self.active and (self.future is None or self.future.done()):self.future=self.dispatch(self.maintain)
+   # Changed scopes get their own deadline while the old worker exits.
+   if self.progress.get('revision')!=self.revision:
+    self.queued_at=time.monotonic()
+    if self.selection:self.progress={'status':'queued','book':self.selection[0],'gameId':self.selection[1],'revision':self.revision,'requestId':str(uuid.uuid4()),'queuedAt':self.clock().isoformat(),'message':'Waiting for the bounded interactive worker.'}
+   if self.dispatch and not self.active and (self.future is None or self.future.done()):
+    self.queued_at=time.monotonic()
+    self.future=self.dispatch(self.maintain)
  def select(self,book,game=None):
   self.check_book(book)
   if not isinstance(game,str) or not re.fullmatch(r'\d{10}',game):raise ValueError('Select a matchup from Tonight’s Games')
@@ -98,18 +104,22 @@ class SelectedGameLab(AutomaticParlay):
  def maintain(self):
   with self.lock:
    if self.active or not self.selection:return
-   if self.guard():self.next_tick=time.monotonic()+5;return
+   reason=self.guard()
+   if reason:
+    self.progress={'status':'deferred','book':self.selection[0],'gameId':self.selection[1],'message':reason,'terminal':True};self.next_tick=time.monotonic()+30;return
+   if self.progress.get('status')=='queued' and self.queued_at is not None and time.monotonic()-self.queued_at>self.wait_limit:
+    self.progress={'status':'timed-out','book':self.selection[0],'gameId':self.selection[1],'message':'The interactive worker did not start within 45 seconds. Your selections are unchanged.','terminal':True};self.next_tick=time.monotonic()+30;return
    self.active=True;selection=self.selection;revision=self.revision
   self.started=time.monotonic();book,game=selection;self.last_error=None
-  self.progress={'status':'loading-markets','book':book,'gameId':game,'elapsedMs':0,'etaSeconds':None}
-  cancel=lambda:self.selection!=selection or self.revision!=revision or bool(self.guard())
+  self.progress={'status':'loading-markets','book':book,'gameId':game,'revision':revision,'elapsedMs':0,'etaSeconds':None,'queueWaitMs':max(0,(self.started-(self.queued_at or self.started))*1000) if self.progress.get('status')=='queued' else 0,'requestId':self.progress.get('requestId',str(uuid.uuid4()))}
+  cancel=lambda:self.selection!=selection or self.revision!=revision or time.monotonic()-self.started>self.wait_limit or bool(self.guard())
   try:
    schedule=copy.deepcopy(self.schedule());now=self.clock();c=self.settings(book)
    if not schedule or schedule.get('stale') or schedule.get('date')!=tonight_date(now) or not -120<=(now-instant(schedule['fetchedAt'])).total_seconds()<=360:raise RuntimeError('The app is refreshing tonight’s schedule')
    if any(l['gameId']!=game for l in c['lockedLegs']):raise ValueError('Saved locks belong to another game. Clear them in Strategy settings.')
    promo=self.promotion(book,c)
    if promo and schedule['date'] not in promo['dates']:raise ValueError('Promotion does not cover this date')
-   pool=self.refresh_markets(schedule,book,c,game,cancel)
+   pool=self.selected_pool(schedule,book,c,game) if self.cache_only else self.refresh_markets(schedule,book,c,game,cancel)
    if cancel():raise BlockingIOError('Selection changed or higher-priority work is due')
    fingerprint=digest({'version':VERSION,'pool':pool['fingerprint'],'settings':c,'promotion':promo})
    cache_key='frontier:'+fingerprint
@@ -145,9 +155,11 @@ class SelectedGameLab(AutomaticParlay):
       db.execute('INSERT OR REPLACE INTO game_cache VALUES(?,?)',(self.view_key(book,game),encode(run)))
     self.view_cache[(book,game)]=run
     while len(self.view_cache)>16:self.view_cache.pop(next(iter(self.view_cache)))
-   self.progress.update(status='complete',elapsedMs=(time.monotonic()-self.started)*1000,cached=bool(saved))
-  except BlockingIOError as e:self.progress.update(status='queued',message=str(e))
-  except Exception as e:self.last_error=str(e)[:220];self.progress.update(status='unavailable',message=self.last_error)
+   outcome='ready' if result.get('primary') else 'incomplete-markets' if any(v['status'] not in ('ready','empty') for v in pool['coverage']) else 'no-candidate'
+   self.progress.update(status='complete',outcome=outcome,terminal=True,message='Recommendations ready.' if outcome=='ready' else 'Available markets do not support a qualifying ticket; missing or stale categories are listed below.' if outcome=='incomplete-markets' else 'No compatible ticket meets these preferences in the available markets.',elapsedMs=(time.monotonic()-self.started)*1000,cached=bool(saved))
+  except BlockingIOError as e:self.progress.update(status='timed-out' if time.monotonic()-self.started>=self.wait_limit else 'deferred',message=str(e),terminal=True)
+  except (TimeoutError,subprocess.TimeoutExpired) as e:self.last_error=str(e)[:220];self.progress.update(status='timed-out',message=self.last_error or 'The bounded optimizer timed out.',terminal=True)
+  except Exception as e:self.last_error=str(e)[:220];self.progress.update(status='failed',message=self.last_error,errorType=type(e).__name__,terminal=True)
   finally:
    with self.lock:self.active=False;changed=self.selection!=selection or self.revision!=revision
    self.next_tick=time.monotonic()+(0 if changed else 30)
@@ -171,6 +183,8 @@ class SelectedGameLab(AutomaticParlay):
   evidence=self.parlay.evidence(book,game) if game else []
   promotions=[{'id':p['id'],'label':p['label'],'boostPercent':p['boostPercent']} for p in self.boost.list() if p['book']==book and p['status']=='available'] if self.boost else []
   progress=copy.deepcopy(self.progress) if self.progress.get('book')==book and self.progress.get('gameId')==game else {'status':'queued' if game else 'select-game'}
+  if progress.get('status')=='queued' and self.queued_at is not None and time.monotonic()-self.queued_at>self.wait_limit:
+   progress.update(status='timed-out',message='The interactive queue exceeded its 45-second limit. No ticket was changed.',terminal=True)
   # Stale choices cannot be actionable; the frontend also invalidates its scope.
   display=copy.deepcopy(run)
   if display and not stale:

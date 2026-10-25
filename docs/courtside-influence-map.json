@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "895b2ee8b753033d898e69223f21efa33e1ddb9e2541ce06e6764510fee39146",
+        "server.py": "5457d23aefeb3a5b8b801e1453f7eef563a460296241e16940936ef0b976c30b",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
@@ -150,18 +150,18 @@
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
       },
       "sourceHashes": {
-        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "automatic_http.py": "14abf2c65014d190b15748937e4dc1c0a9842dbd8c4bd4aa83d8fc4bca41700e",
+        "advisor_http.py": "1cca0c0a1f5fa425d65e8f5456e1b16e5f2181db2d239c51e958996c562f3e0c",
+        "automatic_http.py": "5c103ce6e7e8416de4e6f7d16a8dae2d62a3e803f08ad588262dddf5c444e6d0",
         "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb",
         "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
-        "selected_game_lab.py": "ddc3573262c085fe4259d489e10da799fabbdedb7c2fd84d9c9abc6c2576fb7e",
-        "selected_game_worker.py": "5b49d5193e2a60f65c24de2e399d95a2d9c6e225c41f1e9ca4ec422348cccfcc",
+        "selected_game_lab.py": "2a2826a3e025e08694ff1b30b636e40c3579fd196422528b4db552095fd11855",
+        "selected_game_worker.py": "84673f07771733882d8d8150b7e5a3d54f69d99f82ed30fa3c4514aaeff03a4d",
         "lab_optimizer.mjs": "a39b92b5edccf1ebdd106f108b2d35856fedd8014dc43b8ca28289a531f13abd",
         "web/lab-frontier.mjs": "35b161e99651f5e53059816890eac3d85f8f89bf3505c0978aae13633fab1ad7",
         "web/lab-pricing.mjs": "2398fba91e4f9a1e85364c1d255104f34631bd7ca9163c1ce069244be9c747a3",
         "web/lab-scope.mjs": "028eeb5369d56940c09a313cd46b10e01f4e421b53eb32ca202040f0d47cd8bd",
-        "web/automatic-lab.js": "fb3f4c100f755dd484513b16d3983e48c6a4e6ba0ed801f3c20b1ace1bd72305"
+        "web/automatic-lab.js": "e80167a0649d7b9fbfaa46c9e96d8fdbe296a4340e219d3a57002010c2fe6546"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -347,9 +347,9 @@
         "web/betslip-advisor.js": "70916b4f62505fcb6a8347ecece7860ce422f2bc9ded17a94a33bf746524a81c"
       },
       "sourceHashes": {
-        "betslip_advisor.py": "35acca09787aa9d0eef3c9acd2bb18aea15360723cdb08c3494d939d242a2b3e",
-        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "web/betslip-advisor.js": "2bf68cc0f0aaf645cec82ee76bce7281ffa0bebbf9cf304d06e6ebfa3de21071"
+        "betslip_advisor.py": "c1aa44f40431f567d7f7a3edafe151cd16acdd41e4ecbbe7286db6311a2b9766",
+        "advisor_http.py": "1cca0c0a1f5fa425d65e8f5456e1b16e5f2181db2d239c51e958996c562f3e0c",
+        "web/betslip-advisor.js": "fb110ae14b9cd7aedb5a8bcc609a90749f43bc02ffdc5a3680292ccec0817f1d"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -384,7 +384,7 @@
         "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
       },
       "sourceHashes": {
-        "slate_boost.py": "425a3b205ce39af092517a2ef57f72ed3fa49f53700d625ba8e8b3528cd02287",
+        "slate_boost.py": "0a965748daaa13f124ec796d119ca7d9e338bd6db286143b931053fe131ae15e",
         "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
         "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
       },
@@ -894,7 +894,7 @@
         "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
       },
       "sourceHashes": {
-        "sgp_pricing_intelligence.py": "6f0f992c9655ac9527344e655d236367da58eaaf6d1443959da408aa76f584c6",
+        "sgp_pricing_intelligence.py": "031925e292f138f113ccabf32d7f8f54265e4919f4a34c1e2db1506b378a30de",
         "sgp_pricing_intelligence.mjs": "0ca78af25ef251f81e17b47e2756edc70a420a6066ecb3ee144835562a90c9e6",
         "model_health_pricing.py": "b1418e70e8f4d263a8d9a2b1377625ed99bc54248181fc1e5f3796cd3f97485e"
       },
@@ -1076,9 +1076,9 @@
         "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0"
       },
       "sourceHashes": {
-        "betlog.py": "d512070ba8acd286694ecda32690506c6c1fc224198710c67325321eb79f7406",
+        "betlog.py": "8f2470ca6c87a45cb9ea052e9fd907115bc29f1152ac6cf5d473599f6f32d424",
         "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0",
-        "bet_accounting.py": "fcef80b68c04218800fb928af2cbd8a664ca90452c32fed6bb9b9a1f04c9cf5c"
+        "bet_accounting.py": "b2ce3abe5de40fef42d94ec501bf7a6a1799b8462d407237a1d244b20a614dd0"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reports/betlog-financial-audit/completion.md"
     },
@@ -1112,7 +1112,7 @@
       },
       "sourceHashes": {
         "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
-        "sgp_pricing_intelligence.py": "6f0f992c9655ac9527344e655d236367da58eaaf6d1443959da408aa76f584c6"
+        "sgp_pricing_intelligence.py": "031925e292f138f113ccabf32d7f8f54265e4919f4a34c1e2db1506b378a30de"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
@@ -1260,7 +1260,7 @@
         "web/portfolio-risk.mjs": "502f045e3a39dd80f81b18f00b01a407739c1ed2a0a5a365e95df55fc71a6981",
         "web/portfolio-risk-ui.mjs": "89765fbf390e7d0adf6fb09f0608f0b40fcde5dc1c9523f7c838eefc2c13e592",
         "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
-        "web/postgame-diagnostics.html": "8c49714a94f2be118711ed1a759daf921d830e16b319b3c022fa9379efb59c8a"
+        "web/postgame-diagnostics.html": "6e94c1cdae3627512374f28088c83474a78785f06271ccec74bb186ddc741173"
       },
       "inputs": "Private wager journal only, recorded exact contracts and user-confirmed bookmaker settlements; optional browser-local cash limits",
       "outputs": "Cash/promo exposure, logged potential payouts by basis, confirmed return subset, repeated requirements, logical implications and unknown dependency status",
@@ -1317,8 +1317,8 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "895b2ee8b753033d898e69223f21efa33e1ddb9e2541ce06e6764510fee39146",
-        "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
+        "server.py": "5457d23aefeb3a5b8b801e1453f7eef563a460296241e16940936ef0b976c30b",
+        "web_assets.py": "bd7532cdb6621e039bf202061f09305b3987040e2f387a6e9f683accd0cd36ca"
       },
       "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
@@ -1378,7 +1378,7 @@
         "web/daily-briefing.mjs": "411334b4c4e6124ade10a3fb87e123896367f7fbc653f32dfcb2ddafab966082",
         "web/daily-briefing.js": "d25292a2d1ea94f45ad5f0f53babe5b1aff442336a8b7422549e7ce62a4c6fc9",
         "web/daily-briefing.css": "8347b081b21e0863992083a2dccb52099f9c5a3b2346251689e6a9dd365fe791",
-        "web/postgame-diagnostics.html": "8c49714a94f2be118711ed1a759daf921d830e16b319b3c022fa9379efb59c8a"
+        "web/postgame-diagnostics.html": "6e94c1cdae3627512374f28088c83474a78785f06271ccec74bb186ddc741173"
       },
       "inputs": "Actual wager ledger, cached postgame diagnoses, saved Model Health, quality/backup receipts and reviewed research notes",
       "outputs": "Immutable daily revisions, backed up in namespaced derived metadata, and a compact Results section",
@@ -1420,7 +1420,7 @@
         "web/game-lab-engine.mjs": "eb520f5310d8fcc71997a6680b546b4ea7f4f10202c20ff40636b5c989e5bd04",
         "web/game-lab-worker.mjs": "70fd8eff2db86389e727ebf08006bebfd2aecab596c7dcc180738d22f5b5fc2f",
         "web/game-lab.js": "b2b2bc806a3616056e0f96c2f36ea6ec5254d0cfe8c51b366357f01fc1244b35",
-        "web/game-lab.html": "0ad00a695e0e547a1c3da5a24933a7b6ec4858d700b7347c009c595673cabcf9",
+        "web/game-lab.html": "cb071dc95cf08bf05d168c15c58a53ca9146092bd86057c415c4dbb0343f189f",
         "web/game-lab.css": "717c6cc2c960e7ecf627a3c7576721fe9d66c82c09723f66ac040db9cd99d49d",
         "web/game-lab-link.js": "c43e46d5e418889b613e6ce460edc628d6de1dbd185cf8ac28a7eeb7d98945dc",
         "web/game-lab-model-v1.json": "6df50adcccfc8fe529a6a36a48686936f271d899cdc4ffa38d99a4588c4b0aa5",
@@ -1463,7 +1463,7 @@
         "live_tracker_http.py": "c97849ed25589cd9bb5e85464aa80b48cbf684df4117bd8a0c79a9177e69970d",
         "web/live-tracker.js": "d07f71c5afb28a3f9f3cc00cdc110f110c1ef77372232cafc66b4f33c8b52f3e",
         "web/live-tracker.mjs": "96c8e6db14c25819a96b47a0a3ab078cb423f3ba86bf1bc7e3d4463dfa792832",
-        "web/live-tracker.html": "b9b24c67b36c360699f06bdac7ae692ff1f39ffdb749948c4608fb2c9ec3d5cd",
+        "web/live-tracker.html": "1956543e02c75b80d668bfbea3f3b3d9e4997371b7901b8767ba4fea580445b6",
         "web/live-tracker.css": "f60f0a66775885c7a719329c5f4c811d3d2efeca713b20de64257f3a476772c8"
       },
       "inputs": "Read-only actual wager log, shared ESPN live fallback, verified NBA roster/schedule caches, existing official NBA final grading cache",
@@ -1496,7 +1496,7 @@
         "player_explorer.py": "636b8f61b68c7034e33e78ac14e88dfaac7db14a896c25092b827bc96047f53c",
         "player_explorer_http.py": "743fc6e6b282a89dd9e2089a3026b24fd25ade4311eeefaa20d3e84dc2163fdd",
         "web/player-explorer.mjs": "9497b5e0c603aa4c790dbece3b0b621fcd9ea0a8d4f77d65810e0987fef9a7d6",
-        "web/player-explorer.js": "4f8b2f80c8b2e0f1a7e484120a1a31146dccf9fa8bafbe1efc157633ff70fd33",
+        "web/player-explorer.js": "8ca15e35616851c3d87adb03e2ddd0881182e4520e2f1552da8941d33c21c3a5",
         "web/player-explorer-context-v1.json": "11e7cc72e6f4ad2544ca3f96e25394274f01e1880e3b460e1cc6a1ad389e09a2"
       },
       "inputs": "Cached NBA history, current rosters, selected game/book market observations and published inactive research",
@@ -1531,12 +1531,12 @@
       ],
       "sourceHashes": {
         "web/points.js": "c1e84aef288533c869b59693b84626527f6120f45aca43d1c9ef3b8d1dd2f642",
-        "web/index.html": "04926a2d9af68f5b621117832cf59d9e35640c84f5fd11183e6fc505e8edfaa4",
-        "server.py": "895b2ee8b753033d898e69223f21efa33e1ddb9e2541ce06e6764510fee39146",
+        "web/index.html": "5982c129e08af1d7c5af535133d2d58735701e137693eff3111e401b38fb465c",
+        "server.py": "5457d23aefeb3a5b8b801e1453f7eef563a460296241e16940936ef0b976c30b",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
         "web/sgp-playground.mjs": "f039a5e1b7f54788fd90d235bc7a792080960ed2f4674b976c23f3b28ff19c1e",
-        "web/sgp-playground.js": "3b34e7f0dfd5fa6ec022ffa8e3522d95d295ad0b08421b6934c20430b6e59466",
+        "web/sgp-playground.js": "88261b2b51796f46082f69aecb050a2d7578b677a66a886abb009265d14eed4a",
         "web/sgp-playground.css": "ceee106b2580f42d507787c4bff9591d249e898091649776c0d8453f164abe24",
         "web/sgp-playground-worker.mjs": "46b386601fab27baeb05d4b879fb835f5519fb7b69176e6928aec7ca86d23db3"
       },
@@ -1668,5 +1668,9 @@
     "scope": "Static descriptive portfolio monitor only; probabilities and frozen models unchanged",
     "evidence": "reports/sgp-portfolio-risk/",
     "reviewedAt": "2026-10-25T03:39:22.240798+00:00"
+  },
+  "runtimeRevalidation": {
+    "scope": "Application stability: cached-input scheduling, IO reduction, bounded feedback, explicit reconciliation and contextual navigation. Existing probability models, objectives, research activation and settlement authority preserved.",
+    "audit": "docs/application-stability-source-hashes.json"
   }
 }

@@ -60,9 +60,9 @@ def validate_request(data):
     return copy.deepcopy(data)
 
 class AdvisorService:
-    def __init__(self,parlay,path,clock=utc,engine=run_engine,guard=lambda:None):
+    def __init__(self,parlay,path,clock=utc,engine=run_engine,guard=lambda:None,cache_only=False):
         self.parlay=parlay;self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True);self.clock=clock;self.engine=engine;self.guard=guard
-        self.lock=threading.RLock();self.jobs={};self.active=None
+        self.lock=threading.RLock();self.jobs={};self.active=None;self.cache_only=cache_only;self.wait_limit=45
         self.discovery=ParlayService(parlay.schedule,parlay.scanner,parlay.prior,parlay.node,optimizer=discovery_only,clock=clock,scan_timeout=parlay.scan_timeout,discovery_timeout=parlay.discovery_timeout,evidence_loader=parlay.evidence)
         with self.connect() as db:
             db.executescript('CREATE TABLE IF NOT EXISTS advisor_analyses(id TEXT PRIMARY KEY,created_at TEXT NOT NULL,snapshot_hash TEXT NOT NULL,payload TEXT NOT NULL);CREATE TABLE IF NOT EXISTS advisor_interactions(id TEXT PRIMARY KEY,analysis_id TEXT NOT NULL,created_at TEXT NOT NULL,action TEXT NOT NULL,proposal_id TEXT,payload TEXT NOT NULL);')
@@ -72,6 +72,9 @@ class AdvisorService:
     def get(self,id):
         with self.lock:
             if id not in self.jobs:raise KeyError('Advisor analysis expired; analyze again')
+            job=self.jobs[id]
+            if job['status']=='loading' and time.monotonic()-job['created']>self.wait_limit:
+                job['cancel'].set();job.update(status='error',phase='timed-out',error='Advisor analysis exceeded its 45-second limit. The slip is unchanged.')
             value=self.public(self.jobs[id])
             r=value.get('result') or {}
             if not r.get('readOnly'):
@@ -124,7 +127,17 @@ class AdvisorService:
                 if not game:raise ValueError('No authoritative schedule or archived pregame evidence is available for this game')
             starts=instant(game['startsAt']);day=starts.astimezone(ZoneInfo('America/Toronto')).date().isoformat();read_only=not schedule_fresh or not eligible(game,now)
             kind=model_context(day,game)['seasonType'];season=model_context(day,game)['currentSeason'];boards=[];coverage=[]
-            if not read_only:
+            if not read_only and self.cache_only:
+                reason=self.guard()
+                if reason:raise BlockingIOError(reason)
+                self.update(j,phase='reading cached player markets')
+                prior=self.prior_boards(day,book)
+                for metric in CORE:
+                    choices=prior.get((gid,metric),[]);b=max(choices,key=lambda b:observation_time(b,now)) if choices else None
+                    valid=board_verified(b,game,day,season,kind,book,metric,self.clock())
+                    coverage.append({'gameId':gid,'metric':metric,'status':('ready' if b.get('rows') else 'empty') if valid else 'unavailable','pricesAt':b.get('pricesAt') if b else None})
+                    if valid:boards.append(b)
+            elif not read_only:
                 reason=self.guard()
                 if reason:raise BlockingIOError(reason)
                 self.update(j,phase='discovering all four categories')
@@ -134,6 +147,7 @@ class AdvisorService:
                 dj=self.discovery.submit({'book':book,'gameId':gid,'legCount':1,'minHit':0,'minDecimal':1,'positiveEdge':False,'maxRuntimeMs':100})
                 j['discoveryId']=dj['id']
                 while dj['status']=='loading':
+                    if time.monotonic()-j['created']>self.wait_limit:self.discovery.cancel(dj['id']);raise TimeoutError('Advisor market discovery exceeded its time limit')
                     if j['cancel'].wait(.2):self.discovery.cancel(dj['id']);raise RuntimeError('Cancelled')
                     dj=self.discovery.get(dj['id']);self.update(j,coverage=dj.get('coverage',[]),progress=dj.get('progress'))
                 if dj['status']!='ready':
@@ -164,7 +178,9 @@ class AdvisorService:
                     reason=self.guard()
                     if reason:raise BlockingIOError(reason)
                     choices=priors.get((gid,metric),[]);b=max(choices,key=lambda b:observation_time(b,self.clock())) if choices else None
-                    if not board_verified(b,game,day,season,kind,book,metric,self.clock()):b,_=self.parlay.scanner(game,metric,day,season,kind,book,{'marketWorkers':1,'marketTimeoutSeconds':30,'minimumLeadSeconds':0},j['cancel'].is_set)
+                    if not board_verified(b,game,day,season,kind,book,metric,self.clock()):
+                        if self.cache_only:b=None
+                        else:b,_=self.parlay.scanner(game,metric,day,season,kind,book,{'marketWorkers':1,'marketTimeoutSeconds':30,'minimumLeadSeconds':0},j['cancel'].is_set)
                     if b:boards.append(b)
             rows=[]
             for b in boards:
@@ -202,7 +218,9 @@ class AdvisorService:
             result['snapshotHash']=j['snapshotHash'];result['analysisId']=j['id']
             with self.connect() as db:db.execute('INSERT INTO advisor_analyses VALUES(?,?,?,?)',(j['id'],self.clock().isoformat(),j['snapshotHash'],canonical({'snapshot':snap,'result':result})))
             self.update(j,status='ready',phase='complete',result=result)
-        except Exception as error:self.update(j,status='cancelled' if j['cancel'].is_set() else 'error',phase='complete',error=str(error)[:400])
+        except Exception as error:
+            # Preserve the earlier timeout explanation when a worker exits late.
+            if j.get('phase')!='timed-out':self.update(j,status='cancelled' if j['cancel'].is_set() else 'error',phase='complete',error=str(error)[:400])
         finally:
             with self.lock:
                 if self.active==j['id']:self.active=None

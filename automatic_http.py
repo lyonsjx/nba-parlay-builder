@@ -1,5 +1,6 @@
 """Private automatic Lab endpoints; GET serves completed cache, never starts work."""
 import json,subprocess,time,sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from urllib.parse import urlsplit,parse_qs
 from access_policy import allowed_request
@@ -9,32 +10,17 @@ from selected_game_lab import SelectedGameLab
 from sgp_pricing_intelligence import quick_quote,safe_context
 
 def attach_automatic(base,parlay,root,research):
- backup_check={'at':0,'reason':None}
  def guard():
-  if parlay.active or getattr(base,'advisor',None) and base.advisor.active or getattr(base,'boost',None) and base.boost.active:return 'Interactive analysis is running'
+  if parlay.active or getattr(base,'advisor',None) and base.advisor.active:return 'Another interactive analysis is running. This request is deferred, not still loading.'
   if not research:return 'Automatic research scheduler unavailable'
-  if research.active_id or research.health.get('error') or not research.state.owns(research.owner):return 'Scheduled collection is running or recovering'
-  if hasattr(research.state,'store'):
-   with research.state.store.connect() as db:
-    if db.execute("SELECT 1 FROM research_runs WHERE status IN ('planned','retry','running') LIMIT 1").fetchone():return 'Scheduled market collection has priority'
-  nxt=research.health.get('nextWindow')
-  if nxt and (instant(nxt)-datetime.now(timezone.utc)).total_seconds()<180:return 'Collection window is due shortly'
-  if any(checker.status().get('running') for checker in getattr(base,'settlement_checkers',[])):return 'Automatic settlement is running'
-  shadow=getattr(research.pipeline,'shadow',None)
-  settler=getattr(shadow,'settler',None)
-  if getattr(settler,'state',{}).get('running'):return 'Settlement is running'
-  # Backups own priority. A failed status lookup is fail-closed on Linux.
-  if __import__('sys').platform.startswith('linux'):
-   try:
-    if time.monotonic()-backup_check['at']<.5:return backup_check['reason']
-    backup_check['at']=time.monotonic()
-    p=subprocess.run(['systemctl','--user','is-active','courtside-backup.service','courtside-postgame.service'],capture_output=True,text=True,timeout=1)
-    backup_check['reason']='Backup or postgame maintenance is running' if any(s in ('active','activating') for s in p.stdout.splitlines()) else None
-    if backup_check['reason']:return backup_check['reason']
-   except (OSError,subprocess.TimeoutExpired):return 'Waiting to verify higher-priority maintenance'
+  if research.health.get('error') or not research.state.owns(research.owner):return 'Scheduler health is unavailable or recovering; cached analysis is deferred.'
+  # This worker never collects markets or writes research/settlement records.
+  # Its existing nice/taskset/192-MiB child limits protect collection while
+  # avoiding the circular wait on the collector's own one-thread executor.
   return None
  from sgp_feedback import CompatibilityStore
- service=SelectedGameLab(parlay,root/'data/automatic_parlay.sqlite3',lambda:research.schedule if research else None,CompatibilityStore(root/'data/sgp_compatibility.sqlite3'),boost=getattr(getattr(base,'boost',None),'store',None),guard=guard,dispatch=getattr(getattr(research,'pool',None),'submit',None))
+ executor=ThreadPoolExecutor(max_workers=1,thread_name_prefix='selected-game-interactive')
+ service=SelectedGameLab(parlay,root/'data/automatic_parlay.sqlite3',lambda:research.schedule if research else None,CompatibilityStore(root/'data/sgp_compatibility.sqlite3'),boost=getattr(getattr(base,'boost',None),'store',None),guard=guard,dispatch=executor.submit,cache_only=True)
  if research:research.maintenance=IdleMaintenance(research.maintenance,service)
  prefix='/api/parlay/automatic'
  class AutomaticHandler(base):
@@ -71,4 +57,5 @@ def attach_automatic(base,parlay,root,research):
    except (ValueError,TypeError,KeyError) as e:return self.send_json({'error':str(e)},400)
    except (OSError,RuntimeError,sqlite3.Error,subprocess.TimeoutExpired) as e:return self.send_json({'error':str(e)},503)
  AutomaticHandler.automatic=service
+ AutomaticHandler.automatic_executor=executor
  return AutomaticHandler

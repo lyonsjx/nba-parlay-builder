@@ -25,7 +25,7 @@ def attach_boost(base,parlay,root,research):
         def do_POST(self):
             path=urlsplit(self.path).path
             if not path.startswith('/api/slate-boost/'):
-                if path in ('/api/parlay/optimize','/api/parlay/advisor') and service.active:return self.send_json({'error':'Background boost evaluation is finishing; retry shortly.'},429)
+                if path in ('/api/parlay/optimize','/api/parlay/advisor') and service.active and not (path=='/api/parlay/advisor' and getattr(base,'advisor',None) and base.advisor.cache_only):return self.send_json({'error':'Background boost evaluation is finishing; retry shortly.'},429)
                 return super().do_POST()
             if not allowed_request(self.headers.get('Host',''),self.headers.get('Origin'),mutation=True):return self.send_json({'error':'Open boost settings in the private app'},403)
             if self.headers.get('Content-Type','').split(';')[0].strip()!='application/json':return self.send_json({'error':'Send JSON'},415)

@@ -190,6 +190,35 @@ def grade_ticket(ticket, games, checked_at=None):
             'manual':False,'lastCheckedAt':checked_at}
 
 
+
+def manual_settlement_result(ticket, data):
+    status = data.get('status')
+    if status not in ('won','lost','void','refunded','cashout','auto'):
+        raise ValueError('Choose won, lost, void, refunded, cash-out or automatic grading.')
+    if 'confirmed' in data and data['confirmed'] is not True and status != 'auto':
+        raise ValueError('Confirm the actual sportsbook result and cash return before saving.')
+    result = dict(ticket['settlement'])
+    if status=='auto':
+        result.update(manual=False,status='pending',returned=None,profit=None,settledAt=None,lastCheckedAt=None)
+        for key in ('cashConfirmed','confirmedAt','cashSettlementSource','cashRevision'):
+            result.pop(key,None)
+    else:
+        if status in ('won','refunded','cashout'):
+            raw = amount(data.get('returned'),'actual cash return',Decimal('.01') if status=='won' else Decimal('0'),Decimal('1000000000'))
+            if raw != raw.quantize(Decimal('.01')):
+                raise ValueError('Actual cash return must use at most two decimal places.')
+            if status=='refunded' and raw > cash_outlay(ticket):
+                raise ValueError('A refund cannot exceed the original cash stake; use the actual bookmaker outcome.')
+            returned = cash(raw)
+        else:
+            returned = float(cash_outlay(ticket)) if status=='void' else 0
+            if data.get('returned') is not None and amount(data['returned'],'actual cash return',0,1000000000) != Decimal(str(returned)):
+                raise ValueError('Cash returned must be zero for a loss or the cash stake for a full void.')
+        confirmed_at=stamp()
+        result.update(status=status,manual=True,returned=returned,profit=cash(Decimal(str(returned))-cash_outlay(ticket)),settledAt=confirmed_at,manualNote=str(data.get('note') or '')[:300],
+                      cashConfirmed=True,confirmedAt=confirmed_at,cashSettlementSource='user-reported sportsbook settlement',cashRevision=int(result.get('cashRevision',0))+1)
+    return result
+
 class BetStore:
     def __init__(self, path):
         self.path = Path(path)
@@ -274,39 +303,19 @@ class BetStore:
             self.event(db,bet_id,'archived' if archived else 'restored',{})
 
     def settle_manually(self, bet_id, data):
-        status = data.get('status')
-        if status not in ('won','lost','void','refunded','cashout','auto'):
-            raise ValueError('Choose won, lost, void, refunded, cash-out or automatic grading.')
-        if 'confirmed' in data and data['confirmed'] is not True and status != 'auto':
-            raise ValueError('Confirm the actual sportsbook result and cash return before saving.')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT * FROM bets WHERE id=?',(bet_id,)).fetchone()
-            if not row:
-                raise ValueError('Ticket not found.')
-            ticket = self.decode(row)
-            result = dict(ticket['settlement'])
-            if status=='auto':
-                result.update(manual=False,status='pending',returned=None,profit=None,settledAt=None,lastCheckedAt=None)
-                for key in ('cashConfirmed','confirmedAt','cashSettlementSource','cashRevision'):
-                    result.pop(key,None)
-            else:
-                if status in ('won','refunded','cashout'):
-                    raw = amount(data.get('returned'),'actual cash return',Decimal('.01') if status=='won' else Decimal('0'),Decimal('1000000000'))
-                    if raw != raw.quantize(Decimal('.01')):
-                        raise ValueError('Actual cash return must use at most two decimal places.')
-                    if status=='refunded' and raw > cash_outlay(ticket):
-                        raise ValueError('A refund cannot exceed the original cash stake; use the actual bookmaker outcome.')
-                    returned = cash(raw)
-                else:
-                    returned = float(cash_outlay(ticket)) if status=='void' else 0
-                    if data.get('returned') is not None and amount(data['returned'],'actual cash return',0,1000000000) != Decimal(str(returned)):
-                        raise ValueError('Cash returned must be zero for a loss or the cash stake for a full void.')
-                confirmed_at=stamp()
-                result.update(status=status,manual=True,returned=returned,profit=cash(Decimal(str(returned))-cash_outlay(ticket)),settledAt=confirmed_at,manualNote=str(data.get('note') or '')[:300],
-                              cashConfirmed=True,confirmedAt=confirmed_at,cashSettlementSource='user-reported sportsbook settlement',cashRevision=int(result.get('cashRevision',0))+1)
+            if not row:raise ValueError('Ticket not found.')
+            ticket=self.decode(row);result=manual_settlement_result(ticket,data)
             db.execute('UPDATE bets SET settlement=? WHERE id=?',(json.dumps(result,allow_nan=False),bet_id))
-            self.event(db,bet_id,'manual_settlement' if status!='auto' else 'automatic_grading_restored',{**result,'previousSettlement':ticket['settlement']})
+            self.event(db,bet_id,'manual_settlement' if data.get('status')!='auto' else 'automatic_grading_restored',{**result,'previousSettlement':ticket['settlement']})
+
+    def reconcile_many(self,data):
+        # Explicit human-confirmed actual amounts only; never infer payments.
+        from reconciliation import reconcile_many
+        return reconcile_many(self,data)
+
 
 
 class BetChecker:

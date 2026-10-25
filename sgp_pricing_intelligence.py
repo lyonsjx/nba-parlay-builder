@@ -114,11 +114,11 @@ def archived_contexts(dataset,path,limit=200):
               'probabilityBasis':'Matching archived pregame Bayesian marginals within 15 minutes before quote; independence product, not a live/joint probability'})
     return out,False
 
-def collect(compat,bet,shadow,exact=None):
+def collect(compat,bet,shadow,exact=None,forecast_limit=MAX_ROWS):
     observations,cap=read_rows(compat,'observations','payload');contexts,cc=read_rows(context_path(compat),'quote_context','payload')
     bets,bc=read_rows(bet,'bets','id,created_at,archived,payload')
-    quotes,qc=read_rows(shadow,'quotes','id,payload');forecasts,fc=read_rows(shadow,'forecasts',FORECAST_COLUMNS)
-    extra,ec=read_rows(exact,'forecasts',FORECAST_COLUMNS) if exact else ([],False)
+    quotes,qc=read_rows(shadow,'quotes','id,payload');forecasts,fc=read_rows(shadow,'forecasts',FORECAST_COLUMNS,limit=forecast_limit)
+    extra,ec=read_rows(exact,'forecasts',FORECAST_COLUMNS,limit=forecast_limit) if exact else ([],False)
     cleanbets=[]
     for row in bets:
         d=json.loads(row['payload']);keys=('book','legs','quotedAmerican','quoteObservation','priceSource','baseDecimal','stake','boostPercent','funding','bonusStakeReturned')
@@ -126,7 +126,7 @@ def collect(compat,bet,shadow,exact=None):
     dataset={'capturedAt':utc().isoformat(),'compatibility':[json.loads(r['payload']) for r in observations],
       'contexts':[json.loads(r['payload']) for r in contexts],'bets':cleanbets,'shadowQuotes':[{'id':r['id'],**json.loads(r['payload'])} for r in quotes],
       'forecasts':[compact_forecast(r) for r in forecasts+extra],
-      'limits':{'maximumPerTable':MAX_ROWS,'truncated':any((cap,cc,bc,qc,fc,ec))},'privacy':'Notes and wager settlement payloads are excluded; all source databases are read-only.'}
+      'limits':{'maximumPerTable':MAX_ROWS,'maximumForecastsPerSource':forecast_limit,'truncated':any((cap,cc,bc,qc,fc,ec))},'privacy':'Notes and wager settlement payloads are excluded; all source databases are read-only.'}
     try:dataset['marginalContexts'],truncated=archived_contexts(dataset,Path(compat).parent/'forecasts.sqlite3')
     except sqlite3.Error:raise RuntimeError('Archived pricing context temporarily unavailable') from None
     dataset['limits']['probabilityContextsTruncated']=truncated

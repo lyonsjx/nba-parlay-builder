@@ -252,7 +252,8 @@ def interactive_priors(day,book):
     prior={}
     if RESEARCH:
         with RESEARCH.state.store.connect() as db:
-            saved=db.execute('SELECT s.payload FROM research_scans s JOIN research_runs r ON r.id=s.run_id WHERE r.slate=? AND s.book=? ORDER BY s.checked_at DESC LIMIT 512',(day,book)).fetchall()
+            from market_snapshot_reader import research_boards
+            saved=research_boards(db,day,book)
         for record in saved:
             detail=json.loads(record[0]);board=detail.get('board')
             if board:
@@ -366,6 +367,8 @@ class Handler(AppAssetHandler):
             if path=='/api/bets/check':
                 BET_CHECKER.kick(force=True)
                 return self.send_json({'check':BET_CHECKER.status()},202)
+            if path=='/api/bets/reconcile':
+                return self.send_json(BET_STORE.reconcile_many(data))
             match = re.fullmatch(r'/api/bets/([0-9a-f-]{36})/(archive|settlement)',path)
             if not match:
                 return self.send_json({'error':'Not found'},404)
@@ -418,7 +421,7 @@ class Handler(AppAssetHandler):
         if url.path == '/api/parlay/pricing-intelligence':
             if not allowed_request(self.headers.get('Host','')):return self.send_json({'error':'Open pricing research from Courtside'},403)
             try:
-                return self.send_json(pricing_report(pricing_inputs(COMPATIBILITY.path,BET_STORE.path,ROOT/'data/shadow_forecasts.sqlite3',ROOT/'data/exact_shadow.sqlite3')))
+                return self.send_json(pricing_report(pricing_inputs(COMPATIBILITY.path,BET_STORE.path,ROOT/'data/shadow_forecasts.sqlite3',ROOT/'data/exact_shadow.sqlite3',forecast_limit=100)))
             except (ValueError,RuntimeError,OSError) as error:return self.send_json({'error':'Pricing research unavailable; source records are preserved.'},503)
         if url.path == '/api/parlay/compatibility':
             if not allowed_request(self.headers.get('Host','')):return self.send_json({'error':'Open feedback from Courtside'},403)
@@ -539,6 +542,8 @@ from courtside_replay_http import attach_replay
 Handler=attach_replay(Handler,ROOT,BET_STORE.list)
 from timing_http import attach_timing
 Handler=attach_timing(Handler,ROOT)
+from workflow_http import attach_workflows
+Handler=attach_workflows(Handler)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
@@ -559,6 +564,8 @@ if __name__ == '__main__':
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:
+        if getattr(Handler,'automatic',None):Handler.automatic.selection=None
+        if getattr(Handler,'automatic_executor',None):Handler.automatic_executor.shutdown(wait=False,cancel_futures=True)
         Handler.live_tracker.stop()
         Handler.quality.stop()
         if RESEARCH:RESEARCH.stop()

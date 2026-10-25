@@ -86,7 +86,7 @@ export function setupPlayground(config){
  });
  dialog.addEventListener('close',()=>{generation++;controller?.abort();cancel();lastFocus?.focus();});
  function open(){lastFocus=document.activeElement;if(!dialog.open)dialog.showModal();if(!current){try{current=scenario({...scope(),settings:termsFrom(config.getSlip())});}catch(e){status(e.message);render();return;}}render();if(!storageOK)status('Existing sandbox storage could not be verified and has been preserved.');void refresh();}
- for(const target of [document.querySelector('.points-actions'),document.querySelector('.auto-heading-actions'),document.querySelector('#betslip-advisor')])if(target){const b=document.createElement('button');b.type='button';b.className='button-outline pg-open';b.textContent='What-if Playground';b.addEventListener('click',open);target.append(b);}
+ for(const target of [document.querySelector('.points-actions'),document.querySelector('.auto-heading-actions')])if(target){const b=document.createElement('button');b.type='button';b.className='button-outline pg-open';b.textContent='What-if Playground';b.addEventListener('click',open);target.append(b);}
  setInterval(()=>{if(dialog.open&&!document.hidden&&!copying)void refresh();},60000);
  window.addEventListener('storage',e=>{if(e.key==='courtside-sgp-playground-v1'&&dialog.open)status('Saved scenarios changed in another tab. This open sandbox and actual slip remain unchanged.');});
  return {open};
