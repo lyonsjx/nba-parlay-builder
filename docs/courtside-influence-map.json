@@ -1536,7 +1536,7 @@
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
         "web/sgp-playground.mjs": "f039a5e1b7f54788fd90d235bc7a792080960ed2f4674b976c23f3b28ff19c1e",
-        "web/sgp-playground.js": "30898b8874f5a46326f13bd5c784e6660fe228443a67e1db4d1cf3326562c05f",
+        "web/sgp-playground.js": "3b34e7f0dfd5fa6ec022ffa8e3522d95d295ad0b08421b6934c20430b6e59466",
         "web/sgp-playground.css": "ceee106b2580f42d507787c4bff9591d249e898091649776c0d8453f164abe24",
         "web/sgp-playground-worker.mjs": "46b386601fab27baeb05d4b879fb835f5519fb7b69176e6928aec7ca86d23db3"
       },

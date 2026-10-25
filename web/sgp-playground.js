@@ -59,7 +59,7 @@ export function setupPlayground(config){
    else if(el.dataset.edit){const i=Number(el.dataset.index),l=current.legs[i],player=el.dataset.edit==='player'?el.value:l.playerId,metric=el.dataset.edit==='metric'?el.value:l.metric,threshold=el.dataset.edit==='threshold'?Number(el.value):l.threshold;
     const matches=pool.rows.filter(r=>String(r.playerId)===String(player)),same=matches.filter(r=>r.metric===metric),choices=same.length?same:matches;if(!choices.length)throw Error('No cached offered milestone for this player.');const row=choices.reduce((a,b)=>Math.abs(b.threshold-threshold)<Math.abs(a.threshold-threshold)?b:a);changed(editScenario(current,{type:'replace',index:i,leg:row}));}
    else if(el.id==='pg-saved'&&el.value!==''){cancel();current=structuredClone(saved[Number(el.value)]);pool=emptyPool(current);persist();render();void refresh();}
-  }catch(error){status(error.message);}
+  }catch(error){render();status(error.message);}
  });
  dialog.addEventListener('submit',e=>{if(e.target.id!=='pg-quote-form')return;e.preventDefault();try{changed(enterQuote(current,e.target.elements.american.value,{accepted:e.target.elements.accepted.checked}),'Exact manual quote saved for this selection set, book and timestamp.');}catch(error){status(error.message);}});
  dialog.addEventListener('click',async e=>{
