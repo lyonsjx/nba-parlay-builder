@@ -87,6 +87,13 @@ class ExplorerTests(unittest.TestCase):
    for patch in patches:
     self.assertEqual(raw.count(patch['addedText']),patch['count']);raw=raw.replace(patch['addedText'],patch['priorText'])
    self.assertEqual(hashlib.sha256(raw.encode()).hexdigest(),audit['priorHashes'][rel])
+ def test_newer_empty_market_board_does_not_revive_old_offers(self):
+  from player_explorer_http import cached_market_rows
+  old=dict(book='fanduel',metric='PTS',game=GAME,status='ready',finishedAt=100,rows=[row()])
+  new={**old,'finishedAt':200,'rows':[]}
+  self.assertEqual(cached_market_rows([old,new],GAME['id'],'fanduel',['101'],NOW),[])
+  error={**old,'finishedAt':300,'status':'error'}
+  self.assertTrue(cached_market_rows([old,error],GAME['id'],'fanduel',['101'],NOW)[0]['priceStale'])
  def test_http_private_and_get_does_not_start_provider_or_models(self):
   from player_explorer_http import attach_player_explorer
   class Base(BaseHTTPRequestHandler):

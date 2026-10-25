@@ -3,17 +3,34 @@ from urllib.parse import urlsplit, parse_qs
 import copy
 from access_policy import allowed_request
 from player_explorer import PlayerExplorer
+from datetime import datetime, timezone
+
+
+def cached_market_rows(jobs, gid, book, ids, now):
+    """Newest board per category, including empty/withdrawn observations."""
+    from parlay_service import observation_time
+    fields = ('id', 'book', 'gameId', 'playerId', 'name', 'team', 'metric', 'threshold', 'american', 'decimal',
+              'checkedAt', 'updatedAt', 'priceStale', 'offerUnavailable', 'recommendation', 'pregame')
+    newest = {}
+    for board in jobs:
+        metric = board.get('metric')
+        if board.get('book') != book or board.get('game', {}).get('id') != gid or metric not in ('PTS', 'REB', 'AST', 'FG3M'):continue
+        if metric not in newest or observation_time(board, now) >= observation_time(newest[metric], now):newest[metric] = board
+    result = []
+    for board in newest.values():
+        for row in board.get('rows', []):
+            if str(row.get('playerId')) not in ids:continue
+            entry = {k: copy.deepcopy(row.get(k)) for k in fields}
+            if board.get('status') == 'error' or board.get('refreshError'):entry['priceStale'] = True
+            result.append(entry)
+    return result
 
 
 def attach_player_explorer(base, root, players):
     def markets(gid, book, ids):
         from points_feed import JOBS, JOBS_LOCK
-        fields = ('id', 'book', 'gameId', 'playerId', 'name', 'team', 'metric', 'threshold', 'american', 'decimal',
-                  'checkedAt', 'updatedAt', 'priceStale', 'offerUnavailable', 'recommendation', 'pregame')
         with JOBS_LOCK:
-            return [{k: copy.deepcopy(r.get(k)) for k in fields} for j in JOBS.values()
-                    if j.get('book') == book and j.get('game', {}).get('id') == gid
-                    for r in j.get('rows', []) if str(r.get('playerId')) in ids and r.get('metric') in ('PTS', 'REB', 'AST', 'FG3M')]
+            return cached_market_rows(JOBS.values(), gid, book, ids, datetime.now(timezone.utc))
     service = PlayerExplorer(root, players, markets, getattr(getattr(base, 'pregame', None), 'annotate', None))
     class PlayerExplorerHandler(base):
         def do_GET(self):
