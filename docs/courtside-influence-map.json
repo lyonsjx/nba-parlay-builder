@@ -1462,7 +1462,7 @@
         "live_tracker.py": "24e459efebe12ad7fb6d320d336ff2908accd92380f0327ee837d2bc112a25aa",
         "live_tracker_http.py": "c97849ed25589cd9bb5e85464aa80b48cbf684df4117bd8a0c79a9177e69970d",
         "web/live-tracker.js": "d07f71c5afb28a3f9f3cc00cdc110f110c1ef77372232cafc66b4f33c8b52f3e",
-        "web/live-tracker.mjs": "8661807856f2cc88b6817d3d805ea47a970bdda6024d937387c21a451e71d5cd",
+        "web/live-tracker.mjs": "79c81258d3a8ed8c4303d276f759db36fc8e35b4139d6c825f771ee10da6c19e",
         "web/live-tracker.html": "f213e228dfe2c68ee44ce0aaa18ffc17fede777b932a2970cf2e5dd4fdaf0a54",
         "web/live-tracker.css": "f60f0a66775885c7a719329c5f4c811d3d2efeca713b20de64257f3a476772c8"
       },

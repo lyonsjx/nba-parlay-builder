@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ticketHTML,periodLabel,reportFresh,visibleTickets,LEG_LABELS} from '../web/live-tracker.mjs';
+import {ticketHTML,periodLabel,reportFresh,visibleTickets,LEG_LABELS,scoreLabel} from '../web/live-tracker.mjs';
 const leg={id:'l',playerId:'201939',name:'Stephen Curry',team:'GSW',metric:'PTS',threshold:20,current:18,remaining:2,status:'progress',provisional:true,reason:'Playing',source:'ESPN (live fallback)',sourceAt:'2026-10-22T03:00:00Z'};
 const ticket={id:'ticket',book:'fanduel',status:'live',total:1,hit:0,miss:0,legs:[leg],games:[{label:'GSW @ LAL',status:2,period:4,clock:'3:00',lastSuccessAt:leg.sourceAt}]};
 test('all five leg labels are explicit',()=>assert.deepEqual(Object.values(LEG_LABELS),['Hit','In progress','Final miss','Unavailable','Under review']));
+test('a saved in-game score never masquerades as a final score',()=>{const game={status:2,away:{score:99},home:{score:97}};assert.equal(scoreLabel(game),'99–97');assert.equal(scoreLabel({...game,status:3}),'Final score unavailable');assert.equal(scoreLabel({...game,status:3,completed:true,providerState:'post'}),'99–97');assert.equal(scoreLabel({...game,status:1}),'');assert.equal(scoreLabel({status:2}),'Score unavailable');});
 test('period display includes overtime and actual interruptions',()=>{assert.equal(periodLabel({status:2,period:6,clock:'1:00'}),'2OT · 1:00');assert.equal(periodLabel({status:2,halftime:true}),'Halftime');assert.equal(periodLabel({status:2,statusText:'Suspended'}),'Suspended');assert.equal(periodLabel({status:3}),'Final');});
 test('ticket displays actual remaining statistic',()=>{const h=ticketHTML(ticket);assert.match(h,/Stephen Curry needs 2 pts/);assert.match(h,/18<small> \/ 20/);assert.match(h,/In progress/);assert.doesNotMatch(h,/Final miss/);});
 test('a live hit never implies bookmaker win',()=>{const h=ticketHTML({...ticket,status:'reached',hit:1,legs:[{...leg,status:'hit',current:20,remaining:0}]});assert.match(h,/awaiting NBA final/);assert.match(h,/cash settlement is unconfirmed/);assert.doesNotMatch(h,/Ticket won/);});
