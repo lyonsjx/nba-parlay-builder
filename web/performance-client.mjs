@@ -11,6 +11,7 @@ export function performanceReport(){
 }
 if(typeof window!=='undefined'&&!window.courtsidePerformance){
  coordinator=createReadCoordinator(window.fetch.bind(window),{origin:location.origin});window.fetch=coordinator.read;
+ window.addEventListener('pagehide',()=>coordinator.cancelPending());
  performance.setResourceTimingBufferSize(1000);
  try{new PerformanceObserver(list=>{for(const e of list.getEntries())bounded(tasks,{startMs:Math.round(e.startTime),durationMs:Math.round(e.duration)},50);}).observe({type:'longtask',buffered:true});}catch{}
  window.courtsidePerformance={report:performanceReport};

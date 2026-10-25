@@ -43,5 +43,10 @@ export function createReadCoordinator(fetcher,{origin,concurrency=3,clock=()=>Da
    job.clients.add(client);request.signal.addEventListener('abort',cancel,{once:true});schedule();
   });
  }
- return {read,diagnostics:()=>({...stats,active,queued:queue.filter(j=>j.clients.size).length,cachedBytes:bytes,recent:[...recent]})};
+ function cancelPending(){
+  const reason=new DOMException('Page left while reading data','AbortError');
+  for(const job of flights.values()){clearTimeout(job.timer);for(const client of job.clients){client.cleanup();client.reject(reason);stats.cancelled++;}job.clients.clear();job.controller.abort(reason);}
+  flights.clear();queue.length=0;
+ }
+ return {read,cancelPending,diagnostics:()=>({...stats,active,queued:queue.filter(j=>j.clients.size).length,cachedBytes:bytes,recent:[...recent]})};
 }
