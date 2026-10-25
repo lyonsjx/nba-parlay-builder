@@ -151,4 +151,5 @@ class HttpAndProtectionTests(unittest.TestCase):
    h=json.loads((root/'docs/sgp-playground-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/courtside-replay-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/milestone-heatmaps-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
+   h=json.loads((root/'docs/time-to-milestone-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    if rel not in allowed:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),h,rel)

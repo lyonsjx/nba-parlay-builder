@@ -1013,3 +1013,25 @@ contracts. Opening a market highlights its current price for review without addi
 a selection. Historical frequencies, unchanged Bayesian estimates and percentage-
 point differences are labelled separately. See `reports/milestone-heatmaps/` for
 implementation details, screenshots, tests, benchmarks and deployment verification.
+
+
+## Time-to-Milestone research
+
+Player Explorer now offers cached historical completion curves, checkpoint hit
+frequencies, threshold comparisons and an experimental conditional Sweat Score.
+Heatmaps link to timing, Replay marks the last completing leg, and Intelligence
+links calibration/coverage. These describe historical outcomes; they do not alter
+Bayesian probabilities, recommendations, the optimizer or frozen shadow models.
+
+Research on Black-Box sampled 120 games with chronological development/evaluation.
+It did not establish consistent final-hit improvement. PTS and threes selected
+zero timing-loss weight; REB was worse in the main evaluation; AST lacked the
+predeclared game minimum. Previously inspected holdouts are not new validation.
+Three immutable experimental artifacts are in a separate research-only registry.
+
+The existing idle-gated postgame timer queues one completed recorded game at a
+time on Replay's shared worker. Derived timing records preserve source revisions
+and reconcile final NBA totals; missing events remain unknown. Historical training
+stays on Black-Box. No event clock, historical price or joint timing forecast is
+invented. See `reports/time-to-milestone/README.md`, `verification.json` and the
+private `/timing-research.html` dashboard for evidence, limitations and deployment.

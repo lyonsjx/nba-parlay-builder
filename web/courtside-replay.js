@@ -1,3 +1,4 @@
+import {mountTicketComfort} from './milestone-timing.js';
 import {esc,setIdentityHTML} from './sports-identity.mjs';
 import {position,checkpoints,summaryHTML,renderFrame} from './courtside-replay.mjs';
 const $=id=>document.getElementById(id);
@@ -24,7 +25,7 @@ async function load(id){
   const response=await fetch('/api/game-replay?ticket='+encodeURIComponent(id),{signal:controller.signal,cache:'no-store'}),data=await response.json();
   if(v!==version)return;if(!response.ok)throw Error(data.error||'Replay unavailable.');
   if(!Array.isArray(data.frames)||!data.frames.length)throw Error('Replay evidence is unavailable.');
-  report=data;index=followFinal?data.frames.length-1:position(index,data.frames.length);render();
+  report=data;mountTicketComfort($('cr-achievements'),id);index=followFinal?data.frames.length-1:position(index,data.frames.length);render();
   if(data.loading&&!document.hidden)timer=setTimeout(()=>load(id),3000);
  }catch(error){if(v===version&&error.name!=='AbortError')$('cr-status').textContent=error.message;}
  finally{clearTimeout(timeout);}

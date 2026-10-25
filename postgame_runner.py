@@ -39,6 +39,12 @@ def main(argv=None):
             return last[1]
         try:
             engine=Diagnostics(root);result=engine.tick(batch=max(1,min(a.batch,64)),budget=max(1,min(a.budget,15)),should_continue=still_idle);result['idleGate']=gate
+            # Queue one postgame timing reconstruction on the shared bounded replay worker.
+            if still_idle() and not a.offline:
+                try:
+                    request=urllib.request.Request('http://127.0.0.1:8766/api/milestone-timing/collect',data=b'{}',headers={'Content-Type':'application/json'},method='POST')
+                    with urllib.request.urlopen(request,timeout=3) as response:result['milestoneTiming']=json.load(response)
+                except Exception:result['milestoneTiming']={'status':'unavailable','reason':'Timing queue delayed; other diagnostics continue.'}
             # Saved daily evidence only; reuse this timer/lock and yield to collection.
             if still_idle():
                 from daily_briefing import DailyBriefing

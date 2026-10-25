@@ -1,3 +1,4 @@
+import {mountTiming} from './milestone-timing.js';
 import {mountHeatmaps} from './milestone-heatmaps.js';
 import {METRICS,selectWindow,summary,splits,returnURL,displayPriceState} from './player-explorer.mjs';
 import {esc,playerAvatar,teamBadge,matchupIdentity,setIdentityHTML} from './sports-identity.mjs';
@@ -34,13 +35,14 @@ function syncPlayers(){
 function render(){
  if(!data)return;
  $('pe-tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.metric===metric)));
- const expanded=new Map([...$('pe-profiles').querySelectorAll('.pe-profile')].map(p=>[p.dataset.playerId,[...p.querySelectorAll('details:not(.mh-panel)')].map(d=>d.open)]));
+ const expanded=new Map([...$('pe-profiles').querySelectorAll('.pe-profile')].map(p=>[p.dataset.playerId,[...p.querySelectorAll('details:not(.mh-panel):not(.ttm-panel)')].map(d=>d.open)]));
  $('pe-profiles').classList.toggle('is-single',data.profiles.length===1);setIdentityHTML($('pe-profiles'),data.profiles.map(playerHTML).join(''));
- for(const p of $('pe-profiles').querySelectorAll('.pe-profile'))[...p.querySelectorAll('details:not(.mh-panel)')].forEach((d,i)=>{if(expanded.has(p.dataset.playerId))d.open=!!expanded.get(p.dataset.playerId)[i];});
+ for(const p of $('pe-profiles').querySelectorAll('.pe-profile'))[...p.querySelectorAll('details:not(.mh-panel):not(.ttm-panel)')].forEach((d,i)=>{if(expanded.has(p.dataset.playerId))d.open=!!expanded.get(p.dataset.playerId)[i];});
  $('pe-definition').textContent=`Before ${data.cutoff} · ${data.season} / ${data.priorSeason} · Each window counts unique appearances independently. No overlapping-window pooling.${data.game&&data.cutoff<new Date().toLocaleDateString('en-CA',{timeZone:'America/Toronto'})?' Historical game: current roster labels and later source retrievals are not archived pregame information.':''}`;
  $('pe-matchup').innerHTML=(data.game?matchupIdentity(data.game,{size:24}):'')+`<p class="note">${esc(book==='fanduel'?'FanDuel':'bet365')} · research only</p>`;
  const a=data.research['contextual-milestones'],m=data.research['expected-minutes'];$('pe-research-content').innerHTML=`<p><b>Matchup-adjusted study</b> · ${esc(a.period||'Unavailable')}</p><table><tr><th>Category</th><th>Retrospective evidence</th><th>Milestones</th></tr>${Object.entries(a.categories||{}).map(([k,v])=>`<tr><td>${esc(METRICS[k]||k)}</td><td>${esc(v.label||'Unknown')}</td><td>${v.n??'—'}</td></tr>`).join('')}</table><p><b>Expected-minutes study</b> · ${esc(m.period||'Unavailable')}<br>Selected historical baseline: ${esc(m.minutes?.selected||'Unavailable')}. MAE ${fmt(m.minutes?.error?.mae,2)} min; RMSE ${fmt(m.minutes?.error?.rmse,2)} min.<br>${esc(m.minutes?.participationWarning||'')}</p><p class="pe-warning">${esc(data.historicalWarning||'These are retrospective research results, not prospective proof.')}</p><a href="/model-health.html#individual">Inspect Model Health →</a>`;
  mountHeatmaps($('pe-profiles'),data,{metric,venue:$('pe-venue').value});
+ mountTiming($('pe-profiles'),data,{metric});
  syncURL();
 }
 async function fetchJSON(url,signal){const r=await fetch(url,{cache:'no-store',signal});const v=await r.json();if(!r.ok)throw Error(v.error||'Source unavailable');return v;}

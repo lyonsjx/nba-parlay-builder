@@ -537,6 +537,8 @@ from playground_http import attach_playground
 Handler=attach_playground(Handler)
 from courtside_replay_http import attach_replay
 Handler=attach_replay(Handler,ROOT,BET_STORE.list)
+from timing_http import attach_timing
+Handler=attach_timing(Handler,ROOT)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
