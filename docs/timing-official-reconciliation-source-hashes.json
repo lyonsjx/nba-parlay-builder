@@ -1,0 +1,12 @@
+{
+  "scope": "Descriptive timing correction provenance only. Preserve NBA event and official-final input identities; no forecast, wager, optimizer or model changes.",
+  "baselineCommit": "420d92145656e8d5d9fb61e7e71af5db64b3db08",
+  "priorHashes": {
+    "timing_service.py": "e37566586ca9a304e814dca8ee9761b3b7e618ad3de6f41b177e90104199330e",
+    "tests/test_time_to_milestone.py": "359964c7e58df339a361e4e23d8f60c3356ed15dd67dccc2251592d27d7283e1"
+  },
+  "sourceHashes": {
+    "timing_service.py": "caf0a5526e08a3b3b28b1fa6d8a9ff4e27dc18292b5db1b8431f5b6e9309eea5",
+    "tests/test_time_to_milestone.py": "1ac96c89c5e67e588c4f9a68fd07f8cbe6332e1b90c31e8523ace1f52dedf5af"
+  }
+}

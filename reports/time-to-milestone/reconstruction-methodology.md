@@ -27,3 +27,7 @@ Checkpoint rates use 12,24,36,43,46,47,48 elapsed regulation minutes. Late regul
 hits are 43–48; OT hits are separate. A completed-game last-five definition is
 available from actual remaining time but never substituted for a pregame horizon.
 Raw margins remain category-specific; points and assists margins are not pooled.
+
+## Official-only corrections
+
+The descriptive runtime cache identifies each revision by both the event archive hash and a hash of the official final identity/status/player totals used for reconciliation. A later official-only correction triggers a new cached reconciliation even if the archived event feed is unchanged. The previous derived revision remains immutable; changed retrieval timestamps alone do not create correction vintages. Official corrections can withhold timing without changing wager settlement or historical forecasts. A regression fixture verifies this path and that cached reconciliation needs no new provider request.

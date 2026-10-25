@@ -132,6 +132,23 @@ class TimingCohortTests(unittest.TestCase):
 
 
 class TimingRecoveryTests(unittest.TestCase):
+ def test_official_only_correction_has_distinct_vintage_and_queues_cached_reconciliation(self):
+  import tempfile,sqlite3
+  from live_tracker import stamp
+  from concurrent.futures import Future
+  with tempfile.TemporaryDirectory() as folder:
+   s=DescriptiveIntegrationTests().service(folder);e=evidence();e.update(hash='unchanged-event-feed',fetchedAt=stamp(s.replay.clock()));s.replay.store.put(GID,e);s.derive(GID);first=s.get(GID)
+   final=s.replay.final(GID);final['players']['101']['statistics']['points']=4;s.replay.final=lambda _:final
+   s.replay.pool.shutdown();jobs=[]
+   class Pool:
+    def submit(self,*args):jobs.append(args);return Future()
+   s.replay.pool=Pool();queued=s.collect();self.assertEqual(queued['status'],'queued');self.assertFalse(queued['providerFetch']);jobs[0][0]()
+   revised=s.get(GID);self.assertEqual(first['eventSourceHash'],revised['eventSourceHash']);self.assertNotEqual(first['officialSourceHash'],revised['officialSourceHash']);self.assertNotEqual(first['sourceHash'],revised['sourceHash'])
+   self.assertTrue(any(r['dataQuality']=='official-reconciliation-review' for r in revised['rows']))
+   with sqlite3.connect(s.path) as db:
+    old=json.loads(db.execute('SELECT payload FROM pg_meta WHERE key=?',('milestone-timing:v2:'+GID+':'+first['sourceHash'],)).fetchone()[0]);self.assertEqual(old,first)
+    self.assertEqual(db.execute("SELECT count(*) FROM pg_meta WHERE key LIKE 'milestone-timing:v2:"+GID+":%'").fetchone()[0],2)
+   final['fetchedAt']='2026-10-25T23:59:00Z';self.assertEqual(s.collect()['status'],'current');self.assertEqual(len(jobs),1)
  def test_failed_provider_never_becomes_healthy_collection(self):
   import tempfile
   with tempfile.TemporaryDirectory() as folder:
