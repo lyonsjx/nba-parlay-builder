@@ -40,7 +40,10 @@ def run(rows,cutoff,version,output,truncated=False):
         if not r.get('trainingEligible') or r['sourceKey'] in superseded or r['sourceKey'] in conflicts or event in seen:continue
         seen.add(event)
         if r['gameDate']<POLICY['futureReservedFrom']:eligible.append(r)
-    ready=readiness(eligible);datahash=digest(sorted((r['sourceKey'],r['sourceHash']) for r in available));report={'version':version,'createdAt':stamp(),'cutoff':cutoff,'featureSchema':FEATURE_SCHEMA,'datasetHash':datahash,'policy':POLICY,'readiness':ready,'status':'deferred','comparisons':[],'registered':False,'productionActive':False,'shadowActive':False,'reservedFutureFrom':POLICY['futureReservedFrom'],'limitations':['Pricing evidence only; no outcomes or probability-pilot training data used.','Previously inspected historical quote dates are development evidence, not an untouched holdout.','No executable price or profitability claim.','Independent game/date floors are operating safeguards, not guarantees.']}
+    ready=readiness(eligible);excluded_books=[]
+    if ready['trainingEligible']:
+        supported_books={b for b,v in ready['byBook'].items() if v['eligible']};excluded_books=sorted({r['book'] for r in eligible}-supported_books);eligible=[r for r in eligible if r['book'] in supported_books];ready=readiness(eligible)
+    datahash=digest(sorted((r['sourceKey'],r['sourceHash']) for r in available));report={'version':version,'createdAt':stamp(),'cutoff':cutoff,'featureSchema':FEATURE_SCHEMA,'datasetHash':datahash,'policy':POLICY,'readiness':ready,'excludedUnsupportedBooks':excluded_books,'status':'deferred','comparisons':[],'registered':False,'productionActive':False,'shadowActive':False,'reservedFutureFrom':POLICY['futureReservedFrom'],'limitations':['Pricing evidence only; no outcomes or probability-pilot training data used.','Previously inspected historical quote dates are development evidence, not an untouched holdout.','No executable price or profitability claim.','Independent game/date floors are operating safeguards, not guarantees.']}
     registry_path=out.parent/'pricing-registry.sqlite3';previous=[]
     if registry_path.exists():
         import sqlite3
@@ -84,7 +87,7 @@ def run(rows,cutoff,version,output,truncated=False):
                 artifact=out/'model.json';artifact.write_text(encode(model)+'\n');sha=hashlib.sha256(artifact.read_bytes()).hexdigest()
                 baseline=report['comparisons'][0]['evaluation']['maeLogOdds'];comparison=report['comparisons'][best];ci=comparison['pairedVsIndependence'].get('ci95');recommend=best>0 and comparison['evaluation']['maeLogOdds']<baseline*.98 and ci and ci[1]<0 and comparison['evaluation']['intervalCoverage']>=.8
                 book_checks={}
-                for book in ('fanduel','bet365'):
+                for book in model['support']['books']:
                     br=[r for r in test2 if r['book']==book];bp=[p for r,p in zip(test2,tp[best]) if r['book']==book];ap=[p for r,p in zip(test2,tp[0]) if r['book']==book];bc=grouped_difference(br,bp,ap);book_checks[book]=bc
                 recommend=bool(recommend and all(c.get('ci95') and c['ci95'][1]<0 for c in book_checks.values()))
                 report['selectedModelPairedByBook']=book_checks

@@ -120,6 +120,12 @@ class PricingTests(unittest.TestCase):
             for book in ('fanduel','bet365'):
                 r=normalize(fixture(book,'00225'+str(i).zfill(5),at),NOW);r.update(id=str(uuid.uuid4()),ingestedAt=NOW,sourceKey=book+str(i),sourceHash=digest([book,i]));rows.append(r)
         train,v,t=chronological(rows);self.assertLess(max(r['gameDate'] for r in train),min(r['gameDate'] for r in v));report=run(rows,NOW,'synthetic-only',self.root);self.assertEqual(report['status'],'research-candidate');self.assertTrue(report['registered']);self.assertFalse(report['productionActive']);self.assertEqual(report['comparisons'][0]['evaluation']['n'],len(t));self.assertEqual(grouped_difference(t,[0]*len(t),[0]*len(t))['ci95'],[0,0])
+    def test_book_without_minimum_support_is_excluded_from_fitted_candidate(self):
+        rows=[]
+        for i in range(120):
+            at=(datetime(2026,1,1,12,tzinfo=timezone.utc)+timedelta(days=i)).isoformat();raw=fixture('fanduel','00225'+str(i).zfill(5),at);r=normalize(raw,NOW);r.update(id=str(i),ingestedAt=NOW,sourceKey='f'+str(i),sourceHash=digest(raw));rows.append(r)
+        raw=fixture('bet365','0022500000','2026-01-01T12:00:00+00:00');b=normalize(raw,NOW);b.update(id='b',ingestedAt=NOW,sourceKey='b',sourceHash=digest(raw));rows.append(b)
+        result=run(rows,NOW,'book-scope',self.root);self.assertEqual(result['excludedUnsupportedBooks'],['bet365']);model=json.loads((self.root/'book-scope/model.json').read_text());self.assertEqual(model['support']['books'],['fanduel'])
     def test_frozen_production_code_preserved(self):
         root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())
         for p,h in audit['preserved'].items():self.assertEqual(hashlib.sha256((root/p).read_bytes()).hexdigest(),h,p)
