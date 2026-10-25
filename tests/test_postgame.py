@@ -159,6 +159,8 @@ class ScoringAndGuardTests(unittest.TestCase):
   root=Path(__file__).resolve().parents[1];before=json.loads((root/'reports/postgame-diagnostics/before/manifest.json').read_text())
   for rel in ['recommendations.py','betlog.py','shadow_settlement.py','shadow_forecasts.py','exact_shadow.py','research_scheduler.py','web/exact-optimizer.mjs','web/points-math.mjs','web/sgp-compatibility.mjs','minutes_challenger.py']:
    raw=(root/rel).read_bytes()
+   if rel=='betlog.py':
+    self.assertEqual(hashlib.sha256(raw).hexdigest(),json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'][rel]);continue
    if rel=='research_scheduler.py':
     hook="                # Supplemental refresh is nonblocking and never changes the frozen collection pool.\n                if getattr(self,'pregame_refresh',None):\n                    try:self.pregame_refresh(schedule)\n                    except Exception:pass\n"
     self.assertEqual(raw.decode().count(hook),1);raw=raw.decode().replace(hook,'').encode()

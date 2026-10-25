@@ -724,3 +724,39 @@ The offline pricing-shadow harness requires explicit model-version/hash approval
 it is not wired to live recommendations or the existing frozen probability pilot.
 Production optimizer, Advisor, Slate Boost, probability models, forecasts, wagers
 and settlement remain unchanged.
+
+
+## Bet log financial reconciliation
+
+The Results / Bet log now separates actual user-confirmed sportsbook cash
+settlements from NBA-calculated outcomes at logged prices. Total cash staked
+includes all active recorded cash wagers; bonus credits have zero cash cost.
+Whole-log cash returns, realized net P/L and cash-outlay ROI stay unreconciled
+until every in-scope financial settlement is confirmed. A separately labelled
+confirmed subtotal uses only the same confirmed stake/return cohort. Bonus-bet
+cash winnings and face values are disclosed separately. Main ROI is total net
+divided by cash stake; a separate cash-wager-only ROI excludes bonus winnings. Pending outcomes and pending cash confirmations are distinct.
+
+The expandable calculated comparison is gross logged-outcome return minus cash
+stakes, not verified realized money. The audited 33-entry snapshot gives
+$1,627.56 − $803.66 = $823.90 calculated net (102.52% return/stake ROI). Only one
+$780 historical payout on a $25 stake is user-confirmed: $755 confirmed subtotal.
+The whole-log actual net remains unknown, rather than $20.24 or a verified
+$823.90. User confirmation is not independently retrieved bookmaker evidence.
+
+Bookmaker adjustments support won/lost, full voids, partial/full refunds and cash
+outs. Enter the actual cash credited and explicitly confirm checking the book;
+winning amounts are never prefilled from potential returns. Each correction
+appends its previous settlement to the existing event audit trail; original
+wager payloads, timestamps, selections, boosts and earlier events are preserved.
+No schema migration or automatic historical settlement rewrite is performed.
+Archived duplicates are reported separately and never deleted automatically.
+
+See [financial audit](reports/betlog-financial-audit/report.html),
+[reconciliation](reports/betlog-financial-audit/reconciliation.md), and
+[methodology / reproduction](reports/betlog-financial-audit/methodology.md).
+Run `audit_bet_finances.py --snapshot /path/to/consistent/bets.sqlite3 --output
+reports/betlog-financial-audit` against a read-only online-backup snapshot on
+Black-Box. Focused checks: `PYTHONPATH=tests:. .venv/bin/python -m unittest
+test_bet_accounting` and `node --test tests/test_bet_accounting.mjs`. Full
+source-bound regression: `.venv/bin/python tools/courtside_release.py test`.

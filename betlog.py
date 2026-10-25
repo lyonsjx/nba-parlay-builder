@@ -12,6 +12,7 @@ import uuid
 
 from points import PROP_CATEGORIES, BOOKS, decimal_odds, milestone_allowed
 from bet_funding import funding_terms,cash_outlay
+from bet_accounting import financial_record
 
 STAT_FIELDS = {'PTS':('points',), 'REB':('reboundsTotal',), 'AST':('assists',),
                'FG3M':('threePointersMade',), 'STL':('steals',), 'BLK':('blocks',),
@@ -215,8 +216,10 @@ class BetStore:
 
     @staticmethod
     def decode(row):
-        return {'id':row['id'],'createdAt':row['created_at'],'archived':bool(row['archived']),
-                **json.loads(row['payload']),'settlement':json.loads(row['settlement'])}
+        ticket = {'id':row['id'],'createdAt':row['created_at'],'archived':bool(row['archived']),
+                  **json.loads(row['payload']),'settlement':json.loads(row['settlement'])}
+        ticket['accounting'] = financial_record(ticket)
+        return ticket
 
     @staticmethod
     def event(db, bet_id, kind, details):
@@ -272,8 +275,10 @@ class BetStore:
 
     def settle_manually(self, bet_id, data):
         status = data.get('status')
-        if status not in ('won','lost','void','auto'):
-            raise ValueError('Choose won, lost, void, or automatic grading.')
+        if status not in ('won','lost','void','refunded','cashout','auto'):
+            raise ValueError('Choose won, lost, void, refunded, cash-out or automatic grading.')
+        if 'confirmed' in data and data['confirmed'] is not True and status != 'auto':
+            raise ValueError('Confirm the actual sportsbook result and cash return before saving.')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT * FROM bets WHERE id=?',(bet_id,)).fetchone()
@@ -283,11 +288,25 @@ class BetStore:
             result = dict(ticket['settlement'])
             if status=='auto':
                 result.update(manual=False,status='pending',returned=None,profit=None,settledAt=None,lastCheckedAt=None)
+                for key in ('cashConfirmed','confirmedAt','cashSettlementSource','cashRevision'):
+                    result.pop(key,None)
             else:
-                returned = cash(amount(data.get('returned'),'total return',Decimal('.01'),Decimal('1000000000'))) if status=='won' else float(cash_outlay(ticket)) if status=='void' else 0
-                result.update(status=status,manual=True,returned=returned,profit=cash(Decimal(str(returned))-cash_outlay(ticket)),settledAt=stamp(),manualNote=str(data.get('note') or '')[:300])
+                if status in ('won','refunded','cashout'):
+                    raw = amount(data.get('returned'),'actual cash return',Decimal('.01') if status=='won' else Decimal('0'),Decimal('1000000000'))
+                    if raw != raw.quantize(Decimal('.01')):
+                        raise ValueError('Actual cash return must use at most two decimal places.')
+                    if status=='refunded' and raw > cash_outlay(ticket):
+                        raise ValueError('A refund cannot exceed the original cash stake; use the actual bookmaker outcome.')
+                    returned = cash(raw)
+                else:
+                    returned = float(cash_outlay(ticket)) if status=='void' else 0
+                    if data.get('returned') is not None and amount(data['returned'],'actual cash return',0,1000000000) != Decimal(str(returned)):
+                        raise ValueError('Cash returned must be zero for a loss or the cash stake for a full void.')
+                confirmed_at=stamp()
+                result.update(status=status,manual=True,returned=returned,profit=cash(Decimal(str(returned))-cash_outlay(ticket)),settledAt=confirmed_at,manualNote=str(data.get('note') or '')[:300],
+                              cashConfirmed=True,confirmedAt=confirmed_at,cashSettlementSource='user-reported sportsbook settlement',cashRevision=int(result.get('cashRevision',0))+1)
             db.execute('UPDATE bets SET settlement=? WHERE id=?',(json.dumps(result,allow_nan=False),bet_id))
-            self.event(db,bet_id,'manual_settlement' if status!='auto' else 'automatic_grading_restored',result)
+            self.event(db,bet_id,'manual_settlement' if status!='auto' else 'automatic_grading_restored',{**result,'previousSettlement':ticket['settlement']})
 
 
 class BetChecker:

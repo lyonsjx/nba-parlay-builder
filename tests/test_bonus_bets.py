@@ -15,7 +15,8 @@ class BonusBetTests(unittest.TestCase):
      self.assertEqual(json.dumps(old.ticket_snapshot(d),sort_keys=True),json.dumps(ticket_snapshot(d),sort_keys=True))
   with tempfile.TemporaryDirectory() as f:
    path=Path(f)/'legacy.sqlite3';d=draft();previous=old.BetStore(path).create(d);current=BetStore(path).create({**d,'funding':'cash'})
-   self.assertEqual(previous['id'],current['id']);self.assertEqual(previous,current)
+   self.assertEqual(previous['id'],current['id']);self.assertEqual(previous,{k:v for k,v in current.items() if k!='accounting'})
+   self.assertEqual(current['accounting']['version'],'bet-accounting-v1')
  def test_denomination_quote_boost_and_cash_outlay(self):
   for stake in (2.5,5,10,25):
    _,t=ticket_snapshot(draft(stake=stake,boostPercent=0,quotedAmerican='+10000',funding='bonus'))

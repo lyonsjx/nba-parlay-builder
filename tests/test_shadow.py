@@ -184,6 +184,7 @@ class TrustBoundaryTests(unittest.TestCase):
         before=json.loads((ROOT/'docs/shadow-protected-sources.json').read_text())
         ingestion={k:v for k,v in json.loads((ROOT/'reports/market-coverage-audit/approved-ingestion-hashes.json').read_text()).items() if k in ('points_feed.py','fanline_feed.py','moviodds_feed.py')}
         ingestion.update(json.loads((ROOT/'docs/data-quality-source-hashes.json').read_text())['sourceHashes'])
+        ingestion.update(json.loads((ROOT/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'])
         for name in ('recommendations.py','analytics.py','backtest.py','points.py','points_feed.py','moviodds_feed.py','betlog.py','web/joint-probability.mjs','joint_models.py','joint_data.py','joint_evaluation.py','joint_backtest.py'):
             self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),{'points_feed.py':'fbc7435bab28277e171550e8c82d5903485d7406f9f6ea224d5e21bdd490e53d','betlog.py':'eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9'}.get(name,ingestion.get(name,before[name])) if name not in ingestion else ingestion[name],name)
 

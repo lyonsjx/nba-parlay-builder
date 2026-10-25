@@ -1053,10 +1053,11 @@
       "classification": "DATA COLLECTION",
       "sourceFiles": [
         "betlog.py",
-        "shadow_settlement.py"
+        "shadow_settlement.py",
+        "bet_accounting.py"
       ],
-      "inputs": "NBA final-game cache; original contracts",
-      "outputs": "Separate mutable settlement state and immutable snapshots",
+      "inputs": "NBA final-game cache; original contracts; explicit user-reported actual sportsbook cash settlements",
+      "outputs": "Separate NBA outcomes and calculated returns from user-confirmed cash returns, net P/L and matched-cohort ROI",
       "executionTrigger": "Existing wager checker / shadow settle cycle",
       "downstreamConsumers": "Bet log, postgame, health",
       "recommendations": false,
@@ -1067,7 +1068,7 @@
       "shadowEvaluation": false,
       "retraining": false,
       "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
-      "evidence": "DNP/missing appearances not losses. No production probabilities are fitted from settlement output.",
+      "evidence": "DNP/missing appearances not losses. No production probabilities are fitted from settlement output. Financial audit preserves original NBA grading and adds read-only cents normalization plus explicit refund/cashout/correction evidence; no model or shadow changes.",
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
@@ -1075,10 +1076,11 @@
         "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0"
       },
       "sourceHashes": {
-        "betlog.py": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
-        "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0"
+        "betlog.py": "d512070ba8acd286694ecda32690506c6c1fc224198710c67325321eb79f7406",
+        "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0",
+        "bet_accounting.py": "ee3eedc29349412a61e80a4ea63afc14a8b8072fda67aaf5fc41f203e0ae329c"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reports/betlog-financial-audit/completion.md"
     },
     {
       "id": "quote-collection",
@@ -1255,8 +1257,8 @@
         "web/postgame-diagnostics.html"
       ],
       "sourceHashes": {
-        "web/portfolio-risk.mjs": "97f799dfb99c00f4c1be89501c0dcf72af931ec4d171c27302645f0b1fd1426d",
-        "web/portfolio-risk-ui.mjs": "e95229bb121cee69c848a64e70baf0cb4444232343d0bd6257101d575a93f5e5",
+        "web/portfolio-risk.mjs": "502f045e3a39dd80f81b18f00b01a407739c1ed2a0a5a365e95df55fc71a6981",
+        "web/portfolio-risk-ui.mjs": "89765fbf390e7d0adf6fb09f0608f0b40fcde5dc1c9523f7c838eefc2c13e592",
         "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
         "web/postgame-diagnostics.html": "98f8fa11f1919f21a5a440ac23def6fb6465f4e6c4adc2ea3c11979fde6878b0"
       },
@@ -1274,7 +1276,7 @@
       "deployment": "Static-only monitoring assets; no backend, model, schema, scheduler, settlement or restart change. See reports/sgp-portfolio-risk/completion.md.",
       "evidence": "Read-only /api/bets; no shadow model inference or mutations; only validated manual bookmaker settlements enter realized money.",
       "disconnected": null,
-      "executionEvidence": "reports/sgp-portfolio-risk/verification.json"
+      "executionEvidence": "reports/sgp-portfolio-risk/verification.json; reports/betlog-financial-audit/completion.md (shared checked settlement metadata, refunds/cashouts and subtotal labelling)"
     },
     {
       "id": "data-quality",

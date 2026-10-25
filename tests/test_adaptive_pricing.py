@@ -128,7 +128,9 @@ class PricingTests(unittest.TestCase):
         result=run(rows,NOW,'book-scope',self.root);self.assertEqual(result['excludedUnsupportedBooks'],['bet365']);model=json.loads((self.root/'book-scope/model.json').read_text());self.assertEqual(model['support']['books'],['fanduel'])
     def test_frozen_production_code_preserved(self):
         root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())
-        for p,h in audit['preserved'].items():self.assertEqual(hashlib.sha256((root/p).read_bytes()).hexdigest(),h,p)
+        for p,h in audit['preserved'].items():
+            approved=json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'].get(p,h)
+            self.assertEqual(hashlib.sha256((root/p).read_bytes()).hexdigest(),approved,p)
 if __name__=='__main__':unittest.main()
 
 class PricingHttpTests(unittest.TestCase):

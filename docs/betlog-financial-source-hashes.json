@@ -1,0 +1,37 @@
+{
+  "baseCommit": "46d4d728dc1ca6b116fdc387258d3037647d4cd8",
+  "scope": "Authorized financial-accounting audit: read-only cents normalization, cash confirmation UI, manual refund/cashout/correction events only. Original wager payloads and NBA grading unchanged; no model/optimizer/shadow changes.",
+  "sourceHashes": {
+    "betlog.py": "d512070ba8acd286694ecda32690506c6c1fc224198710c67325321eb79f7406",
+    "bet_accounting.py": "ee3eedc29349412a61e80a4ea63afc14a8b8072fda67aaf5fc41f203e0ae329c",
+    "audit_bet_finances.py": "b9232f1b565bb007a29b811f4b23488e7760d92d494e9b0d0a0af3463ffcbd5c",
+    "web/bet-accounting.mjs": "09a725749cf78e89b8de891ec4a93c6feca6116b6f5b55296d1506e90763591b",
+    "web/bet-log.js": "df2b0d215beb96733a4eefa97be86ea41be296a5e01f484d29883cb3b92a1658",
+    "web/index.html": "cd504a58c08c859a42ba474affc1f0b45bed723baacbd7b0036cd73a5994d3ea",
+    "web/style.css": "19b380b7c46ce836a9aa5c1e79fe0593ef68b60ad7ba6323986d02e9fd720582",
+    "web/portfolio-risk.mjs": "502f045e3a39dd80f81b18f00b01a407739c1ed2a0a5a365e95df55fc71a6981",
+    "web/portfolio-risk-ui.mjs": "89765fbf390e7d0adf6fb09f0608f0b40fcde5dc1c9523f7c838eefc2c13e592",
+    "README.md": "32543e2fab645685fa7edef98cf55f99344ff75af32af5cba1eb93b3ebbd871e",
+    "tests/test_bonus_bets.py": "508efb70928e5186f222c365c11387dcf13a9dc70a8b55f54f4f5d6569ac7271",
+    "tests/test_bet_accounting.py": "de307e504f08efcefe3b4a1f9a0ec29fe05be7761f9f8fdedb5c0d07ab7b48de",
+    "tests/test_bet_accounting.mjs": "9ed9d8ffd69524b1f2f3876e0f1dd57099c2ba66e0a2ae071d03c8b5f0503d11",
+    "tests/test_model_health.py": "3d2e3822e57b73b927bb75d204846b9dde8dda5cf37c974a2536eb818d56c08c",
+    "tests/test_expanded_research.py": "81ab2d0808689aa3502ce9f18ad62e719786d3c5b56f32211b52165ec049a48a",
+    "tests/test_slate_boost.py": "f12f0d837a39d83f3e3236ee4ac7a9aa4e4271d07b140ef37a4149c920a03caf",
+    "tests/test_insights.py": "098e80c8b4996900ba701fdba814920bf67e663ff01e827f98f76e38f617ee13",
+    "tests/test_postgame.py": "80fd06a1a7822d6c9041d2e35b1e7bdc7e7a691a56613153fa5313561899a56d",
+    "tests/test_adaptive_pricing.py": "b80ad1c9a821e15408716421172c205e6cf39de67db3b1cf5067c73fd25b47fc",
+    "tests/test_shadow.py": "304aaeceb1d8b438b739c0ffb8aacb05d8d283eec3730ea884338d5c3c8f823d",
+    "docs/courtside-influence-map.json": "5a81ea1edbabd5a15bd3f8b735182a599a8f834dfa28d8d9c45e446a8c853341"
+  },
+  "priorBetlogSha256": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
+  "preservedGrading": {
+    "cash": "fbf55389a43c9d5b595282e25b8e5213bde75e3c514bfe7cae28e36173a5c3fa",
+    "odds": "35cfbde7426bfd98a7a15a66781a9da3d1cb74585bcc1ef6cb0973c40f1f9b0f",
+    "ticket_snapshot": "eba4400ae2979621c07162e52420af0ada51332b65565e0cc8c0f75bb493e125",
+    "normalize_final_box": "2b92b3c269bb0e07c3fc3792a39017b40fb94266dd669ceb6c19eba84c7e644b",
+    "grade_leg": "2ac08ebd0eb33c5f51f7984a75d0825697d07133480fdf514b31f79ce151ed59",
+    "grade_ticket": "55e6d4066b2886de97d20a5cefe33f0b33f7e802ff1e23849be1562e81ca15c6",
+    "BetChecker": "1fa13adc0a29b12442b0dffac27024c65c2c18f77308cd24763a4f4f6b9f527b"
+  }
+}

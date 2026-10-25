@@ -19,8 +19,13 @@ function stable(v){if(Array.isArray(v))return '['+v.map(stable).join(',')+']';if
 function matchup(label){const m=typeof label==='string'&&label.trim().match(/^([A-Z]{2,3})\s*@\s*([A-Z]{2,3})$/);if(!m)return null;const pair=m.slice(1).map(x=>aliases[x]||x);return pair[0]!==pair[1]&&pair.every(x=>teams.has(x))?pair:null;}
 function verifiedSettlement(t,cash,now){
  const s=t.settlement||{},returned=cents(s.returned);
- if(s.manual!==true||!['won','lost','void'].includes(s.status)||returned===null||!instant(s.settledAt)||Date.parse(s.settledAt)>Date.parse(now))return null;
- if(s.status==='lost'&&returned!==0||s.status==='void'&&returned!==cash||s.status==='won'&&returned<=0)return null;
+ if(t.accounting){
+  const a=t.accounting;
+  if(a.version!=='bet-accounting-v1'||a.scope!=='wager'||!a.valid||!a.confirmed||!Number.isSafeInteger(a.actualReturnedCents)||a.actualReturnedCents<0||a.cashStakeCents!==cash||!instant(a.confirmedAt)||Date.parse(a.confirmedAt)>Date.parse(now))return null;
+  return {status:a.outcome,returned:a.actualReturnedCents,profit:a.actualReturnedCents-cash,at:a.confirmedAt,source:'User-reported sportsbook cash settlement'};
+ }
+ if(s.manual!==true||s.cashConfirmed===false||!['won','lost','void','refunded','cashout'].includes(s.status)||returned===null||!instant(s.settledAt)||Date.parse(s.settledAt)>Date.parse(now))return null;
+ if(s.status==='lost'&&returned!==0||s.status==='void'&&returned!==cash||s.status==='refunded'&&returned>cash||s.status==='won'&&returned<=0)return null;
  return {status:s.status,returned,profit:returned-cash,at:s.settledAt,source:'User-confirmed bookmaker settlement'};
 }
 export function normalizeWagers(records,{source,includeArchived=false,now=new Date().toISOString()}={}){
