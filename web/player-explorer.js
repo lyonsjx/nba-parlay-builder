@@ -7,6 +7,7 @@ import {formatAmerican} from './points-math.mjs';
 const $=id=>document.getElementById(id),query=new URLSearchParams(location.search);
 let ids=[query.get('player')||'',query.get('compare')||''].filter(Boolean),game=query.get('game')||'',book=query.get('book')==='bet365'?'bet365':'fanduel',metric=METRICS[query.get('metric')]?query.get('metric'):'PTS',data=null,generation=0,controller=null;
 const warmed=new Set(),fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—',pct=n=>Number.isFinite(n)?fmt(n)+'%':'—';
+function notifyReady(status){if(window.parent!==window&&query.get('embedded')==='1')window.parent.postMessage({type:'courtside-research-ready',status},location.origin);}
 $('pe-book').value=book;
 $('pe-tabs').innerHTML=Object.entries(METRICS).map(([k,v])=>`<button type="button" data-metric="${k}" aria-pressed="${k===metric}">${v}</button>`).join('');
 $('pe-target').value=metric==='PTS'?20:metric==='REB'?6:metric==='AST'?4:2;
@@ -55,11 +56,11 @@ async function load(warm=true){
  try{
   const next=await fetchJSON('/api/player-explorer?'+new URLSearchParams({players:ids.join(','),game,book}),signal);if(turn!==generation)return;
   data=next;syncPlayers();
-  render();$('pe-status').textContent=data.gameWarning||'Saved NBA sources and exact-game market observations. Production probabilities are unchanged.';clearTimeout(requestTimer);
+  render();notifyReady('ready');$('pe-status').textContent=data.gameWarning||'Saved NBA sources and exact-game market observations. Production probabilities are unchanged.';clearTimeout(requestTimer);
   const missing=warm?data.profiles.flatMap(p=>p.historySources.filter(s=>!s.available).map(s=>({player:p.id,season:s.season}))).filter(x=>!warmed.has(x.player+':'+x.season)):[];
   for(const x of missing){if(turn!==generation||signal.aborted)return;warmed.add(x.player+':'+x.season);$('pe-status').textContent=`Loading missing ${x.season} NBA history through the existing cache…`;const warmTimer=setTimeout(()=>active.abort(),25000);try{await fetchJSON('/api/analyze?'+new URLSearchParams({...x,metric:'PTS',window:'0',type:'Regular Season'}),signal);}catch(e){if(e.name==='AbortError'){if(turn===generation)$('pe-status').textContent='Missing NBA history could not finish loading; verified cached details remain visible.';return;}}finally{clearTimeout(warmTimer);}}
   if(missing.length&&turn===generation)await load(false);
- }catch(e){if(turn!==generation)return;$('pe-status').textContent=e.name==='AbortError'?'Player research timed out; saved data remains available in Builder.':e.message;$('pe-profiles').innerHTML='<p class="pe-empty">Player inputs could not be verified. No data or odds have been filled in.</p>';}
+ }catch(e){if(turn!==generation)return;notifyReady('failed');$('pe-status').textContent=e.name==='AbortError'?'Player research timed out; saved data remains available in Builder.':e.message;$('pe-profiles').innerHTML='<p class="pe-empty">Player inputs could not be verified. No data or odds have been filled in.</p>';}
  finally{clearTimeout(requestTimer);if(turn===generation)loading=false;}
 }
 $('pe-tabs').addEventListener('click',e=>{const k=e.target.closest('[data-metric]')?.dataset.metric;if(!k)return;metric=k;$('pe-target').value=k==='PTS'?20:k==='REB'?6:k==='AST'?4:2;render();});

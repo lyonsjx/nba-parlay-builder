@@ -1,10 +1,12 @@
 import {heatmapURL} from './milestone-heatmaps.mjs';
-import {setupPlayground} from './sgp-playground.js';
+import {deferredFeature} from './deferred-feature.mjs';
+import {loadStyle} from './lazy-style.mjs';
+import {startMeasure} from './performance-client.mjs';
 import {setupPricingCapture} from './pricing-capture.js';
 import {withPregame,pregameMarkup,startPregame} from './pregame-intelligence.mjs';
 import {setupMarketCoverage} from './market-coverage.js';
 import {selectedSuggestionBoards,selectedSuggestionRows} from './suggestion-context.mjs';
-import {setupBetslipAdvisor} from './betslip-advisor.js';
+import {setupDeferredAdvisor} from './deferred-advisor.mjs';
 import {playerAvatar,teamLogo,teamBadge,matchupIdentity,oddsPresentation,setIdentityHTML} from './sports-identity.mjs';
 import {setupMobileMarkets,setupMobileSuggestions,mobileBetting} from './mobile-markets.js';
 import {setupShadow} from './shadow-client.js';
@@ -17,8 +19,7 @@ import {aggregateCandidates,CORE_METRICS,ticketIdentity} from './candidate-pool.
 import {scanMarkets} from './scan-markets.mjs';
 import {quoteSnapshot,checkExactQuote} from './sgp-pricing.mjs';
 import {assertSGP} from './sgp-contracts.mjs';
-import {coverageText} from './parlay-lab.js';
-import {setupParlayLab} from './automatic-lab.js';
+import {coverageText} from './market-coverage.mjs';
 import {replaceTicketSelections} from './ticket-selections.mjs';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -428,6 +429,7 @@ async function pollCurrent(version,refresh=false){
  if(version!==generation||!options.getState().game)return;
  if(document.visibilityState==='hidden'){pollTimer=setTimeout(()=>pollCurrent(version,refresh),5000);return;}
  const state={...options.getState()},requestKey=key;
+ const measured=startMeasure('market-loading');let outcome='ready';
  boardController?.abort();const controller=new AbortController();boardController=controller;
  try{
   const params=new URLSearchParams({game:state.game,season:state.season,type:state.type,priority:state.player,metric:state.prop,book:state.book});if(refresh)params.set('refresh','1');
@@ -435,7 +437,8 @@ async function pollCurrent(version,refresh=false){
   if(!response.ok)throw new Error(data.error||'The sportsbook board could not load.');if(version!==generation)return;
   cacheBoard(requestKey,data);render();
   if(data.status==='loading')pollTimer=setTimeout(()=>pollCurrent(version),1200);
- }catch(error){if(error.name!=='AbortError'&&version===generation){board={status:'error',error:error.message};render();}}
+ }catch(error){outcome=error.name==='AbortError'?'cancelled':'failed';if(error.name!=='AbortError'&&version===generation){board={status:'error',error:error.message};render();}}
+ finally{measured(version===generation?outcome:'superseded');}
 }
 export function syncPoints({preferCache=false}={}){
  if(!options)return;
@@ -556,7 +559,7 @@ export function setupPoints(config){
  setInterval(()=>void refreshLiveStats(),30000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){maybeRefreshSlip();void refreshLiveStats();}});
  window.addEventListener('focus',()=>{maybeRefreshSlip();void refreshLiveStats();});
- betslipAdvisor=setupBetslipAdvisor({getMinHit:()=>minHit,getSlip:()=>({legs,quoted,quoteMeta,quoteNeedsCheck,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,legGoal:$('ticket-goal-legs').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),notify:options.notify,
+ betslipAdvisor=setupDeferredAdvisor({getMinHit:()=>minHit,getSlip:()=>({legs,quoted,quoteMeta,quoteNeedsCheck,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,legGoal:$('ticket-goal-legs').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),notify:options.notify,
   apply:(selected,settings)=>{
    boostCapMeta=null;
    assertSGP(selected,{book:activeBook,gameId:settings.goal?selected[0].gameId:settings.gameId||selected[0].gameId,legCount:settings.legCount});
@@ -580,12 +583,15 @@ export function setupPoints(config){
    remember();render();renderSlip();
    options.notify(changed&&hadQuote?'Combination copied. Previous sportsbook quote cleared because the selections changed.':'Combination copied to your slip. Review the sportsbook’s final quote.');
   };
- parlayLab=setupParlayLab({beginResearch:shadow.beginResearch,researchSampleLimit:shadow.researchSampleLimit,archiveResearch:shadow.archiveResearch,getState:options.getState,getGames:options.getGames,getPool:()=>unifiedPool(),getMinDecimal:()=>minLegDecimal,
+ const labConfig={beginResearch:shadow.beginResearch,researchSampleLimit:shadow.researchSampleLimit,archiveResearch:shadow.archiveResearch,getState:options.getState,getGames:options.getGames,getPool:()=>unifiedPool(),getMinDecimal:()=>minLegDecimal,
   getPriceLabel:()=>$('points-price-filter').selectedOptions[0].textContent,onBook:options.onBook,notify:options.notify,scanAll:()=>scanTonight(CORE_METRICS),
   getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,legGoal:$('ticket-goal-legs').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),
   copyToSlip:copyPlayground
- });
- setupPlayground({getState:options.getState,getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),copyToSlip:copyPlayground});
+ };
+ parlayLab=deferredFeature($('parlay-lab'),async()=>{const [m]=await Promise.all([import('./automatic-lab.js'),loadStyle('/automatic-lab.css')]);return m.setupParlayLab(labConfig);},{placeholder:$('automatic-lab')});
+ const playgroundConfig={getState:options.getState,getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),copyToSlip:copyPlayground};
+ const playgroundButton=document.createElement('button');playgroundButton.type='button';playgroundButton.className='button-outline pg-open';playgroundButton.textContent='What-if Playground';document.querySelector('.points-actions').append(playgroundButton);
+ playgroundButton.onclick=async()=>{playgroundButton.disabled=true;try{const [m]=await Promise.all([import('./sgp-playground.js'),loadStyle('/sgp-playground.css')]);const f=m.setupPlayground({...playgroundConfig,openButton:playgroundButton});f.open();}catch(e){options.notify('Playground could not load: '+e.message);}finally{playgroundButton.disabled=false;}};
  renderSlip();
  setTimeout(maybeRefreshSlip,0);
 }

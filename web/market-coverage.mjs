@@ -19,3 +19,4 @@ export function summarizeCoverage(boards,state,metadata=null,now=Date.now()){
  if(all.length&&!offered)status='unavailable';
  return {book:state.book,gameId:state.game,status,loaded,missing,suppliedPlayers:all.length,offeredPlayers:offered,savedOnly:all.length-offered,unmatched,teams:Object.fromEntries([...new Set(all.map(p=>p.team).filter(Boolean))].sort().map(t=>[t,all.filter(p=>p.team===t).length])),lastSuccessful,categories,players:all};
 }
+export function coverageText(pool){return `${pool.ready}/${pool.total} markets loaded${pool.complete?' · complete':' · incomplete'}${pool.unknown?' · '+pool.unknown+' not loaded':''}${pool.loading?' · '+pool.loading+' loading':''}${pool.failed?' · '+pool.failed+' unavailable':''}${pool.empty?' · '+pool.empty+' with no offers':''}`;}

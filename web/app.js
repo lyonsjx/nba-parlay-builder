@@ -122,7 +122,7 @@ function renderTonight() {
   syncPoints();
   const rail=$('tonight-games'),scrollLeft=rail.scrollLeft;
   const focusedGame=document.activeElement?.closest('#tonight-games [data-game]')?.dataset.game;
-  setIdentityHTML(rail,(slate?.games||[]).map(game=>`<button class="tonight-game ${game.id===state.game?'selected':''}" data-game="${escape(game.id)}" aria-pressed="${game.id===state.game}" aria-label="${escape(gameLabel(game))}"><span class="game-matchup">${matchupIdentity(game,{size:32})}</span><span class="game-time ${game.status===2?'live':''}">${escape(gameTime(game))}${game.status===2||game.status===3?` · ${escape(game.away.score)}–${escape(game.home.score)}`:''}</span><span class="game-bets" hidden></span></button>`).join(''));
+  setIdentityHTML(rail,(slate?.games||[]).map(game=>`<button class="tonight-game ${game.id===state.game?'selected':''}" data-game="${escape(game.id)}" aria-pressed="${game.id===state.game}" aria-label="${escape(gameLabel(game))}"><span class="game-matchup">${matchupIdentity(game,{size:32,priority:game.id===state.game})}</span><span class="game-time ${game.status===2?'live':''}">${escape(gameTime(game))}${game.status===2||game.status===3?` · ${escape(game.away.score)}–${escape(game.home.score)}`:''}</span><span class="game-bets" hidden></span></button>`).join(''));
   renderScheduleBets();
   $('tonight-games').querySelectorAll('[data-game]').forEach(button=>button.addEventListener('click',()=>chooseGame(button.dataset.game)));
   rail.scrollLeft=scrollLeft;updateScheduleNavigation();
@@ -212,8 +212,9 @@ function renderControls() {
   renderMatchupContext();
 }
 async function update(refresh=false) {
-  renderControls();syncURL();
+  syncURL();
   if(state.view!=='research')return;
+  renderControls();
   const nextReportKey=JSON.stringify([state.player,state.season,state.type,state.metric,state.window,state.venue,state.opponent,state.line,matchupContext()?.opponent.abbreviation]);
   if(nextReportKey!==reportStateKey){report=null;renderReport();}
   const version=++requestVersion;

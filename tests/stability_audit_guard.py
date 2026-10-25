@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_stability(rel,raw):
+ from mobile_performance_audit_guard import before_mobile_performance
+ raw=before_mobile_performance(rel,raw)
  audit=json.loads((ROOT/'docs/application-stability-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw

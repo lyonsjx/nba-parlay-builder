@@ -71,7 +71,8 @@ export function setupSlateBoost({getGames,onView,onBook,notify}){
  }
  settings.onclick=async()=>{settings.disabled=true;shell('Slate boost settings','<p role=\"status\">Reading boost settings…</p>');try{if(await refresh())showSettings();else message(Error(status.textContent));}finally{settings.disabled=false;}};
  observer=new MutationObserver(records=>{if(records.some(r=>r.target===$('tonight-games')&&[...r.addedNodes].some(n=>n.matches?.('.tonight-game'))))render();});observer.observe($('tonight-games'),{childList:true});
- void refresh();setInterval(()=>{if(document.visibilityState==='visible')void refresh();},5000);
+ let lastPoll=Date.now();void refresh();setInterval(()=>{if(document.visibilityState!=='visible')return;const interval=data.health?.active?5000:30000;if(Date.now()-lastPoll>=interval){lastPoll=Date.now();void refresh();}},5000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastPoll=Date.now();void refresh();}});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refresh();});
  return {render,refresh};
 }

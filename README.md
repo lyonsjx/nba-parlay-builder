@@ -1051,3 +1051,29 @@ explicit, user-verified batches; pending NBA outcomes are not cash settlements
 due for confirmation. No cash return is inferred from a box score or logged price.
 See [application stability verification](reports/application-stability/completion.md)
 for the issue audit, financial reconciliation, browser checks and release evidence.
+
+## Mobile performance diagnostics
+
+Tonight loads its visible market experience first. Parlay Lab, Advisor and the
+What-If Playground load on first use; a closed Bet Log and hidden player selector
+are not rendered in advance. Their calculations and validation remain unchanged.
+Versioned JavaScript/CSS use private immutable caching; HTML and APIs remain
+`no-store`. Gzip preserves the original JSON values. API reads share simultaneous
+requests with three foreground slots and independent caller cancellation. Only the
+player directory has a bounded 60-second memory cache; odds, availability, game
+status and live totals receive no new time cache. Existing source freshness rules
+continue to control selection and recommendation actions.
+
+Reviewed open-license portraits have 96/192-pixel WebP derivatives, preserving
+original identity, credit and licence. Advanced research remains available on
+its existing routes and navigation.
+
+Expand **Workflow health → Download performance report** to export local timing
+measurements after reproducing a delay. The report includes navigation, API
+resource timing, tool-opening spans, long tasks and request coordination counts.
+Worker timing/status remains under **Check workflows**. Reports exclude ticket
+payloads and URL queries and are not uploaded automatically. Physical-device
+verification must be recorded separately: desktop WebKit and CPU-throttled mobile
+emulation do not establish iPhone Safari performance. See
+`reports/application-stability/mobile-performance-after.md` for measured results,
+network routes, reproducibility and remaining verification limits.

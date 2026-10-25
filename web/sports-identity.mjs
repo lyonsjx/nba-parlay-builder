@@ -2,6 +2,7 @@
 import {TEAMS} from './team-catalog.mjs';
 import {PLAYER_IMAGES} from './visual-assets.mjs';
 import {ESPN_TEAM_LOGOS} from './espn-team-logos.mjs';
+import {AVATAR_THUMBNAILS} from './avatar-thumbnails.mjs';
 const aliases={BRK:'BKN',BK:'BKN',CHO:'CHA',PHO:'PHX',GS:'GSW',NY:'NYK',NO:'NOP',SA:'SAS',WSH:'WAS',UTAH:'UTA'};
 const historic={SEA:'Seattle SuperSonics',NJN:'New Jersey Nets',VAN:'Vancouver Grizzlies',NOH:'New Orleans Hornets',NOK:'New Orleans/Oklahoma City Hornets',CHH:'Charlotte Hornets (historical)',SDC:'San Diego Clippers',KCK:'Kansas City Kings'};
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,14 +21,16 @@ export function teamLogo(input,{size:requested=24,priority=false}={}){
  return `<span class="team-mark ${image?'has-asset':'is-fallback'}" data-team-id="${esc(t.id||'')}" title="${esc(t.name)}${image?'':' · team identifier'}" aria-hidden="true" style="--identity-size:${px}px;--team-accent:${t.accent}"><span class="identity-fallback">${esc(t.abbreviation)}</span>${image?`<img src="${esc(asset.src)}" alt="" width="128" height="128" decoding="async" loading="${priority?'eager':'lazy'}"${priority?' fetchpriority="high"':''}>`:''}</span>`;
 }
 export function playerAvatar(player,{size:requested=28,priority=false}={}){
- const id=String(player?.playerId??player?.id??''),asset=/^\d{1,8}$/.test(id)?PLAYER_IMAGES[id]:null,px=size(requested,28),image=validAsset(asset)&&!failed.has(asset.src);
- return `<span class="player-avatar ${image?'has-asset':'is-fallback'}" data-player-id="${esc(id)}" aria-hidden="true" style="--identity-size:${px}px"><span class="identity-fallback">${esc(initials(player?.name||player?.full_name))}</span>${image?`<img src="${asset.src}" alt="" width="160" height="160" decoding="async" loading="${priority?'eager':'lazy'}">`:''}</span>`;
+ const id=String(player?.playerId??player?.id??''),asset=/^\d{1,8}$/.test(id)?PLAYER_IMAGES[id]:null,px=size(requested,28),thumbnail=AVATAR_THUMBNAILS[id],image=validAsset(asset)&&!failed.has(asset.src)&&!failed.has(thumbnail?.variants?.['96'])&&!failed.has(thumbnail?.variants?.['192']);
+ const derived=image&&thumbnail?.reviewed===true&&thumbnail.originalSrc===asset.src&&thumbnail.source===asset.source&&thumbnail.license===asset.license;
+ const src=derived?thumbnail.variants['96']:asset?.src;
+ return `<span class="player-avatar ${image?'has-asset':'is-fallback'}" data-player-id="${esc(id)}" aria-hidden="true" style="--identity-size:${px}px"><span class="identity-fallback">${esc(initials(player?.name||player?.full_name))}</span>${image?`<img src="${src}"${derived?` srcset="${thumbnail.variants['96']} 96w, ${thumbnail.variants['192']} 192w" sizes="${px}px" data-original-src="${asset.src}"`:''} alt="" width="160" height="160" decoding="async" loading="${priority?'eager':'lazy'}">`:''}</span>`;
 }
 export function teamBadge(input,{size=18}={}){const t=resolveTeam(input);return `<span class="team-badge">${teamLogo(input,{size})}<span>${esc(t.abbreviation)}</span></span>`;}
 export function playerIdentity(player,{size=28,team=true}={}){return `<span class="player-identity">${playerAvatar(player,{size})}<span class="identity-copy">${esc(player?.name||player?.full_name||'Unknown player')}${team&&player?.team?`<small>${teamBadge(player.team,{size:16})}</small>`:''}</span></span>`;}
-export function matchupIdentity(game,{size=32,score=false}={}){
+export function matchupIdentity(game,{size=32,score=false,priority=true}={}){
  if(!game?.away||!game?.home)return '';
- const a=resolveTeam(game.away),h=resolveTeam(game.home);return `<span class="matchup-identity"><span>${teamLogo(game.away,{size,priority:true})}<b>${esc(a.abbreviation)}</b>${score?`<em>${esc(game.away.score??'—')}</em>`:''}</span><small>${score?'–':'@'}</small><span>${teamLogo(game.home,{size,priority:true})}<b>${esc(h.abbreviation)}</b>${score?`<em>${esc(game.home.score??'—')}</em>`:''}</span></span>`;
+ const a=resolveTeam(game.away),h=resolveTeam(game.home);return `<span class="matchup-identity"><span>${teamLogo(game.away,{size,priority})}<b>${esc(a.abbreviation)}</b>${score?`<em>${esc(game.away.score??'—')}</em>`:''}</span><small>${score?'–':'@'}</small><span>${teamLogo(game.home,{size,priority})}<b>${esc(h.abbreviation)}</b>${score?`<em>${esc(game.home.score??'—')}</em>`:''}</span></span>`;
 }
 export function matchupLabel(label,{size=20}={}){
  const match=String(label||'').trim().match(/^([A-Z]{2,4})\s*(?:@|vs\.?|at|–|-)\s*([A-Z]{2,4})$/i);

@@ -1,6 +1,8 @@
 import {requestJSON,workflowEvents} from './workflow-client.mjs';
+import {performanceReport} from './performance-client.mjs';
 const details=document.createElement('details');details.className='workflow-health';details.innerHTML='<summary>Workflow health</summary><p role="status">Expand to read diagnostics.</p><button type="button">Check workflows</button><pre></pre>';
 (document.querySelector('main')||document.body).prepend(details);
+const performanceButton=document.createElement('button');performanceButton.type='button';performanceButton.textContent='Download performance report';performanceButton.onclick=()=>{const blob=new Blob([JSON.stringify(performanceReport(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='courtside-performance.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};details.append(performanceButton);
 let pending=false;
 async function refresh(){if(pending)return;pending=true;try{const d=await requestJSON('/api/workflows');details.querySelector('p').textContent='Recent request and worker diagnostics. Missing feed coverage is separate from an application error.';details.querySelector('pre').textContent=JSON.stringify({...d,browser:workflowEvents(),versionState:document.documentElement.dataset.courtsideVersionState||'unavailable'},null,2);}catch(e){details.querySelector('p').textContent=e.message;}finally{pending=false;}}
 details.addEventListener('toggle',()=>{if(details.open)void refresh();});details.querySelector('button').onclick=refresh;

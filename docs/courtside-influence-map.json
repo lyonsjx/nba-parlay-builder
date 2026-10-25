@@ -1557,7 +1557,7 @@
     }
   ],
   "protectedRuntime": {
-    "README.md": "1017f642432550ebc57c567f62e4a24edce53ffec3aa685442f95edf2e33fa8b",
+    "README.md": "49a4cf2d72b981652dbdfd9da18e9cb99b5ad11a49608e28aa6d9dd861194258",
     "access_policy.py": "d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955",
     "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
     "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
@@ -1625,7 +1625,7 @@
     "verify_expanded_research.py": "ac7d904e0236d84dd2bc5e96d125771055512bf51d7da79a35c87a67564ebdcb",
     "verify_individual_backtest.py": "69ee6c5215ae3812a1963cd049500aa8aa5dc540f6fe7f28fad2efdff2016b47",
     "verify_shadow_pilot.py": "c310c11611b3518690cede93ebdcf9c73ecb7fe72994910cc1d5e008b4874588",
-    "web_assets.py": "cacc76c89de5f23097b1244f9a70184ae46f7289a6bf101fce4d03f9738758a0",
+    "web_assets.py": "cbf2a6363b87546eac1fef484e48a6345358ef542d13d2f4517cf966281300a3",
     "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
     "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83",
     "ops/courtside-postgame.service": "f93f603a54ee34f526b0910d0b5e49d19e0e7b672ba9633629e85a58e049f475",
@@ -1642,9 +1642,9 @@
     "tests/test_market_coverage.py": "571733ebd2f57f306e47f6bbe3653b4f7acb978b87edcfe263f76f20d0edf4e8",
     "tests/test_market_coverage.mjs": "b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e",
     "tests/test_shadow.py": "29bff89723088f1a4905ece9af203727a64f65117168081636c6d69c57c6b42f",
-    "tests/test_model_health.py": "9ccb88d19323bbda36e9f51ea2713864b1541eceac7f2f1d1fa6c41bbbdbc85c",
+    "tests/test_model_health.py": "fdc0e27959e0018861e75414837dfd743833f3e93a86640b169539aa61db1ae7",
     "tests/test_expanded_research.py": "c9aec42dbc2088d763837b0e8084a64b52800ec9678c0fbe81f4a6a5528e0343",
-    "tests/test_slate_boost.py": "66e400097a1e536167c72aec1f50e205615f139e5a3468103a79dcdaada9ff7b",
+    "tests/test_slate_boost.py": "6b2b8bf9ca571329cc658d98c57331b3703adb68774e9dd01f93c2c5537dcc05",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
     "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
     "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
@@ -1670,7 +1670,8 @@
     "reviewedAt": "2026-10-25T03:39:22.240798+00:00"
   },
   "runtimeRevalidation": {
-    "scope": "Application stability: cached-input scheduling, IO reduction, bounded feedback, explicit reconciliation and contextual navigation. Existing probability models, objectives, research activation and settlement authority preserved.",
-    "audit": "docs/application-stability-source-hashes.json"
+    "scope": "Transport caching and compression, deferred tool initialization, request coordination, local diagnostics and licensed presentation derivatives only. Calculations, objectives, eligibility, freshness and settlement authority unchanged.",
+    "audit": "docs/mobile-performance-source-hashes.json",
+    "previousAudit": "docs/application-stability-source-hashes.json"
   }
 }

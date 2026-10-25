@@ -40,6 +40,8 @@ function render(){
  const active=bets.filter(b=>!b.archived);
  $('bet-log-count').textContent=active.length;
  $('bet-log-summary').innerHTML=accountingSummaryHTML(bets,{money,escape:esc});
+ // Schedule badges need the records, but a closed journal needs no ticket DOM.
+ if(!$('bet-log-dialog').open)return;
  const filter=$('bet-log-filter').value;
  const shown=bets.filter(b=>filter==='archived'?b.archived:!b.archived&&(filter==='all'||b.settlement.status===filter));
  $('bet-log-check').disabled=checking||!active.some(b=>!b.settlement.manual);

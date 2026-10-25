@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.request import Request, urlopen
 import re
+import gzip
 import unittest
 
 from web_assets import AppAssetHandler
@@ -47,7 +48,7 @@ class WebAssetTests(unittest.TestCase):
         for asset, dependency in [('app.js', 'points.js'), ('points.js', 'math.mjs')]:
             _, headers, source = self.read('/'+asset+'?v='+revision)
             self.assertIn(f'./{dependency}?v={revision}', source)
-            self.assertEqual(headers['Cache-Control'], 'no-store')
+            self.assertEqual(headers['Cache-Control'], 'private, max-age=31536000, immutable')
 
     def test_dependency_edit_updates_entrypoint_and_nested_imports(self):
         before = self.read('/')[2]
@@ -71,4 +72,19 @@ class WebAssetTests(unittest.TestCase):
             self.assertEqual(response.headers['Content-Length'], headers['Content-Length'])
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
             self.assertEqual(response.read(), b'')
+
+    def test_old_revision_cannot_cache_new_bytes_under_its_url(self):
+        from urllib.error import HTTPError
+        before=self.read('/')[2];revision=re.search(r'/app.js\?v=([a-f0-9]+)',before)[1]
+        self.read('/app.js?v='+revision)
+        (self.root/'math.mjs').write_text('export const value=3;')
+        self.read('/')
+        with self.assertRaises(HTTPError) as ctx:self.read('/app.js?v='+revision)
+        self.assertEqual(ctx.exception.code,409);self.assertEqual(ctx.exception.headers['Cache-Control'],'no-store');ctx.exception.close()
+
+    def test_gzip_dynamic_import_and_html_freshness(self):
+        (self.root/'app.js').write_text("const tool=()=>import('./math.mjs');\n"*100)
+        html=self.read('/')[2];revision=re.search(r'/app.js\?v=([a-f0-9]+)',html)[1]
+        with urlopen(Request(self.url+'/app.js?v='+revision,headers={'Accept-Encoding':'gzip'})) as r:
+            body=r.read();self.assertEqual(r.headers['Content-Encoding'],'gzip');self.assertEqual(r.headers['Vary'],'Accept-Encoding');self.assertIn("import('./math.mjs?v="+revision+"')",gzip.decompress(body).decode())
 

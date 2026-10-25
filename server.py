@@ -294,14 +294,8 @@ class Handler(AppAssetHandler):
         print(f'{self.address_string()} {fmt % args}', flush=True)
 
     def send_json(self, payload, status=200):
-        data=json.dumps(payload,allow_nan=False).encode()
-        self.send_response(status)
-        self.send_header('Content-Type','application/json; charset=utf-8')
-        self.send_header('Cache-Control','no-store')
-        self.send_header('Content-Length',str(len(data)))
-        self.send_header('X-Content-Type-Options','nosniff')
-        self.end_headers()
-        self.wfile.write(data)
+        from http_payload import send_json
+        return send_json(self,payload,status)
 
     def do_POST(self):
         path = urlsplit(self.path).path

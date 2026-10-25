@@ -1,4 +1,4 @@
-"""Serve each version of the local app as one uncached module graph."""
+"""Serve a coherent versioned module graph with immutable source caching."""
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 import hashlib
@@ -6,6 +6,7 @@ import io
 import re
 import json
 import threading
+from http_payload import compressed,accepts_gzip
 from urllib.parse import urlsplit,parse_qs
 from access_policy import allowed_request
 from release_state import RUNTIME,read_release
@@ -13,7 +14,7 @@ from release_state import RUNTIME,read_release
 
 APP_SUFFIXES = {'.html', '.css', '.js', '.mjs'}
 HTML_ASSET = re.compile(r'(?P<prefix>\b(?:src|href)=[\"\'])(?P<url>/[^\"\'?]+\.(?:css|js|mjs))(?P<end>[\"\'])')
-MODULE_IMPORT = re.compile(r'(?P<prefix>\b(?:from\s*|import\s*)[\"\'])(?P<url>\.{1,2}/[^\"\'?]+\.m?js)(?P<end>[\"\'])')
+MODULE_IMPORT = re.compile(r'(?P<prefix>\b(?:from\s*|import\s*(?:\(\s*)?)[\"\'])(?P<url>\.{1,2}/[^\"\'?]+\.m?js)(?P<end>[\"\'])')
 
 
 def asset_revision(directory):
@@ -50,6 +51,30 @@ def version_asset(source, suffix, revision):
     return pattern.sub(lambda match: f'{match["prefix"]}{match["url"]}?v={revision}{match["end"]}', source)
 
 
+_GRAPH_CACHE={}
+def file_signature(path):
+    s=path.stat();return (s.st_mtime_ns,s.st_size,s.st_ino)
+
+def asset_graph(directory,path=None,refresh=False):
+    """One immutable byte snapshot per graph; no directory walk per module.
+
+    HTML/version checks inspect the complete graph. Module requests inspect just
+    their own file. Never serve changed bytes under an older immutable URL.
+    """
+    directory=Path(directory).resolve();path=Path(path).resolve() if path is not None else None;key=str(directory)
+    with _REVISION_LOCK:
+        graph=_GRAPH_CACHE.get(key)
+        changed=graph is None or path is not None and graph['signatures'].get(str(path))!=file_signature(path)
+        if refresh or changed:
+            revision=cached_asset_revision(directory)
+            if graph is None or graph['revision']!=revision:
+                sources={str(p):p.read_text() for p in sorted(directory.rglob('*')) if p.suffix in APP_SUFFIXES and p.is_file()}
+                graph={'revision':revision,'sources':sources,'signatures':{p:file_signature(Path(p)) for p in sources},'bodies':{}}
+                if len(_GRAPH_CACHE)>=8:_GRAPH_CACHE.pop(next(iter(_GRAPH_CACHE)))
+                _GRAPH_CACHE[key]=graph
+        return graph
+
+
 class AppAssetHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
@@ -59,7 +84,7 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
             self.send_error(403, 'Open the private app')
             return
         query = parse_qs(url.query)
-        value = RUNTIME.report(cached_asset_revision(self.directory), query.get('assets', [None])[0], query.get('release', [None])[0], query.get('backend', [None])[0])
+        value = RUNTIME.report(asset_graph(self.directory,refresh=True)['revision'], query.get('assets', [None])[0], query.get('release', [None])[0], query.get('backend', [None])[0])
         raw = json.dumps(value, allow_nan=False).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -82,24 +107,38 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             return None
         try:
-            revision = cached_asset_revision(self.directory)
-            source = version_asset(path.read_text(), path.suffix, revision)
+            path=path.resolve()
+            graph=asset_graph(self.directory,path,refresh=path.suffix=='.html')
+            revision=graph['revision']
+            requested=parse_qs(urlsplit(self.path).query).get('v',[None])[0]
+            if requested and requested!=revision:
+                self.send_response(409);self.send_header('Cache-Control','no-store');self.send_header('Content-Length','0');self.end_headers();return None
+            source = version_asset(graph['sources'][str(path)], path.suffix, revision)
             if path.suffix == '.html' and (Path(self.directory)/'release-version.mjs').is_file():
                 release = read_release(RUNTIME.root).get('releaseId', 'unversioned')
                 backend = RUNTIME.loaded.get('backendHash', 'unversioned')
-                metadata = f'<meta name="courtside-release" content="{release}"><meta name="courtside-assets" content="{revision}"><meta name="courtside-backend" content="{backend}"><script type="module" src="/release-version.mjs?v={revision}"></script>'
+                performance=f'<script type="module" src="/performance-client.mjs?v={revision}"></script>' if (Path(self.directory)/'performance-client.mjs').is_file() else ''
+                metadata = f'<meta name="courtside-release" content="{release}"><meta name="courtside-assets" content="{revision}"><meta name="courtside-backend" content="{backend}">{performance}<script type="module" src="/release-version.mjs?v={revision}"></script>'
                 source = source.replace('</head>', metadata+'</head>')
             if path.suffix == '.html' and (Path(self.directory)/'data-quality.js').is_file():
                 source = source.replace('</head>', f'<script type="module" src="/data-quality.js?v={revision}"></script></head>')
-            data = source.encode()
+            raw=source.encode();cacheable=bool(requested) and path.suffix in ('.css','.js','.mjs')
+            accept=self.headers.get('Accept-Encoding','')
+            # Cache only application source, never HTML or personalized API data.
+            bodykey=(str(path),'gzip' if accepts_gzip(accept) else 'identity')
+            packed=graph['bodies'].get(bodykey) if cacheable else None
+            if packed is None:
+                packed=compressed(raw,accept)
+                if cacheable:graph['bodies'][bodykey]=packed
+            data,encoding=packed
         except OSError:
             self.send_error(404, 'File not found')
             return None
-        # Never return a conditional 304 for app code. Previously cached modules
-        # can otherwise survive an ordinary reload after the HTML has changed.
         self.send_response(200)
         self.send_header('Content-Type', self.guess_type(str(path)) + '; charset=utf-8')
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', 'private, max-age=31536000, immutable' if cacheable else 'no-store')
+        self.send_header('Vary','Accept-Encoding')
+        if encoding:self.send_header('Content-Encoding',encoding)
         self.send_header('X-Courtside-Release', read_release(RUNTIME.root).get('releaseId', 'unversioned'))
         self.send_header('X-Courtside-Assets', revision)
         self.send_header('Content-Length', str(len(data)))

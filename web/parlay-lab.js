@@ -13,7 +13,8 @@ import {cashWinnings,MOONSHOT_PRESET} from './ticket-funding.mjs';
 import {interactiveEvidence,MIN_EFFECTIVE_GAMES} from './interactive-evidence.mjs';
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(v),pct=v=>(100*v).toFixed(1)+'%';
-export function coverageText(pool){return `${pool.ready}/${pool.total} markets loaded${pool.complete?' · complete':' · incomplete'}${pool.unknown?' · '+pool.unknown+' not loaded':''}${pool.loading?' · '+pool.loading+' loading':''}${pool.failed?' · '+pool.failed+' unavailable':''}${pool.empty?' · '+pool.empty+' with no offers':''}`;}
+import {coverageText} from './market-coverage.mjs';
+export {coverageText};
 async function api(path,data){const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Interactive request failed');return payload;}
 const messages={
  'no-games':'No eligible pregame NBA games remain on tonight’s schedule.',

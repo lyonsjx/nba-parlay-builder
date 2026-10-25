@@ -1,5 +1,6 @@
 import {buttonResearchURL} from './player-explorer.mjs';
-let dialog,frame,trigger,returnScroll=0,closing=false,returning=false,openedURL='';
+import {startMeasure} from './performance-client.mjs';
+let dialog,frame,trigger,returnScroll=0,closing=false,returning=false,openedURL='',finishOpening=null;
 function targetURL(value){try{const u=new URL(value,location.href);return u.origin===location.origin&&u.pathname==='/player-explorer.html'?u:null;}catch{return null;}}
 function replaceFrame(url){frame.contentWindow.location.replace(url);}
 function ensure(){
@@ -9,12 +10,14 @@ function ensure(){
  document.body.append(dialog);frame=dialog.querySelector('iframe');
  dialog.querySelector('[data-player-context-close]').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{
+  finishOpening?.('cancelled');finishOpening=null;
   openedURL='';replaceFrame('about:blank');if(!closing){if(history.state?.courtsidePlayerResearch){returning=true;history.back();}else{const u=new URL(location.href);u.searchParams.delete('playerDetail');history.replaceState(history.state,'',u);}}
   closing=false;window.scrollTo({top:returnScroll,behavior:'instant'});if(trigger?.isConnected)trigger.focus({preventScroll:true});
  });
- frame.addEventListener('load',()=>{dialog.querySelector('[data-context-status]').textContent=openedURL?'Historical research · your game, sportsbook and slip remain unchanged.':'';});
+ frame.addEventListener('load',()=>{if(!openedURL)dialog.querySelector('[data-context-status]').textContent='';});
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+  if(event.data?.type==='courtside-research-ready'&&openedURL){finishOpening?.(event.data.status==='failed'?'failed':'ready');finishOpening=null;dialog.querySelector('[data-context-status]').textContent='Historical research · your game, sportsbook and slip remain unchanged.';}
   if(event.data?.type==='courtside-research-close')dialog.close();
   if(event.data?.type==='courtside-research-market'){
    let u;try{u=new URL(event.data.url,location.origin);}catch{return;}if(u.origin!==location.origin||u.pathname!=='/'||!u.searchParams.get('marketContract'))return;
@@ -28,7 +31,7 @@ export function openPlayerResearch(value,source,{push=true}={}){
  const relative=target.pathname+target.search+target.hash;target.searchParams.set('embedded','1');
  // Replace child navigations so the iframe does not add entries to the
  // browser's joint history and consume the parent's one-step close action.
- if(openedURL!==target.href){openedURL=target.href;replaceFrame(target.href);dialog.querySelector('[data-context-status]').textContent='Loading cached player research…';}
+ if(openedURL!==target.href){finishOpening?.('superseded');finishOpening=startMeasure('player-profile-opening');openedURL=target.href;replaceFrame(target.href);dialog.querySelector('[data-context-status]').textContent='Loading cached player research…';}
  if(!dialog.open)dialog.showModal();
  if(push){const parent=new URL(location.href);parent.searchParams.set('playerDetail',relative);history.pushState({...history.state,courtsidePlayerResearch:relative},'',parent);}
  return true;
