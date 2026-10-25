@@ -121,7 +121,7 @@ class TimingCohortTests(unittest.TestCase):
   import tempfile
   with tempfile.TemporaryDirectory() as folder:
    helper=DescriptiveIntegrationTests();s=helper.service(folder)
-   seed=s.root/'web/timing-data';seed.mkdir(parents=True)
+   seed=s.root/'web/timing-assets';seed.mkdir(parents=True)
    partial=T.reconstruct(META,evidence(),GRID)[0]
    (seed/'recorded.json').write_text(json.dumps({'games':{GID:{'ticketOnly':True,'rows':[partial]}}}))
    self.assertTrue(s.get(GID)['rows']);self.assertFalse(s.source_rows('101'));s.replay.pool.shutdown()

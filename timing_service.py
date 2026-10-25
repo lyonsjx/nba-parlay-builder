@@ -13,7 +13,7 @@ class TimingService:
   self.root=Path(root);self.replay=replay;self.path=self.root/'data/postgame_diagnostics.sqlite3';self.lock=threading.Lock();self.memo={};self.history=None;self.seed=None;self.health={'status':'unknown','stage':'not-run'}
  def get(self,key):
   if self.seed is None:
-   seed=self.root/'web/timing-data/recorded.json'
+   seed=self.root/'web/timing-assets/recorded.json'
    self.seed=json.loads(seed.read_text()).get('games',{}) if seed.exists() and seed.stat().st_size<2000000 else {}
   if not self.path.exists():return self.seed.get(key,{})
   with closing(sqlite3.connect(self.path.as_uri()+'?mode=ro',uri=True,timeout=.5)) as db:
@@ -73,7 +73,7 @@ class TimingService:
   # Read bounded aggregates, never PBP reconstruction on a page request.
   with self.lock:
    if self.history is None:
-    p=self.root/'web/timing-data/history.json'
+    p=self.root/'web/timing-assets/history.json'
     self.history=json.loads(p.read_text()) if p.exists() and p.stat().st_size<12000000 else {'games':[]}
   rows=[]
   for g in self.history['games']:

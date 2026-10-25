@@ -27,4 +27,3 @@ Checkpoint rates use 12,24,36,43,46,47,48 elapsed regulation minutes. Late regul
 hits are 43–48; OT hits are separate. A completed-game last-five definition is
 available from actual remaining time but never substituted for a pregame horizon.
 Raw margins remain category-specific; points and assists margins are not pooled.
-

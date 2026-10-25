@@ -38,4 +38,3 @@ There are 30 main and 20 secondary evaluation date clusters. Serial dependence
 between player appearances across dates and selection uncertainty remain limits.
 No actual-price profitability, causal minutes effect or new optimization policy
 is inferred. A separate post-inspection fixed ablation is explicitly exploratory.
-

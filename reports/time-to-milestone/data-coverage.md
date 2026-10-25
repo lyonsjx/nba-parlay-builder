@@ -33,4 +33,3 @@ The data are current NBA revisions retrieved retrospectively, not proof of the
 exact pregame/live data vintage available historically. All historical evaluation
 periods, including 2025–26, were inspected during prior work. They are reused
 retrospective benchmarks, not untouched holdouts.
-
