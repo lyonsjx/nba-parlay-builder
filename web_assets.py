@@ -70,6 +70,8 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
                 backend = RUNTIME.loaded.get('backendHash', 'unversioned')
                 metadata = f'<meta name="courtside-release" content="{release}"><meta name="courtside-assets" content="{revision}"><meta name="courtside-backend" content="{backend}"><script type="module" src="/release-version.mjs?v={revision}"></script>'
                 source = source.replace('</head>', metadata+'</head>')
+            if path.suffix == '.html' and (Path(self.directory)/'data-quality.js').is_file():
+                source = source.replace('</head>', f'<script type="module" src="/data-quality.js?v={revision}"></script></head>')
             data = source.encode()
         except OSError:
             self.send_error(404, 'File not found')

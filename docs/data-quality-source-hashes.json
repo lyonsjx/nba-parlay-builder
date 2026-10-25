@@ -1,0 +1,72 @@
+{
+  "scope": "Confirmed-invalid-input eligibility gates, bounded monitoring and additive operational indicator. No estimator, frozen model, optimizer objective or old manifest changes.",
+  "sourceHashes": {
+    "server.py": "b9cd04cfb7d06acdcc52293b4a7cc1e78fbf88400405606484a777457f8bb7d2",
+    "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
+    "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
+    "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173",
+    "data_quality.py": "e7a4f67e56612e9e1b80d82ca98f75dfb4bd47da1549272e094cb2bedabb5605",
+    "quality_monitor.py": "a0f0e2aeb294cfe73ae46fa888618fe7a2e30573c69349a3862d5bbe1c416e44",
+    "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
+    "web/data-quality.js": "551237ce61b086ae36809ccba7dc800db4c118a8f2cf958850f43da837c3f450",
+    "web/data-quality.mjs": "2b47202543db570852f8dac3a6c8714605c844137de367c32b276e6f5bf08a3a",
+    "web/data-quality.css": "4c06ffa8dd3c677cb49dafd754cf51c45cd9d85651f68651b4feb49f3cbc5d0f",
+    "README.md": "fb019c9185a6aeaae1b86350afcd967875a3a21be50cabae8b6a20390669aa32",
+    "tests/test_insights.py": "cdf4423af513cf3eaaf29de73c81facf0de987f3e4b50e5badc5ac43f70c2482",
+    "tests/test_model_health.py": "c2649b980fd236dea70f1a4bd7f89ef5ec26687f4b70696a212bcd584cdf636f",
+    "tests/test_shadow.py": "ee073d3d7c3726d65a1624429ab58436eddd6229544b799695b73ab92057ff01",
+    "tests/test_expanded_research.py": "06306b5d0fbe43a29473cd0b6e2389ee77d787792244e2ff2bd6c867ca32afa8",
+    "tests/test_postgame.py": "da9a710a6787b4404196aa6aed2df0874bdb9bc99654f1bc0c5e9abbdcbfb9f7",
+    "tests/test_slate_boost.py": "c01080bfc19e04cbae15019297844d11ec96d3da852cffcc1f11968549ebe67e",
+    "tests/test_recommendations.py": "bda2a01196b286d55344b5a22ddb49302aa9d1f91e5173a61bf95092085dea6e",
+    "tests/test_automated_research.py": "1e86200df026d8f120eb25faea70c139c7371e058454b2a3bfa54c747ed8b316",
+    "docs/courtside-influence-map.json": "bcecd3e1d54ec686cc36a7e5ef5ddb7d765f295e875c8f77d63dc262d5343cd3"
+  },
+  "priorServerSha256": "c85dce979e9e6f05b8c2acc9b6a8987285d76a82c6cd8926ebc39e4163791e57",
+  "serverReversals": [
+    {
+      "addedText": "from data_quality import EVENTS,raw_nba_audit,quarantine_nba\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "NBA_HISTORY_RETRY_AT={}\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "        if time.time()<NBA_HISTORY_RETRY_AT.get(cache_key,0):\n            if saved:return {**saved,'cached':True,'stale':True,'warning':'NBA history refresh is in a bounded cooldown.'}\n            raise RuntimeError('NBA history is temporarily unavailable; automatic retry is bounded.')\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "            if not raw_nba_audit(data['PlayerGameLog'],player_id):\n                source_hash=quarantine_nba(ROOT,data['PlayerGameLog'])\n                EVENTS.record(cache_key,'nba.normalize','degraded',['invalid-nba-response'],sourceHash=source_hash)\n                raise ValueError('Invalid NBA appearance data')\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "            NBA_HISTORY_RETRY_AT.pop(cache_key,None)\n            EVENTS.record(cache_key,'nba.fetch','healthy')\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "            NBA_HISTORY_RETRY_AT[cache_key]=time.time()+60\n            EVENTS.record(cache_key,'nba.fetch','incomplete',['nba-refresh-failed'],exceptionType=type(error).__name__)\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "from quality_http import attach_quality\nHandler=attach_quality(Handler,ROOT,PARLAY,RESEARCH)\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "    Handler.quality.start()\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "        Handler.quality.stop()\n",
+      "priorText": ""
+    }
+  ],
+  "protectedOptimizerHashes": {
+    "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
+    "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695",
+    "web/parlay-optimizer.mjs": "e3bc1ea7c0ad960dca032bb72ebc502d3fe3975eae36fdc44feb404152a3b06c",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "research_optimizer.mjs": "9fd3a56a6d08fa8a30910a398cec726b6e535244c7f52a4de54f54036e6b2be6",
+    "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
+  }
+}

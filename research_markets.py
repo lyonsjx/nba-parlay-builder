@@ -8,6 +8,7 @@ import points_feed
 from player_identity import identity_cache_current
 from shadow_models import CORE
 from research_state import utc
+from data_quality import EVENTS,board_quality
 
 
 def eligible(game,now=None,lead=0):
@@ -16,7 +17,7 @@ def eligible(game,now=None,lead=0):
 
 
 def trusted_rows(board,book):
-    return [r for r in board.get('rows',[]) if r.get('book')==book and str(r.get('playerId','')).isdigit()
+    return [r for r in board_quality(board)['rows'] if r.get('book')==book and str(r.get('playerId','')).isdigit()
         and r.get('gameId')==board.get('game',{}).get('id') and r.get('metric')==board.get('metric')
         and len(str(r.get('gameId','')))==10 and str(r.get('gameId','')).isdigit() and r.get('team')
         and r.get('metric') in CORE and milestone_allowed(r['metric'],r.get('threshold'),book)]
@@ -29,7 +30,7 @@ class MarketScanner:
         def work(game,metric):
             at=utc();key=(game['id'],metric);previous=prior.get(key)
             if previous and previous.get('status')=='ready' and identity_cache_current(previous.get('board',{})) and all(quote_is_fresh(r.get('checkedAt') or r.get('updatedAt'),at) for r in previous.get('board',{}).get('rows',[])):
-                return copy.deepcopy(previous['board']),{**previous,'reused':True}
+                return board_quality(previous['board']),{**previous,'reused':True}
             deadline=time.monotonic()+cfg['marketTimeoutSeconds']
             def check():
                 if cancel() or time.monotonic()>deadline or not eligible(game,lead=cfg['minimumLeadSeconds']):raise RuntimeError('Research scan cancelled or pregame deadline reached')
@@ -66,8 +67,19 @@ class MarketScanner:
               'board':board}
             return board,detail
         with ThreadPoolExecutor(max_workers=cfg['marketWorkers'],thread_name_prefix='research-market') as pool:
-            futures=[pool.submit(work,g,m) for g in games for m in CORE]
+            futures={pool.submit(work,g,m):(g,m) for g in games for m in CORE}
             for future in as_completed(futures):
-                board,detail=future.result();boards.append(board);coverage.append(detail);on_result(detail)
+                g,m=futures[future];scope=f'{book}:{g["id"]}:{m}'
+                try:board,detail=future.result()
+                except Exception as error:
+                    board={'game':g,'metric':m,'book':book,'status':'error','rows':[]}
+                    detail={'gameId':g['id'],'metric':m,'book':book,'status':'failed','checkedAt':utc().isoformat(),'rows':0,'board':board,'failureStage':'market.scan','error':'Market scan failed; other categories continue.'}
+                    EVENTS.record(scope,'market.scan','unavailable',['scan-failed'],exceptionType=type(error).__name__)
+                boards.append(board);coverage.append(detail)
+                try:
+                    on_result(detail);EVENTS.record(scope,'research.scan-archive','healthy')
+                except Exception as error:
+                    detail.update(archiveFailed=True,failureStage='research.scan-archive',status='partial')
+                    EVENTS.record(scope,'research.scan-archive','degraded',['scan-archive-failed'],exceptionType=type(error).__name__)
         boards.sort(key=lambda b:(b['game']['id'],b['metric']));coverage.sort(key=lambda c:(c['gameId'],c['metric']))
         return boards,coverage

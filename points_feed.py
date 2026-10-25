@@ -16,6 +16,7 @@ import moviodds_feed
 import fanline_feed
 from forecast_log import ForecastStore
 from market_coverage import CoverageStore,board_coverage,stored_profiles,epoch as coverage_epoch
+from data_quality import EVENTS,validate_rows,board_quality,history_for_model
 
 ROOT=Path(__file__).resolve().parent
 CACHE=ROOT/'.cache'/'fanduel'
@@ -125,11 +126,15 @@ def set_job(key,**values):
 
 
 def run_board(key,game,day,season,kind,metric,roster_loader,log_loader,priority,refresh,book='fanduel',coverage_retry=False):
+    stage='market.fetch';scope=f'{book}:{game["id"]}:{metric}'
     try:
         model=model_context(day,game)
         prices=(moviodds_feed.load_prices if book=='bet365' else load_prices)(game,day,metric,refresh)
+        stage='identity.resolve'
         roster=roster_loader(game['id'])
         rows=match_players(prices['rows'],roster['teams'])
+        # Validate original source scope before normalizing it to the requested game.
+        rows=validate_rows([{**r,'checkedAt':r.get('checkedAt') or prices['fetchedAt'],'priceStale':bool(prices.get('stale') or r.get('priceStale')),'offerUnavailable':bool(prices.get('marketUnavailable') or r.get('offerUnavailable'))} for r in rows],game,metric,book)
         for row in rows:
             row.update(id=('bet365:' if book=='bet365' else '')+f'{game["id"]}:{row["playerId"] or canonical_name(row["name"])}:{metric}:{row["threshold"]}',gameId=game['id'],gameLabel=game['away']['abbreviation']+' @ '+game['home']['abbreviation'],startsAt=game['startsAt'],gameStatus=game['status'],checkedAt=row.get('checkedAt') or prices['fetchedAt'],priceStale=bool(prices.get('stale') or row.get('priceStale')),offerUnavailable=bool(prices.get('marketUnavailable') or row.get('offerUnavailable')),
                        historyStatus='loading' if row['playerId'] else 'unmatched',tier='Loading history' if row['playerId'] else 'Name unmatched',recommendation={**model,'status':'loading' if row['playerId'] else 'unmatched','eligible':False,'estimatedHit':None})
@@ -137,29 +142,44 @@ def run_board(key,game,day,season,kind,metric,roster_loader,log_loader,priority,
         source=copy.deepcopy(prices.get('coverage') or {'version':'legacy-unrecorded','book':book,'gameId':game['id'],'metric':metric,'sourceAt':prices.get('fetchedAt'),'sourceEpoch':coverage_epoch(prices.get('fetchedAt')),'status':'unknown','providerCompletenessVerified':False,'reasons':['Saved source predates coverage metadata'],'counts':{}})
         set_job(key,identityVersion=IDENTITY_VERSION,coverage=board_coverage(source,rows,game),rows=rows,totalPlayers=len(ids),pricesAt=prices['fetchedAt'],remainingCredits=prices.get('remainingCredits'),warning=prices.get('warning'),refreshError=prices.get('refreshError'),refreshErrorCode=prices.get('refreshErrorCode'),source=prices.get('source') or (fanduel_source() if book=='fanduel' else BOOKS[book]['source']),sourceProvider=prices.get('sourceProvider'),feedUsage=prices.get('feedUsage'),emptyConfirmed=prices.get('emptyConfirmed',False),unmatched=sum(r['playerId'] is None for r in rows))
         for i,player_id in enumerate(ids):
+            stage='nba.history'
             logs={}
             # A failed request is not an empty season. Research filters affect
             # the historical grid only; the model always uses the slate's two
             # seasons and competition, reusing an identical request once.
             for log_season,log_kind in dict.fromkeys(((season,kind),(model['currentSeason'],model['seasonType']),(model['priorSeason'],model['seasonType']))):
-                try: logs[(log_season,log_kind)]=log_loader(player_id,log_season,log_kind)
-                except RuntimeError: logs[(log_season,log_kind)]=None
+                try: logs[(log_season,log_kind)]=history_for_model(log_loader(player_id,log_season,log_kind),player_id,log_season,log_kind,scope+':'+player_id+':'+log_season)
+                except Exception as error:
+                    logs[(log_season,log_kind)]=None
+                    EVENTS.record(scope+':'+player_id+':'+log_season,stage,'incomplete',['nba-history-failed'],exceptionType=type(error).__name__)
             data=logs[(season,kind)]
             side=next(side for side in roster['teams'] if any(p['id']==player_id for p in side['players']))
             opponent=game['away' if side['side']=='home' else 'home']['abbreviation']
             replacements={}
             for original in rows:
                 if original['playerId']!=player_id:continue
-                row=screen_milestone(original,data['games'],opponent,side['side']) if data is not None else {**original,'historyStatus':'unavailable','flags':['Selected research history unavailable']}
-                recommendation=assess_leg(row,model,logs[(model['currentSeason'],model['seasonType'])],logs[(model['priorSeason'],model['seasonType'])],source_stale=bool(roster.get('scheduleStale') or side.get('stale')))
-                row.update(recommendation=recommendation,tier=recommendation['tier'],historyStale=bool(data and data.get('stale')))
+                stage='model.inference'
+                try:
+                    row=screen_milestone(original,data['games'],opponent,side['side']) if data is not None else {**original,'historyStatus':'unavailable','flags':['Selected research history unavailable']}
+                    if original.get('dataQuality',{}).get('modelBlocked'):
+                        recommendation={**model,'status':'data-invalid' if any(e['confirmed'] for e in original['dataQuality']['issues']) else 'unavailable','eligible':False,'estimatedHit':None,'tier':'Input unverified','flags':[e['message'] for e in original['dataQuality']['issues']]}
+                    else:recommendation=assess_leg(row,model,logs[(model['currentSeason'],model['seasonType'])],logs[(model['priorSeason'],model['seasonType'])],source_stale=bool(roster.get('scheduleStale') or side.get('stale')))
+                    row.update(recommendation=recommendation,tier=recommendation['tier'],historyStale=bool(data and data.get('stale')))
+                except Exception as error:
+                    row={**original,'recommendation':{**model,'status':'unavailable','eligible':False,'estimatedHit':None,'tier':'Model unavailable','flags':['Inference failed; sportsbook offer retained.']},'tier':'Model unavailable','historyStatus':'unavailable'}
+                    EVENTS.record(scope+':'+player_id,stage,'degraded',['inference-failed'],exceptionType=type(error).__name__)
                 if in_play(game):row['tier']='History only'
                 replacements[row['id']]=row
             rows=[replacements.get(row['id'],row) for row in rows]
-            try:FORECAST_STORE.record(list(replacements.values()))
+            stage='research.forecast-archive'
+            try:
+                FORECAST_STORE.record(list(replacements.values()))
+                EVENTS.record(scope,stage,'healthy')
             except (OSError,sqlite3.Error):
                 set_job(key,forecastArchiveWarning='Pregame forecasts could not be archived. Prices and the bet journal remain available.')
+                EVENTS.record(scope,stage,'degraded',['forecast-archive-failed'])
             set_job(key,rows=rows,completedPlayers=i+1,coverage=board_coverage(source,rows,game))
+        stage='market.coverage-archive'
         try:
             journal=CoverageStore();profile,anomaly=journal.observe(source,rows,game)
             set_job(key,coverage=profile,coverageAnomaly=anomaly)
@@ -175,11 +195,17 @@ def run_board(key,game,day,season,kind,metric,roster_loader,log_loader,priority,
                         run_board(key,game,day,season,kind,metric,roster_loader,log_loader,priority,False,book,True);return
                 except RuntimeError as error:
                     journal.retry_result(anomaly['id'],{'status':'refresh-failed','error':str(error)[:200],'offersResurrected':False})
-        except (OSError,sqlite3.Error):set_job(key,coverageArchiveWarning='Coverage diagnostics could not be archived; provider completeness remains unverified.')
+        except (OSError,sqlite3.Error):
+            set_job(key,coverageArchiveWarning='Coverage diagnostics could not be archived; provider completeness remains unverified.')
+            EVENTS.record(scope,stage,'degraded',['coverage-archive-failed'])
         set_job(key,status='ready',finishedAt=time.time())
+        with JOBS_LOCK:quality=board_quality(JOBS[key])['dataQuality']
+        set_job(key,dataQuality=quality)
+        EVENTS.record(scope,'market.board',quality['status'],[e['code'] for e in quality['issues']],sourceHash=source.get('sourceHash'),sourceAt=prices.get('fetchedAt'))
     except Exception as error:
+        EVENTS.record(scope,stage,'unavailable',['board-stage-failed'],exceptionType=type(error).__name__)
         message=str(error) if isinstance(error,RuntimeError) else 'The prop grid could not finish loading. Retry this matchup.'
-        set_job(key,status='error',error=message,refreshError=message,refreshErrorCode=getattr(error,'code',None),finishedAt=time.time())
+        set_job(key,status='error',error=message,refreshError=message,refreshErrorCode=getattr(error,'code',None),failureStage=stage,finishedAt=time.time())
 
 
 def job_key(game_id,day,season,kind,metric,book):
@@ -229,7 +255,7 @@ def snapshot(job):
             row['tier']='Stale price'
             if row.get('recommendation'):
                 row['recommendation'].update(eligible=False,tier='Stale price')
-    return result
+    return board_quality(result)
 
 
 def coverage_report(game_id,book):

@@ -152,16 +152,20 @@ class SeasonBlendTests(unittest.TestCase):
 class BlendFeedTests(unittest.TestCase):
     def run_board(self, season='2025-26', kind='Regular Season', fail=None):
         key='test'
-        roster={'teams':[{'side':'home','team':GAME['home'],'players':[{'id':'p','name':'Player'}]}]}
+        roster={'teams':[{'side':'home','team':GAME['home'],'players':[{'id':'101','name':'Player'}]}]}
         calls=[]
         def load(player,log_season,log_kind):
             calls.append((log_season,log_kind))
             if (log_season,log_kind)==fail: raise RuntimeError('Unavailable')
-            return {'games':games(80,64,prior=True) if log_season=='2025-26' else games(10,8) if log_season=='2026-27' else []}
-        prices={'rows':[ROW],'fetchedAt':NOW.isoformat()}
+            data=games(80,64,prior=True) if log_season=='2025-26' else games(10,8) if log_season=='2026-27' else []
+            # Feed fixtures now satisfy the real intake contract; model-only
+            # fixtures above retain their deliberately minimal inputs.
+            for i,g in enumerate(data):g.update(id=('002250' if log_season=='2025-26' else '002260')+f'{i:04d}',REB=5,AST=4,FG3M=2)
+            return {'games':data}
+        prices={'rows':[{**ROW,'book':'fanduel','playerId':'101'}],'fetchedAt':NOW.isoformat()}
         real_assess=assess_leg
         def score(*args,**kwargs):return real_assess(*args,**kwargs,now=NOW)
-        with patch.dict(points_feed.JOBS,{key:{}},clear=True),patch.object(points_feed,'load_prices',return_value=prices),patch.object(points_feed,'assess_leg',side_effect=score):
+        with patch('data_quality.time.time',return_value=NOW.timestamp()),patch.dict(points_feed.JOBS,{key:{}},clear=True),patch.object(points_feed,'load_prices',return_value=prices),patch.object(points_feed,'assess_leg',side_effect=score):
             points_feed.run_board(key,GAME,'2027-03-01',season,kind,'PTS',lambda _:roster,load,None,False)
             result=points_feed.JOBS[key]
         self.assertEqual(result['status'],'ready',result)

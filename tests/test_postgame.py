@@ -166,6 +166,11 @@ class ScoringAndGuardTests(unittest.TestCase):
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
   server=(root/'server.py').read_text()
+  quality=json.loads((root/'docs/data-quality-source-hashes.json').read_text())
+  self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),quality['sourceHashes']['server.py'])
+  for patch in quality['serverReversals']:
+   self.assertEqual(server.count(patch['addedText']),1);server=server.replace(patch['addedText'],patch['priorText'],1)
+  self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),quality['priorServerSha256'])
   role_import='from role_detection import auxiliary as role_auxiliary\n'
   role_field=", 'roleAuxiliary':role_auxiliary(data['PlayerGameLog'])"
   self.assertEqual(server.count(role_import),1);self.assertEqual(server.count(role_field),1)

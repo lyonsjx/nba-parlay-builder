@@ -34,11 +34,11 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "c85dce979e9e6f05b8c2acc9b6a8987285d76a82c6cd8926ebc39e4163791e57",
+        "server.py": "b9cd04cfb7d06acdcc52293b4a7cc1e78fbf88400405606484a777457f8bb7d2",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
-        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
+        "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/"
     },
     {
       "id": "independence",
@@ -257,13 +257,13 @@
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
       },
       "sourceHashes": {
-        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848",
+        "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
         "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/"
     },
     {
       "id": "payout",
@@ -956,10 +956,10 @@
         "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e"
       },
       "sourceHashes": {
-        "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
+        "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
         "research_scheduler.py": "fc760e8671931c265207986cf689706cfdcf2504f80be2a1a4ab770b8e9a42c5"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/"
     },
     {
       "id": "research-generation",
@@ -1261,6 +1261,49 @@
       "evidence": "Read-only /api/bets; no shadow model inference or mutations; only validated manual bookmaker settlements enter realized money.",
       "disconnected": null,
       "executionEvidence": "reports/sgp-portfolio-risk/verification.json"
+    },
+    {
+      "id": "data-quality",
+      "name": "Input integrity and operational reliability",
+      "classification": "ACTIVE",
+      "purpose": "Reject confirmed invalid inputs and expose incomplete/unknown observations",
+      "sourceFiles": [
+        "data_quality.py",
+        "quality_monitor.py",
+        "quality_http.py",
+        "points_feed.py",
+        "research_markets.py",
+        "server.py",
+        "web_assets.py"
+      ],
+      "inputs": "Observed market rows, NBA history schemas, coverage metadata, existing scheduler and settlement status, bounded SQLite/backup receipts",
+      "outputs": "Eligibility gate and five-state monitoring; no probability adjustment",
+      "executionTrigger": "Market intake; one server-lifetime minute worker; cached private GET",
+      "downstreamConsumers": [
+        "Builder",
+        "Suggested Legs",
+        "Parlay Lab",
+        "BetSlip Advisor",
+        "Slate Boost",
+        "research collection"
+      ],
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "evidence": "Quality gates surround the unchanged estimator and objectives; malformed inputs cannot become actionable. Raw offers remain references. No production model or immutable record is rewritten.",
+      "sourceHashes": {
+        "data_quality.py": "e7a4f67e56612e9e1b80d82ca98f75dfb4bd47da1549272e094cb2bedabb5605",
+        "quality_monitor.py": "a0f0e2aeb294cfe73ae46fa888618fe7a2e30573c69349a3862d5bbe1c416e44",
+        "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
+        "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
+        "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
+        "server.py": "b9cd04cfb7d06acdcc52293b4a7cc1e78fbf88400405606484a777457f8bb7d2",
+        "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
+      }
     }
   ],
   "protectedRuntime": {

@@ -30,6 +30,7 @@ from shadow_diagnostics import diagnostic_csv
 from live_stats import LiveStats
 from shadow_models import auxiliary
 from role_detection import auxiliary as role_auxiliary
+from data_quality import EVENTS,raw_nba_audit,quarantine_nba
 from shadow_service import ShadowService
 
 ROOT = Path(__file__).resolve().parent
@@ -48,6 +49,7 @@ TIMEOUT = float(os.getenv('NBA_API_TIMEOUT', '15'))
 SCHEDULE_REFRESHING=set()
 SCHEDULE_RETRY_AT={}
 SCHEDULE_ERRORS=set()
+NBA_HISTORY_RETRY_AT={}
 BET_STORE = JournalStore(os.getenv('COURTSIDE_BET_DB', str(ROOT/'data'/'bets.sqlite3')))
 LIVE_STATS = LiveStats(ROOT / '.cache' / 'live')
 
@@ -174,18 +176,29 @@ def fetch_log(player_id, season, kind, refresh=False):
         ttl = 900 if season == current_season() else 86400
         if saved and age < (60 if refresh else ttl):
             return {**saved, 'cached':True}
+        if time.time()<NBA_HISTORY_RETRY_AT.get(cache_key,0):
+            if saved:return {**saved,'cached':True,'stale':True,'warning':'NBA history refresh is in a bounded cooldown.'}
+            raise RuntimeError('NBA history is temporarily unavailable; automatic retry is bounded.')
         try:
             with UPSTREAM_LOCK:
                 response = playergamelog.PlayerGameLog(player_id=int(player_id), season=season, season_type_all_star=kind, timeout=TIMEOUT)
                 data = response.get_normalized_dict()
             if 'PlayerGameLog' not in data:
                 raise ValueError('Unexpected NBA response')
+            if not raw_nba_audit(data['PlayerGameLog'],player_id):
+                source_hash=quarantine_nba(ROOT,data['PlayerGameLog'])
+                EVENTS.record(cache_key,'nba.normalize','degraded',['invalid-nba-response'],sourceHash=source_hash)
+                raise ValueError('Invalid NBA appearance data')
             result = {'player':PLAYER_MAP[player_id], 'season':season, 'seasonType':kind, 'source':'nba_api / NBA Stats', 'fetchedAt':datetime.now(timezone.utc).isoformat(), 'cachedAt':time.time(), 'games':normalize(data['PlayerGameLog']), 'auxiliary':auxiliary(data['PlayerGameLog']), 'roleAuxiliary':role_auxiliary(data['PlayerGameLog'])}
             temp = path.with_suffix('.tmp')
             temp.write_text(json.dumps(result, allow_nan=False))
             temp.replace(path)
+            NBA_HISTORY_RETRY_AT.pop(cache_key,None)
+            EVENTS.record(cache_key,'nba.fetch','healthy')
             return {**result, 'cached':False}
         except Exception as error:
+            NBA_HISTORY_RETRY_AT[cache_key]=time.time()+60
+            EVENTS.record(cache_key,'nba.fetch','incomplete',['nba-refresh-failed'],exceptionType=type(error).__name__)
             if saved:
                 return {**saved, 'cached':True, 'stale':True, 'warning':'NBA Stats could not be reached. Showing the saved snapshot; check its fetch time.'}
             raise RuntimeError('NBA Stats did not return a game log. Retry shortly. No fallback provider or generated statistics are used.') from error
@@ -510,6 +523,8 @@ from insights_http import attach_insights
 Handler=attach_insights(Handler,ROOT,MODEL_HEALTH,RESEARCH)
 from pregame_http import attach_pregame
 Handler=attach_pregame(Handler,ROOT,PARLAY,RESEARCH,fetch_game_roster,read_shadow_log)
+from quality_http import attach_quality
+Handler=attach_quality(Handler,ROOT,PARLAY,RESEARCH)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
@@ -522,12 +537,14 @@ if __name__ == '__main__':
     else:print('Shadow research unavailable: '+str(SHADOW_ERROR),flush=True)
     if RESEARCH:RESEARCH.start()
     else:print('Automated research unavailable: '+str(RESEARCH_ERROR),flush=True)
+    Handler.quality.start()
     print(f'Courtside NBA Prop Lab: http://127.0.0.1:{args.port}',flush=True)
     def stop_backend(*_):raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,stop_backend)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:
+        Handler.quality.stop()
         if RESEARCH:RESEARCH.stop()
         if SHADOW:SHADOW.settler.stop_event.set()
         if EXACT_SHADOW:EXACT_SHADOW.settler.stop_event.set()

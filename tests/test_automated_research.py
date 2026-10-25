@@ -43,6 +43,7 @@ def fixture_pipeline(folder,**overrides):
             return {'rows':[{'name':'Player '+str(i),'book':book,'metric':metric,'threshold':target,'american':-200,'decimal':1.5,'breakEven':100/1.5,'checkedAt':NOW.isoformat()} for i in range(1,9)],'fetchedAt':NOW.isoformat()}
         return load
     with ExitStack() as stack:
+        stack.enter_context(patch('data_quality.time.time',return_value=NOW.timestamp()))
         for name in ('research_state.utc','research_markets.utc','research_pipeline.utc','research_scheduler.utc','shadow_service.stamp','shadow_forecasts.stamp'):
             stack.enter_context(patch(name,return_value=NOW))
         from test_shadow_pilot import MARKER

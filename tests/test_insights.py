@@ -61,7 +61,11 @@ class InsightTests(unittest.TestCase):
  def test_all_protected_runtime_unchanged(self):
   authorized=json.loads((R/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())
   release=json.loads((R/'reports/deployment-sync/approved-source-hashes.json').read_text())
-  for file,sha in json.loads((R/'reports/courtside-insights/protected-runtime.json').read_text()).items():self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('web_assets.py','tests/test_model_health.py') else authorized[file] if file in ('slate_boost.py','parlay_service.py','web/slate-boost.js') else sha))),file)
+  for file,sha in json.loads((R/'reports/courtside-insights/protected-runtime.json').read_text()).items():
+   quality=json.loads((R/'docs/data-quality-source-hashes.json').read_text())['sourceHashes']
+   if file in quality:
+    self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),quality[file],file);continue
+   self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('web_assets.py','tests/test_model_health.py') else authorized[file] if file in ('slate_boost.py','parlay_service.py','web/slate-boost.js') else sha))),file)
  def test_exact_authorized_presentation_scope(self):
   authorized=json.loads((R/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())
   release=json.loads((R/'reports/deployment-sync/approved-source-hashes.json').read_text())
@@ -70,10 +74,13 @@ class InsightTests(unittest.TestCase):
    if file=='README.md':
     # This research permits one exact appended block. Original presentation
     # bytes still have to match the prior release; old manifests stay intact.
-    for name in ('recommendation-replay-readme-audit.json','portfolio-risk-readme-audit.json','role-monitor-readme-audit.json','model-disagreement-readme-audit.json'):
+    for name in ('data-quality-readme-audit.json','recommendation-replay-readme-audit.json','portfolio-risk-readme-audit.json','role-monitor-readme-audit.json','model-disagreement-readme-audit.json'):
      audit=json.loads((R/'docs'/name).read_text());suffix=audit['appendedText'].encode()
      self.assertTrue(suffix and actual.endswith(suffix));self.assertEqual(hashlib.sha256(actual).hexdigest(),audit['currentSha256'])
      self.assertEqual(hashlib.sha256(suffix).hexdigest(),audit['appendedSha256']);actual=actual[:-len(suffix)]
      self.assertEqual(hashlib.sha256(actual).hexdigest(),audit['priorSha256'])
+   quality=json.loads((R/'docs/data-quality-source-hashes.json').read_text())['sourceHashes']
+   if file!='README.md' and file in quality:
+    self.assertEqual(hashlib.sha256(actual).hexdigest(),quality[file],file);continue
    self.assertEqual(hashlib.sha256(actual).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('server.py','tests/test_slate_boost.py','tests/test_postgame.py','README.md') else sha))),file)
 if __name__=='__main__':unittest.main()

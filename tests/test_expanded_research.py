@@ -155,6 +155,7 @@ class ExpandedModelTests(unittest.TestCase):
         approved_reporting={'web/shadow-client.js':'3bf67d8f6f297f266c7747afe1e0664d0f6b08c977b1ef50801cf820c628dbf7','betlog.py':'eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9','points_feed.py':'fbc7435bab28277e171550e8c82d5903485d7406f9f6ea224d5e21bdd490e53d','web/points-math.mjs':'599fa5675f14d91e53bb8e8c3f2986e8989c7f221b1a716134a358c884ffc238'}
         approved_reporting.update({k:v for k,v in json.loads((root/'reports/market-coverage-audit/approved-ingestion-hashes.json').read_text()).items() if k in ('points_feed.py','fanline_feed.py','moviodds_feed.py')})
         approved_reporting.update({k:v for k,v in json.loads((root/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].items() if k in ('web/leg-rankings.mjs','web/betslip-advisor.mjs','web/exact-candidates.mjs')})
+        approved_reporting.update(json.loads((root/'docs/data-quality-source-hashes.json').read_text())['sourceHashes'])
         self.assertTrue(all(hashlib.sha256((root/p).read_bytes()).hexdigest()==approved_reporting.get(p,sha) for p,sha in before.items() if p not in pilot_files))
         self.assertEqual(hashlib.sha256((root/'reports/joint-probability-2025-26/historical-dependency-v1.json').read_bytes()).hexdigest(),'5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18')
     def test_study_refuses_retuning_and_changed_computation_after_freeze(self):
