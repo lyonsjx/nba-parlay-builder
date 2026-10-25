@@ -131,3 +131,11 @@ class LineupChangeTests(unittest.TestCase):
   changes=lineup_changes(old,new,[GAME],NOW);self.assertEqual(len(changes),1);self.assertEqual(changes[0]['playerIds'],['1','6'])
   self.assertEqual(lineup_changes(old,snapshot(range(2,6)),[GAME],NOW),[])
   self.assertEqual(lineup_changes(old,snapshot(range(2,7),3),[GAME],NOW),[])
+
+class ExpiryBoundaryTests(unittest.TestCase):
+ def test_shared_annotation_cache_never_extends_source_freshness(self):
+  clock=[NOW]
+  with tempfile.TemporaryDirectory() as f:
+   s=PregameService(f,None,lambda *a:None,clock=lambda:clock[0]);s.snapshot=fixture();s.snapshot['sources'][0]['records'][0]['retrievedAt']=(NOW-timedelta(seconds=1199)).isoformat()
+   a=s.annotate(ROW,GAME);self.assertTrue(a['pregame']['availability']['current']);self.assertTrue(blocked(a,NOW))
+   clock[0]=NOW+timedelta(seconds=3);b=s.annotate(ROW,GAME);self.assertFalse(b['pregame']['availability']['current']);self.assertFalse(blocked(b,clock[0]));self.assertEqual(a['recommendation'],b['recommendation'])

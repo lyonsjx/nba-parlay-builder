@@ -25,7 +25,8 @@ def classify(records,game,now,verified=True):
  status='Unknown' if conflict or not chosen else chosen[-1]['status']
  unavailable=any(r['status']=='Out' for r in official)
  deadlines=[min(instant(r['reportedAt'])+timedelta(seconds=3600),instant(r['retrievedAt'])+timedelta(seconds=1200),instant(game['startsAt'])) for r in official if r['status']=='Out']
- return {'status':status,'current':bool(active),'conflict':conflict,'confirmedUnavailable':unavailable,'blockedUntil':max(deadlines).isoformat() if deadlines else None,'evidence':records,'warnings':(['Conflicting availability reports; verify before betting'] if conflict else [])+(['Availability information is stale or not pregame'] if records and not active else ['Availability unknown; absence is not confirmation'] if not records else [])+([status+' — participation needs checking'] if status in ('Questionable','Doubtful','Probable') else [])}
+ valid_until=min((min(instant(r['reportedAt'])+timedelta(seconds=3600),instant(r['retrievedAt'])+timedelta(seconds=1200),instant(game['startsAt'])) for r in active),default=None)
+ return {'status':status,'validUntil':valid_until.isoformat() if valid_until else None,'current':bool(active),'conflict':conflict,'confirmedUnavailable':unavailable,'blockedUntil':max(deadlines).isoformat() if deadlines else None,'evidence':records,'warnings':(['Conflicting availability reports; verify before betting'] if conflict else [])+(['Availability information is stale or not pregame'] if records and not active else ['Availability unknown; absence is not confirmation'] if not records else [])+([status+' — participation needs checking'] if status in ('Questionable','Doubtful','Probable') else [])}
 def role_summary(current,prior,day,team,team_schedule=(),team_id=None,schedule_current=False):
  def valid(gs):
   return sorted([g for g in gs if str(g.get('date','9999'))<day and isinstance(g.get('MIN'),(int,float)) and math.isfinite(g['MIN']) and 0<g['MIN']<=80],key=lambda g:(g['date'],str(g.get('id',''))),reverse=True)
@@ -106,7 +107,7 @@ class PregameService:
   with self.lock:snapshot=self.snapshot
   cachekey=(game['id'],str(row.get('playerId')),row.get('team'),row.get('teamId'),snapshot.get('snapshotId'),int(now.timestamp()//30))
   with self.lock:cached=self.annotations.get(cachekey)
-  if cached:return {**row,'pregame':copy.deepcopy(cached)}
+  if cached and now<instant(cached['nextCheckAt']):return {**row,'pregame':copy.deepcopy(cached)}
   roster=snapshot.get('rosters',{}).get(game['id'],{});side=next((s for s in roster.get('teams',[]) if s.get('team',{}).get('abbreviation')==row.get('team')),None)
   members=[m for m in (side or {}).get('players',[]) if str(m['id'])==str(row.get('playerId'))]
   try:roster_current=0<=(now-instant(side['fetchedAt'])).total_seconds()<=3600 and not side.get('stale') and not roster.get('scheduleStale')
@@ -143,7 +144,11 @@ class PregameService:
      lineup={'status':'Confirmed starter' if confirmed else 'Projected starter','confirmed':confirmed,'retrievedAt':snapshot['retrievedAt'],'providerTimestamp':p.get('timestamp'),'providerTimestampTimezone':'Unspecified; not used as chronological evidence','sourceUrl':snapshot.get('lineupUrl'),'warnings':[] if confirmed else ['Starting lineup is projected']}
   changes=[c for c in snapshot.get('lineupChanges',[]) if c['gameId']==game['id'] and str(row.get('playerId')) in c['playerIds'] and str(c['teamId'])==str((side or {}).get('team',{}).get('id')) and verified and 0<=(now-instant(c['observedAt'])).total_seconds()<3600 and now<instant(game['startsAt']) and game.get('status')==1]
   if changes:lineup.update(changed=True,changes=changes,warnings=lineup.get('warnings',[])+['Starting lineup changed since the previous pregame check'])
-  row['pregame']={'version':VERSION,'snapshotId':snapshot.get('snapshotId'),'assessedAt':now.isoformat(),'retrievedAt':snapshot.get('retrievedAt'),'identityVerified':verified,'availability':availability,'role':role,'lineup':lineup,'probabilitiesAdjusted':False}
+  deadlines=[now+timedelta(seconds=30)]
+  if availability.get('validUntil'):deadlines.append(instant(availability['validUntil']))
+  if verified:deadlines.append(instant(side['fetchedAt'])+timedelta(seconds=3600))
+  if lineup.get('retrievedAt'):deadlines.append(instant(lineup['retrievedAt'])+timedelta(seconds=1200))
+  row['pregame']={'nextCheckAt':min(deadlines).isoformat(),'version':VERSION,'snapshotId':snapshot.get('snapshotId'),'assessedAt':now.isoformat(),'retrievedAt':snapshot.get('retrievedAt'),'identityVerified':verified,'availability':availability,'role':role,'lineup':lineup,'probabilitiesAdjusted':False}
   with self.lock:
    if len(self.annotations)>4096:self.annotations.clear()
    self.annotations[cachekey]=row['pregame']

@@ -9,7 +9,7 @@ const key=r=>JSON.stringify([String(r.gameId),String(r.playerId),r.team]);
 export function withPregame(row){const p=players.get(key(row));return p?{...row,pregame:p.pregame}:row;}
 export function pregameMarkup(input,now=Date.now()){
  const row=withPregame(input),p=row?.pregame,a=p?.availability,role=p?.role;
- const stale=a?.evidence?.length&&!a.current||p?.assessedAt&&now-Date.parse(p.assessedAt)>1200000;
+ const stale=a?.evidence?.length&&!a.current||a?.validUntil&&Date.parse(a.validUntil)<=now||p?.assessedAt&&now-Date.parse(p.assessedAt)>1200000;
  const status=stale?'Stale availability':a?.conflict?'Availability conflict':a?.status||'Unknown availability';
  const warnings=[...(a?.warnings||[]),...(role?.warnings||[]),...(p?.lineup?.warnings||[])];
  const tag=availabilityBlocked(row,now)?'Confirmed Out':status;
