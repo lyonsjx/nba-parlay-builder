@@ -991,3 +991,25 @@ Bookmaker cash confirmation remains separate from NBA outcomes.
 
 See `reports/courtside-replay/` for the source audit, methodology, historical
 coverage, screenshots, isolated tests, reproducibility and deployment evidence.
+
+
+## Player Milestone Heatmaps
+
+Open **Milestone heatmaps** in Player Explorer, or the ▦ shortcut beside players
+in Suggested Legs, Parlay Lab and BetSlip Advisor. Points, rebounds, assists and
+made threes show observed hit counts and readable percentages for last 5/10/20,
+current season and previous season. Windows remain separate overlapping samples.
+DNPs, missing statistics, duplicate appearances and selected-game/future dates
+are excluded through the existing verified history service and defensive UI checks.
+
+Colour supplements numeric counts and accessible labels. Mobile defaults to one
+window, with an optional scrollable all-window comparison. Aggregates are cached
+in bounded browser/session storage and invalidate on source-statistic corrections;
+market freshness and cached Bayesian comparisons are evaluated separately.
+
+Only observed current offers receive an **Offered** marker and an exact game/book
+market link. Other thresholds are descriptive research, not invented sportsbook
+contracts. Opening a market highlights its current price for review without adding
+a selection. Historical frequencies, unchanged Bayesian estimates and percentage-
+point differences are labelled separately. See `reports/milestone-heatmaps/` for
+implementation details, screenshots, tests, benchmarks and deployment verification.

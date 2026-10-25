@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "5e62cca4a392ee3667c9e47acbd465b19c2fe88fe22ecb37fc158a6bd951fd03",
+        "web/points.js": "c1e84aef288533c869b59693b84626527f6120f45aca43d1c9ef3b8d1dd2f642",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -349,7 +349,7 @@
       "sourceHashes": {
         "betslip_advisor.py": "35acca09787aa9d0eef3c9acd2bb18aea15360723cdb08c3494d939d242a2b3e",
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "web/betslip-advisor.js": "7f717d4a9d31eab7eb6ee1134d10e45baab436bbbb223d97c66873768afbea65"
+        "web/betslip-advisor.js": "2bf68cc0f0aaf645cec82ee76bce7281ffa0bebbf9cf304d06e6ebfa3de21071"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1211,7 +1211,7 @@
         "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
       },
       "sourceHashes": {
-        "web/parlay-lab.js": "015f2bcc4ba980c775f71127395a412b370dc9cd087609aea3ba60ad8c5502b5"
+        "web/parlay-lab.js": "3ca63f4aa4f5eb13123fa837afe3871af07afd69eace47cbbdc29ec86d4bdf50"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1496,7 +1496,7 @@
         "player_explorer.py": "636b8f61b68c7034e33e78ac14e88dfaac7db14a896c25092b827bc96047f53c",
         "player_explorer_http.py": "743fc6e6b282a89dd9e2089a3026b24fd25ade4311eeefaa20d3e84dc2163fdd",
         "web/player-explorer.mjs": "9497b5e0c603aa4c790dbece3b0b621fcd9ea0a8d4f77d65810e0987fef9a7d6",
-        "web/player-explorer.js": "4c76d0b0e316b5c6d3c6a42588542b408efd9faa2f23d554748e04e6406b5740",
+        "web/player-explorer.js": "1f0342c9e17c8fc7bcbac6eda2b2451e34776cf7792d12b0f61ea2aecc3357ab",
         "web/player-explorer-context-v1.json": "11e7cc72e6f4ad2544ca3f96e25394274f01e1880e3b460e1cc6a1ad389e09a2"
       },
       "inputs": "Cached NBA history, current rosters, selected game/book market observations and published inactive research",
@@ -1530,8 +1530,8 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "5e62cca4a392ee3667c9e47acbd465b19c2fe88fe22ecb37fc158a6bd951fd03",
-        "web/index.html": "daaf92fe275e82cef5e74ee99f3a4fa3104e052503a71bd7963d96d49a3aa686",
+        "web/points.js": "c1e84aef288533c869b59693b84626527f6120f45aca43d1c9ef3b8d1dd2f642",
+        "web/index.html": "04926a2d9af68f5b621117832cf59d9e35640c84f5fd11183e6fc505e8edfaa4",
         "server.py": "d521a321c899f77b58421dd780e774c1681139d3512e4fa8e5a36c72267e6ce7",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",

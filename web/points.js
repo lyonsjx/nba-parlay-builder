@@ -1,3 +1,4 @@
+import {heatmapURL} from './milestone-heatmaps.mjs';
 import {setupPlayground} from './sgp-playground.js';
 import {setupPricingCapture} from './pricing-capture.js';
 import {withPregame,pregameMarkup,startPregame} from './pregame-intelligence.mjs';
@@ -45,7 +46,7 @@ const bookName=()=>currentBook().label;
 const category=(metric=options.getState().prop)=>currentBook().categories.find(c=>c.metric===metric);
 const unit=row=>category(row.metric||'PTS')?.short||row.metric;
 const currentProgress=row=>liveProgress(liveGames.get(row.gameId),row);
-const researchLink=(row,label=esc(row.name))=>row.playerId?`<button class="player-research-link" data-profile="${esc(row.playerId)}" data-profile-metric="${esc(row.metric||'PTS')}" data-explorer-game="${esc(row.gameId||'')}" data-explorer-book="${esc(row.book||'')}" title="Research ${esc(row.name)}">${playerAvatar(row,{size:26})}<span class="identity-copy">${label}</span>${teamLogo(row.team,{size:18})}</button>`:label;
+const researchLink=(row,label=esc(row.name))=>row.playerId?`<button class="player-research-link" data-profile="${esc(row.playerId)}" data-profile-metric="${esc(row.metric||'PTS')}" data-explorer-game="${esc(row.gameId||'')}" data-explorer-book="${esc(row.book||'')}" title="Research ${esc(row.name)}">${playerAvatar(row,{size:26})}<span class="identity-copy">${label}</span>${teamLogo(row.team,{size:18})}</button><a class="heatmap-shortcut" href="${esc(heatmapURL(row))}" title="Milestone heatmap for ${esc(row.name)}" aria-label="Milestone heatmap for ${esc(row.name)}">▦</a>`:label;
 function bindResearchLinks(root){
  root.querySelectorAll('[data-profile]').forEach(button=>button.addEventListener('click',()=>options.onResearch(button.dataset.profile,button.dataset.profileMetric)));
 }
