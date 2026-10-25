@@ -898,3 +898,27 @@ on Black-Box with `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python
 reports/monte-carlo-lab/run_research.py`; tests: `PYTHONPATH=tests:. .venv/bin/python
 -m unittest test_game_lab`, `node --test tests/test_game_lab.mjs`, then the complete
 source-bound `.venv/bin/python tools/courtside_release.py test`.
+
+
+## Live SGP Tracker
+
+Open **Live** from Tonight, the mobile navigation, Results or Intelligence. Actual
+recorded wagers appear as expandable cards with shared live scores, period/clock,
+PTS/REB/AST/FG3M progress, remaining totals and successful refresh timestamps.
+The server automatically observes each active game once across tickets and pages.
+No manual refresh is required; hidden pages pause their own status polling.
+
+Live hits are provisional. Final misses require the existing official NBA final
+grade; delayed feeds, unknown identities and participation stay unresolved. First
+final snapshots, the last in-game snapshot and statistic revisions are retained
+in a separate namespace of the existing backed-up diagnostics store. No wager,
+bookmaker cash confirmation, probability, optimizer or shadow forecast is changed.
+
+See `reports/live-sgp-tracker/` for source/freshness rules, status logic, polling,
+resource benchmarks, synthetic mobile screenshots, tests and deployment evidence.
+Reproduce on Black-Box with `PYTHONPATH=tests:. .venv/bin/python -m unittest
+test_live_tracker test_live_stats`, `node --test tests/test_live_tracker.mjs`,
+`node reports/live-sgp-tracker/browser-check.cjs`, and the complete isolated
+`.venv/bin/python tools/courtside_release.py test`. No physical monitor settings
+are changed by browser QA. The live feed can lag sportsbook displays and never
+establishes a cash settlement.

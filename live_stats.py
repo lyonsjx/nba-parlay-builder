@@ -76,7 +76,8 @@ def normalize_summary(payload, game, roster, event_id):
                               'halftime' in str(kind.get('description', '')).lower() or
                               'halftime' in str(kind.get('detail', '')).lower())
     context = {'status':phase, 'statusText':('Halftime' if halftime else kind.get('detail') or kind.get('description') or ''),
-               'period':period, 'clock':str(status.get('displayClock') or ''), 'halftime':halftime}
+               'period':period, 'clock':str(status.get('displayClock') or ''), 'halftime':halftime,
+               'providerStatus':str(kind.get('name') or ''), 'providerState':state, 'completed':kind.get('completed') is True}
     for side in ('away', 'home'):
         raw = next(c for c in competition['competitors'] if c['homeAway'] == side)
         context[side] = {'abbreviation':game[side]['abbreviation'], 'score':integer(raw.get('score'))}

@@ -223,4 +223,10 @@ class OperationTests(unittest.TestCase):
   ingestion.update(json.loads((ROOT/'docs/adaptive-pricing-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
+   if p=='live_stats.py':
+    audit=json.loads((ROOT/'docs/live-sgp-tracker-source-hashes.json').read_text())
+    self.assertEqual(digest(ROOT/p),audit['sourceHashes'][p])
+    raw=(ROOT/p).read_text();patch=audit['liveMetadataReversal']
+    self.assertEqual(raw.count(patch['addedText']),1);raw=raw.replace(patch['addedText'],patch['priorText'],1)
+    self.assertEqual(hashlib.sha256(raw.encode()).hexdigest(),want);continue
    if p not in allowed:self.assertEqual(digest(ROOT/p),ingestion.get(p,want),p)

@@ -1,0 +1,57 @@
+{
+  "scope": "Additive descriptive Live observer/UI only. Shared live feed gains raw provider status metadata. Existing wagers, settlement authority, financial accounting, models, probability/optimizer math and frozen shadow records unchanged. Original protection manifests remain intact.",
+  "priorHashes": {
+    "live_stats.py": "444b1965bc220f401c9e9408ba2f9ff63e253dc8749e41fe6f39899f74d5a4e7",
+    "server.py": "5197a1526d613b440ea1b46d0f1f448b5b81825dd598c6f944bd1fbebf0cfb82",
+    "web/index.html": "254d99b090e7e718f89112ec613256fd0720c7328cc2f80d1410880fa97c49d1",
+    "web/mobile-shell.js": "8af7089b89d8e57eefa63911218b24edda7afe08780bc4f0c70bf14d4137d7d5",
+    "web/mobile.css": "f91e4a3a3ff107fd2117eb2b86ddedf23451de83f55c6e6a32f1cad285328e24",
+    "web/model-health.html": "6be3ca44f890a949f149a47673671bf6bd44a20fb6e5f57b7cff48f087939792",
+    "web/postgame-diagnostics.html": "d70496199a400556997dd60a47169368bbce3c32ed649d9e16e608c17b85c6b7",
+    "tests/test_insights.py": "70e2bc2ac515db045b316912e99ab78c3b04a08562676d01f65b67fde6af7e79",
+    "tests/test_slate_boost.py": "573a3e49d2db3bb4901816ca9b58ddad77b655a198e40344380a50cef025f153",
+    "tests/test_postgame.py": "be5078e6a98b54be82d007fd042b8fd1ab53045f5efa27cbc88f171d540096c9",
+    "docs/courtside-influence-map.json": "cb46c450cc5f7cf2d4776d4615d628956e37151f8d1604a32221d16a840369d3",
+    "tests/test_model_health.py": "3d2e3822e57b73b927bb75d204846b9dde8dda5cf37c974a2536eb818d56c08c"
+  },
+  "sourceHashes": {
+    "live_stats.py": "8ef9110489696fd2aadd3ef01f56ccb7180267b455544f4ef89f98ef65c13410",
+    "server.py": "6a906b9e01c5d9f79a4eaa0bb9f02a5496b06b8ea1d0595d17770c6c24f89b49",
+    "web/index.html": "d696392986f003768fd9e5d88415b19f0b6d17444458fa6129479ad7a52893bc",
+    "web/mobile-shell.js": "f48a133e1e3334c6b6d8035ca0db591a4d269be60f0582b5fa4246551b800500",
+    "web/mobile.css": "d8f3f1c4c2dde72dfdacaa72ab9176acd9b25d1d41cb508a513fcdac73452292",
+    "web/model-health.html": "8d5a35e2523da60965bc72ff431cfd84bf4bbab14914ca66a86b1387417c5768",
+    "web/postgame-diagnostics.html": "8c49714a94f2be118711ed1a759daf921d830e16b319b3c022fa9379efb59c8a",
+    "live_tracker.py": "f56dc6a98ff174b01a69a96c9ce8c290934231cf438abef30939dc810ff73f8d",
+    "live_tracker_http.py": "c97849ed25589cd9bb5e85464aa80b48cbf684df4117bd8a0c79a9177e69970d",
+    "tests/test_live_tracker.py": "08c226199e39e0f2dffc6b13cbddbc7f253dbf679c05680ab429a2885cbda322",
+    "tests/test_live_tracker.mjs": "2c81254555114bc9d05cb89c941118bc6f563bd0264d9da61fae8e453ca64a67",
+    "web/live-tracker.css": "f60f0a66775885c7a719329c5f4c811d3d2efeca713b20de64257f3a476772c8",
+    "web/live-tracker.html": "f213e228dfe2c68ee44ce0aaa18ffc17fede777b932a2970cf2e5dd4fdaf0a54",
+    "web/live-tracker.js": "d07f71c5afb28a3f9f3cc00cdc110f110c1ef77372232cafc66b4f33c8b52f3e",
+    "web/live-tracker.mjs": "8661807856f2cc88b6817d3d805ea47a970bdda6024d937387c21a451e71d5cd",
+    "tests/test_insights.py": "84fabf0ce964d22c0235511304dec85b136cce3efd83d500b28f9df546c83091",
+    "tests/test_slate_boost.py": "92be583bc445ae2a014c5ab4477e9cd1dbf0684205c059ecd3d22430d68dfed8",
+    "tests/test_postgame.py": "26823fcd1b5943f62576e7e68d5e6bf9d2e61cc2452fd1f386d8e8498e28fa79",
+    "docs/courtside-influence-map.json": "1fda3ede4480d458eabf778d7b2e3b9bd67c23276f3cd7cc1c84d4752fd91d75",
+    "tests/test_model_health.py": "70b03a596d1aa9fed52a4cdc9ededbfb1ad55f4ac048ec25971a5939d0839894"
+  },
+  "serverReversals": [
+    {
+      "addedText": "from live_tracker_http import attach_live_tracker\nHandler=attach_live_tracker(Handler,ROOT,BET_STORE.list,LIVE_STATS)\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "    Handler.live_tracker.start()\n",
+      "priorText": ""
+    },
+    {
+      "addedText": "        Handler.live_tracker.stop()\n",
+      "priorText": ""
+    }
+  ],
+  "liveMetadataReversal": {
+    "addedText": "               'period':period, 'clock':str(status.get('displayClock') or ''), 'halftime':halftime,\n               'providerStatus':str(kind.get('name') or ''), 'providerState':state, 'completed':kind.get('completed') is True}",
+    "priorText": "               'period':period, 'clock':str(status.get('displayClock') or ''), 'halftime':halftime}"
+  }
+}

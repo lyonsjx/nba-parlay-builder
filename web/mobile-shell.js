@@ -2,7 +2,7 @@
 import {courtIcon} from './sports-identity.mjs';
 const $=id=>document.getElementById(id);
 const narrow=matchMedia('(max-width: 900px)');
-const sections=[['builder','Tonight','▦'],['lab','Parlays','⌘'],['slip','My Slip','⌕'],['results','Results','◷'],['intelligence','Intelligence','☷']];
+const sections=[['builder','Tonight','▦'],['lab','Parlays','⌘'],['live','Live','◉'],['slip','My Slip','⌕'],['results','Results','◷'],['intelligence','Intelligence','☷']];
 export function setupMobileShell({getState,onNavigate}={}){
  const dashboard=!getState,slip=document.querySelector('.points-slip');
  const shell=document.createElement('div');shell.className='mobile-shell';
@@ -22,7 +22,7 @@ export function setupMobileShell({getState,onNavigate}={}){
   const selected=section();document.body.dataset.mobileSection=selected;
   shell.querySelectorAll('[data-mobile-section]').forEach(a=>{
    const key=a.dataset.mobileSection;
-   a.href=key==='intelligence'?'/model-health.html':key==='results'?'/postgame-diagnostics.html':key==='slip'?'/?view=builder#slip':routeURL(key);
+   a.href=key==='live'?'/live-tracker.html':key==='intelligence'?'/model-health.html':key==='results'?'/postgame-diagnostics.html':key==='slip'?'/?view=builder#slip':routeURL(key);
    if(selected===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
   if(!dashboard&&narrow.matches){
@@ -31,7 +31,7 @@ export function setupMobileShell({getState,onNavigate}={}){
   }
  }
  shell.addEventListener('click',event=>{
-  const link=event.target.closest('a[data-mobile-section]');if(!link||dashboard||['results','intelligence'].includes(link.dataset.mobileSection)||event.metaKey||event.ctrlKey)return;
+  const link=event.target.closest('a[data-mobile-section]');if(!link||dashboard||['live','results','intelligence'].includes(link.dataset.mobileSection)||event.metaKey||event.ctrlKey)return;
   if(link.dataset.mobileSection==='slip'){event.preventDefault();shell.querySelector('.mobile-slip-summary')?.click();return;}
   event.preventDefault();const key=link.dataset.mobileSection,old=section(),view=getState().view;
   if(key==='log')lastSection=old==='log'?'builder':old;

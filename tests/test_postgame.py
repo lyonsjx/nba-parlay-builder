@@ -173,6 +173,11 @@ class ScoringAndGuardTests(unittest.TestCase):
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
   server=(root/'server.py').read_text()
+  tracker=json.loads((root/'docs/live-sgp-tracker-source-hashes.json').read_text())
+  self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),tracker['sourceHashes']['server.py'])
+  for patch in tracker['serverReversals']:
+   self.assertEqual(server.count(patch['addedText']),1);server=server.replace(patch['addedText'],patch['priorText'],1)
+  self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),tracker['priorHashes']['server.py'])
   game_lab=json.loads((root/'docs/game-lab-source-hashes.json').read_text())
   self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),game_lab['sourceHashes']['server.py'])
   self.assertEqual(server.count(game_lab['serverHook']),1);server=server.replace(game_lab['serverHook'],'')

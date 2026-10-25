@@ -529,6 +529,8 @@ from adaptive_pricing_http import attach_pricing
 Handler=attach_pricing(Handler,ROOT,RESEARCH)
 from game_lab_http import attach_game_lab
 Handler=attach_game_lab(Handler,ROOT)
+from live_tracker_http import attach_live_tracker
+Handler=attach_live_tracker(Handler,ROOT,BET_STORE.list,LIVE_STATS)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
@@ -542,12 +544,14 @@ if __name__ == '__main__':
     if RESEARCH:RESEARCH.start()
     else:print('Automated research unavailable: '+str(RESEARCH_ERROR),flush=True)
     Handler.quality.start()
+    Handler.live_tracker.start()
     print(f'Courtside NBA Prop Lab: http://127.0.0.1:{args.port}',flush=True)
     def stop_backend(*_):raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,stop_backend)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:
+        Handler.live_tracker.stop()
         Handler.quality.stop()
         if RESEARCH:RESEARCH.stop()
         if SHADOW:SHADOW.settler.stop_event.set()

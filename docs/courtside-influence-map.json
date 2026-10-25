@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "5197a1526d613b440ea1b46d0f1f448b5b81825dd598c6f944bd1fbebf0cfb82",
+        "server.py": "6a906b9e01c5d9f79a4eaa0bb9f02a5496b06b8ea1d0595d17770c6c24f89b49",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
@@ -1260,7 +1260,7 @@
         "web/portfolio-risk.mjs": "502f045e3a39dd80f81b18f00b01a407739c1ed2a0a5a365e95df55fc71a6981",
         "web/portfolio-risk-ui.mjs": "89765fbf390e7d0adf6fb09f0608f0b40fcde5dc1c9523f7c838eefc2c13e592",
         "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
-        "web/postgame-diagnostics.html": "d70496199a400556997dd60a47169368bbce3c32ed649d9e16e608c17b85c6b7"
+        "web/postgame-diagnostics.html": "8c49714a94f2be118711ed1a759daf921d830e16b319b3c022fa9379efb59c8a"
       },
       "inputs": "Private wager journal only, recorded exact contracts and user-confirmed bookmaker settlements; optional browser-local cash limits",
       "outputs": "Cash/promo exposure, logged potential payouts by basis, confirmed return subset, repeated requirements, logical implications and unknown dependency status",
@@ -1317,7 +1317,7 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "5197a1526d613b440ea1b46d0f1f448b5b81825dd598c6f944bd1fbebf0cfb82",
+        "server.py": "6a906b9e01c5d9f79a4eaa0bb9f02a5496b06b8ea1d0595d17770c6c24f89b49",
         "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
       },
       "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1378,7 +1378,7 @@
         "web/daily-briefing.mjs": "411334b4c4e6124ade10a3fb87e123896367f7fbc653f32dfcb2ddafab966082",
         "web/daily-briefing.js": "d25292a2d1ea94f45ad5f0f53babe5b1aff442336a8b7422549e7ce62a4c6fc9",
         "web/daily-briefing.css": "8347b081b21e0863992083a2dccb52099f9c5a3b2346251689e6a9dd365fe791",
-        "web/postgame-diagnostics.html": "d70496199a400556997dd60a47169368bbce3c32ed649d9e16e608c17b85c6b7"
+        "web/postgame-diagnostics.html": "8c49714a94f2be118711ed1a759daf921d830e16b319b3c022fa9379efb59c8a"
       },
       "inputs": "Actual wager ledger, cached postgame diagnoses, saved Model Health, quality/backup receipts and reviewed research notes",
       "outputs": "Immutable daily revisions, backed up in namespaced derived metadata, and a compact Results section",
@@ -1444,6 +1444,41 @@
         "whyIsolated": "Retrospective/conditional evaluation, limited overlap-complete evidence and empirical-tail/model limitations",
         "nextValidation": "New separately approved prospective input archives and independent grouped evaluation; no automatic promotion"
       }
+    },
+    {
+      "id": "live-sgp-tracker",
+      "name": "Recorded wager live progress",
+      "purpose": "Descriptive live milestones and final statistical reconciliation",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "live_tracker.py",
+        "live_tracker_http.py",
+        "web/live-tracker.js",
+        "web/live-tracker.mjs",
+        "web/live-tracker.html",
+        "web/live-tracker.css"
+      ],
+      "sourceHashes": {
+        "live_tracker.py": "f56dc6a98ff174b01a69a96c9ce8c290934231cf438abef30939dc810ff73f8d",
+        "live_tracker_http.py": "c97849ed25589cd9bb5e85464aa80b48cbf684df4117bd8a0c79a9177e69970d",
+        "web/live-tracker.js": "d07f71c5afb28a3f9f3cc00cdc110f110c1ef77372232cafc66b4f33c8b52f3e",
+        "web/live-tracker.mjs": "8661807856f2cc88b6817d3d805ea47a970bdda6024d937387c21a451e71d5cd",
+        "web/live-tracker.html": "f213e228dfe2c68ee44ce0aaa18ffc17fede777b932a2970cf2e5dd4fdaf0a54",
+        "web/live-tracker.css": "f60f0a66775885c7a719329c5f4c811d3d2efeca713b20de64257f3a476772c8"
+      },
+      "inputs": "Read-only actual wager log, shared ESPN live fallback, verified NBA roster/schedule caches, existing official NBA final grading cache",
+      "outputs": "Provisional live progress, final NBA progress, timestamps and derived statistic revision history",
+      "executionTrigger": "One bounded observer with the app; cache-only private GET",
+      "downstreamConsumers": "Live UI only; no recommendation, settlement or model consumer",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "evidence": "reports/live-sgp-tracker/README.md and tests/test_live_tracker.py; final live hits do not confirm cash settlement",
+      "deployment": "See reports/live-sgp-tracker/deployment-verification.json for the actual guarded release receipt."
     }
   ],
   "protectedRuntime": {
