@@ -10,7 +10,7 @@ def idle_guard(root,now=None,fetch=None):
     now=now or datetime.now(timezone.utc)
     if fetch is None:
         def fetch():
-            with urllib.request.urlopen('http://127.0.0.1:8766/api/shadow/research',timeout=5) as r:return json.load(r)
+            with urllib.request.urlopen('http://127.0.0.1:8766/api/insights',timeout=5) as r:return json.load(r).get('operations',{})
     try:d=fetch()
     except Exception:return {'allowed':False,'reason':'Research scheduler health unavailable.'}
     if d.get('status')!='running' or d.get('error') or not d.get('leaseOwned') or d.get('activeJob'):return {'allowed':False,'reason':'Research is busy, unhealthy or does not own its lease.'}

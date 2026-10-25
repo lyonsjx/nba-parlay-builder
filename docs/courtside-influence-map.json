@@ -937,7 +937,7 @@
       },
       "sourceHashes": {
         "postgame_diagnostics.py": "ce99bb5108875a90721ff7628d0750961f02ab849e19b8778971498db310a792",
-        "postgame_runner.py": "fd847652e139ccc36f2b82617264857afae6d32241046b35fb47047c2c66f7de"
+        "postgame_runner.py": "93ea42e738b29e518097e0dbb856620a9f2b4db9834b6cefe4a65c1725b9b671"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1374,7 +1374,7 @@
       ],
       "sourceHashes": {
         "daily_briefing.py": "b11812ab299d1efcbbf1086389b23ff0de9acb7c3c18deabc282f7da80e5f75d",
-        "postgame_runner.py": "fd847652e139ccc36f2b82617264857afae6d32241046b35fb47047c2c66f7de",
+        "postgame_runner.py": "93ea42e738b29e518097e0dbb856620a9f2b4db9834b6cefe4a65c1725b9b671",
         "web/daily-briefing.mjs": "411334b4c4e6124ade10a3fb87e123896367f7fbc653f32dfcb2ddafab966082",
         "web/daily-briefing.js": "d25292a2d1ea94f45ad5f0f53babe5b1aff442336a8b7422549e7ce62a4c6fc9",
         "web/daily-briefing.css": "8347b081b21e0863992083a2dccb52099f9c5a3b2346251689e6a9dd365fe791",

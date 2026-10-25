@@ -129,3 +129,32 @@ class TimingCohortTests(unittest.TestCase):
   from milestone_timing import reconstruct
   e=evidence();e['pbp']['game']['actions'].append({**e['pbp']['game']['actions'][1],'description':'conflicting duplicate revision'})
   rs=reconstruct(META,e,GRID);self.assertFalse(any(r['exactTiming'] for r in rs));self.assertTrue(any(r['finalHit']==1 for r in rs));self.assertTrue(all(r['actualElapsedGameMinutes'] is None for r in rs))
+
+
+class TimingRecoveryTests(unittest.TestCase):
+ def test_failed_provider_never_becomes_healthy_collection(self):
+  import tempfile
+  with tempfile.TemporaryDirectory() as folder:
+   s=DescriptiveIntegrationTests().service(folder);s.replay.pool.shutdown();jobs=[]
+   class Pool:
+    def submit(self,*args):jobs.append(args)
+   s.replay.pool=Pool()
+   def fail(_):raise OSError('fixture unavailable')
+   s.replay.loader=fail;self.assertEqual(s.collect()['status'],'queued');jobs[0][0]()
+   self.assertEqual(s.health['status'],'unavailable');self.assertFalse(s.get(GID).get('rows'));self.assertFalse(s.replay.pending)
+
+
+class PostgameOperationalGateTests(unittest.TestCase):
+ def test_market_coverage_degradation_is_not_scheduler_execution_health(self):
+  import tempfile,io
+  from unittest.mock import patch
+  from postgame_runner import idle_guard
+  from datetime import datetime,timezone,timedelta
+  now=datetime(2026,10,25,12,tzinfo=timezone.utc)
+  operations={'status':'running','error':None,'leaseOwned':True,'activeJob':None,'nextWindow':(now+timedelta(minutes=20)).isoformat()}
+  with tempfile.TemporaryDirectory() as folder:
+   for status,expected in [(operations,True),({**operations,'status':'unknown'},False),({**operations,'error':'fixture failure'},False),({**operations,'leaseOwned':False},False),({**operations,'activeJob':'busy'},False)]:
+    payload={'operations':status,'dataQuality':{'status':'degraded'}}
+    with patch('postgame_runner.urllib.request.urlopen',return_value=io.BytesIO(json.dumps(payload).encode())) as fetch:
+     self.assertEqual(idle_guard(folder,now)['allowed'],expected)
+     self.assertIn('/api/insights',fetch.call_args.args[0])

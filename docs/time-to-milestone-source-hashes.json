@@ -3,6 +3,11 @@
   "sourceReversals": {
     "postgame_runner.py": [
       {
+        "addedText": "            with urllib.request.urlopen('http://127.0.0.1:8766/api/insights',timeout=5) as r:return json.load(r).get('operations',{})\n",
+        "priorText": "            with urllib.request.urlopen('http://127.0.0.1:8766/api/shadow/research',timeout=5) as r:return json.load(r)\n",
+        "count": 1
+      },
+      {
         "addedText": "            # Queue one postgame timing reconstruction on the shared bounded replay worker.\n            if still_idle() and not a.offline:\n                try:\n                    request=urllib.request.Request('http://127.0.0.1:8766/api/milestone-timing/collect',data=b'{}',headers={'Content-Type':'application/json'},method='POST')\n                    with urllib.request.urlopen(request,timeout=3) as response:result['milestoneTiming']=json.load(response)\n                except Exception:result['milestoneTiming']={'status':'unavailable','reason':'Timing queue delayed; other diagnostics continue.'}\n",
         "priorText": "",
         "count": 1
@@ -102,7 +107,7 @@
     "web/player-explorer.js": "1f0342c9e17c8fc7bcbac6eda2b2451e34776cf7792d12b0f61ea2aecc3357ab"
   },
   "sourceHashes": {
-    "postgame_runner.py": "fd847652e139ccc36f2b82617264857afae6d32241046b35fb47047c2c66f7de",
+    "postgame_runner.py": "93ea42e738b29e518097e0dbb856620a9f2b4db9834b6cefe4a65c1725b9b671",
     "server.py": "895b2ee8b753033d898e69223f21efa33e1ddb9e2541ce06e6764510fee39146",
     "web/courtside-replay.html": "733534f8fbf57ed9c75d3243b349b568e67b24c3bee8691ae53370772d7e65f8",
     "web/courtside-replay.js": "8bf104a5dd02b33f543576a657ff2bc5715ca07f8496547fcfa1b8c5d13319c4",

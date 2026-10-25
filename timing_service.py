@@ -1,5 +1,5 @@
 """Bounded descriptive timing cache. No production inference or settlement writes."""
-import json,re,sqlite3,threading,time
+import json,re,sqlite3,threading,time,collections
 from pathlib import Path
 from contextlib import closing
 from datetime import datetime
@@ -26,15 +26,15 @@ class TimingService:
    db.execute('INSERT INTO pg_meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET payload=excluded.payload',(PREFIX+gid,json.dumps(value,allow_nan=False)))
  def derive(self,gid):
   evidence=self.replay.store.get(gid)
-  if not evidence.get('box'):return
+  if not evidence.get('box'):return {'status':'unavailable','reason':'Historical NBA box/event evidence unavailable.'}
   final=self.replay.final(gid)
-  if final.get('status')!=3 or final.get('id')!=gid:return
+  if final.get('status')!=3 or final.get('id')!=gid:return {'status':'unknown','reason':'Official final result is unverified.'}
   game=evidence['box']['boxScoreTraditional'];date=str(game.get('gameTimeLocal') or '')[:10]
   # Official recorded startsAt is the date authority when provider time is omitted.
   legs=[l for t in self.replay.tickets() for l in t.get('legs',[]) if l.get('gameId')==gid]
   if legs:
    date=datetime.fromisoformat(legs[0]['startsAt'].replace('Z','+00:00')).astimezone(ZoneInfo('America/Toronto')).date().isoformat()
-  if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',date):return
+  if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',date):return {'status':'unknown','reason':'Historical game date unverified.'}
   rows=reconstruct({'gameId':gid,'date':date},evidence)
   for r in rows:
    official=final.get('players',{}).get(r['playerId'],{}).get('statistics',{}).get(FIELDS[r['metric']])
@@ -44,6 +44,10 @@ class TimingService:
    'rows':[{k:r.get(k) for k in KEEP} for r in rows]}
   self.put(gid,value)
   with self.lock:self.memo.clear()
+  played=[r for r in rows if r['participation']=='played'];exact=sum(r['exactTiming'] for r in played)
+  age=self.replay.clock()-(__import__('live_tracker').epoch(value.get('sourceAt')) or 0)
+  status='healthy' if played and exact==len(played) and age<=86400 else 'degraded' if any(r['timingEligible'] for r in rows) else 'unavailable'
+  return {'status':status,'sourceAt':value.get('sourceAt'),'stale':age>86400,'dataQualityCounts':dict(collections.Counter(r['dataQuality'] for r in rows))}
  def collect(self):
   """One queued game per maintenance tick; reuse Replay's single provider stream."""
   directory=self.replay.directory()['tickets'];unique={r['gameId']:r for r in directory}
@@ -60,8 +64,8 @@ class TimingService:
    def job(game=gid,fetch=needs_raw):
     try:
      if fetch:self.replay.load(game)
-     self.derive(game)
-     self.health={'status':'healthy','stage':'timing-cache','lastGame':game,'lastSuccessAt':__import__('live_tracker').stamp(self.replay.clock())}
+     outcome=self.derive(game)
+     self.health={**(outcome or {'status':'unknown'}),'stage':'timing-cache','lastGame':game,'lastCompletedAt':__import__('live_tracker').stamp(self.replay.clock())}
     except Exception as error:
      self.health={'status':'unavailable','stage':'timing-cache','errorType':type(error).__name__,'gameId':game}
     finally:
