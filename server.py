@@ -531,6 +531,8 @@ from game_lab_http import attach_game_lab
 Handler=attach_game_lab(Handler,ROOT)
 from live_tracker_http import attach_live_tracker
 Handler=attach_live_tracker(Handler,ROOT,BET_STORE.list,LIVE_STATS)
+from player_explorer_http import attach_player_explorer
+Handler=attach_player_explorer(Handler,ROOT,PLAYER_LIST)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

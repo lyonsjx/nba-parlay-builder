@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "6a906b9e01c5d9f79a4eaa0bb9f02a5496b06b8ea1d0595d17770c6c24f89b49",
+        "server.py": "f2bc363a1c58985c9f95e469e0c2637b23e1b28f3b02c29cdb36c23cb63f2f13",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "91e0764b549f397aa261cc340d363f4c10ccae8ee6dba14676bc85e5b29b125d",
+        "web/points.js": "2d7e7e90adb79aade8a8debaa28d86789e5c51f6e209dfa420acc9d667d88835",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -349,7 +349,7 @@
       "sourceHashes": {
         "betslip_advisor.py": "35acca09787aa9d0eef3c9acd2bb18aea15360723cdb08c3494d939d242a2b3e",
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "web/betslip-advisor.js": "1d5f3e8d23961fed688908b0c682463d447b9511a1bff4270416f6a1e46dfc57"
+        "web/betslip-advisor.js": "7f717d4a9d31eab7eb6ee1134d10e45baab436bbbb223d97c66873768afbea65"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1211,7 +1211,7 @@
         "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
       },
       "sourceHashes": {
-        "web/parlay-lab.js": "875d1e07fcdf3e85f51ac2d1d9ef1b85dce7a275341c1b7d5e8c62f74399db77"
+        "web/parlay-lab.js": "015f2bcc4ba980c775f71127395a412b370dc9cd087609aea3ba60ad8c5502b5"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1317,7 +1317,7 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "6a906b9e01c5d9f79a4eaa0bb9f02a5496b06b8ea1d0595d17770c6c24f89b49",
+        "server.py": "f2bc363a1c58985c9f95e469e0c2637b23e1b28f3b02c29cdb36c23cb63f2f13",
         "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
       },
       "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1479,6 +1479,39 @@
       "retraining": false,
       "evidence": "reports/live-sgp-tracker/README.md and tests/test_live_tracker.py; final live hits do not confirm cash settlement",
       "deployment": "See reports/live-sgp-tracker/deployment-verification.json for the actual guarded release receipt."
+    },
+    {
+      "id": "player-matchup-explorer",
+      "name": "NBA Player Matchup Explorer",
+      "purpose": "Descriptive player/comparison research and observed individual markets",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "player_explorer.py",
+        "player_explorer_http.py",
+        "web/player-explorer.mjs",
+        "web/player-explorer.js",
+        "web/player-explorer-context-v1.json"
+      ],
+      "sourceHashes": {
+        "player_explorer.py": "636b8f61b68c7034e33e78ac14e88dfaac7db14a896c25092b827bc96047f53c",
+        "player_explorer_http.py": "29dd3a465b6a7f44df326ef77e911b637a7fe8e83e95842fb3117c53c80ffd7b",
+        "web/player-explorer.mjs": "9497b5e0c603aa4c790dbece3b0b621fcd9ea0a8d4f77d65810e0987fef9a7d6",
+        "web/player-explorer.js": "4c76d0b0e316b5c6d3c6a42588542b408efd9faa2f23d554748e04e6406b5740",
+        "web/player-explorer-context-v1.json": "11e7cc72e6f4ad2544ca3f96e25394274f01e1880e3b460e1cc6a1ad389e09a2"
+      },
+      "inputs": "Cached NBA history, current rosters, selected game/book market observations and published inactive research",
+      "outputs": "Unique-appearance research windows, minutes/role context, descriptive opponent proxies and original cached Bayesian evidence",
+      "executionTrigger": "Private cache-only GET; existing bounded history warm-up only if a cache is missing",
+      "downstreamConsumers": "Player research UI only; no optimizer or forecast consumer",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "evidence": "reports/player-matchup-explorer/README.md and tests/test_player_explorer.py; no new inference or price request",
+      "deployment": "Actual release evidence: reports/player-matchup-explorer/deployment-verification.json"
     }
   ],
   "protectedRuntime": {

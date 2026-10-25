@@ -130,7 +130,15 @@ class PricingTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())
         for p,h in audit['preserved'].items():
             approved=json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'].get(p,h)
-            self.assertEqual(hashlib.sha256((root/p).read_bytes()).hexdigest(),approved,p)
+            raw=(root/p).read_bytes()
+            explorer=json.loads((root/'docs/player-explorer-source-hashes.json').read_text())
+            if p in explorer['sourceReversals']:
+                self.assertEqual(hashlib.sha256(raw).hexdigest(),explorer['sourceHashes'][p])
+                text=raw.decode()
+                for patch in explorer['sourceReversals'][p]:
+                    self.assertEqual(text.count(patch['addedText']),patch['count']);text=text.replace(patch['addedText'],patch['priorText'])
+                raw=text.encode()
+            self.assertEqual(hashlib.sha256(raw).hexdigest(),approved,p)
 if __name__=='__main__':unittest.main()
 
 class PricingHttpTests(unittest.TestCase):

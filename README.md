@@ -922,3 +922,29 @@ test_live_tracker test_live_stats`, `node --test tests/test_live_tracker.mjs`,
 `.venv/bin/python tools/courtside_release.py test`. No physical monitor settings
 are changed by browser QA. The live feed can lag sportsbook displays and never
 establishes a cash settlement.
+
+
+## NBA Player Matchup Explorer
+
+Click a player in prop markets or Suggested Legs, or use the player research links
+in Parlay Lab, BetSlip Advisor and bet history. The explorer retains the exact
+game, sportsbook, stat and return context. Search and compare two players side by
+side, including at iPhone 12 mini size.
+
+Profiles show current-season averages, last 5/10/20 appearances, separate current
+and previous seasons, sample SD/median, X+ hit rates, minutes charts, descriptive
+role flags, venue/H2H samples and available observed milestones with original
+Bayesian evidence. Windows are independent and never pooled. Current roster teams
+remain separate from historical labels; missing information stays unavailable.
+
+Opponent pace/defence/allowed categories reuse audited complete historical
+box-score proxies with season, n and through-date. The existing artifact ends in
+2025–26, so 2026–27 opponent context is explicitly unavailable. Research findings
+and expected-minutes validation are labelled inactive; no model is fitted or
+activated and no probability, optimizer setting, wager or forecast is changed.
+
+The private cache-only API and visible-page cache refresh spend no sportsbook API
+quota. Missing NBA histories may use one bounded warm-up through the existing
+player-history integration. Individual prices are timestamped and are not exact
+SGP quotes. See `reports/player-matchup-explorer/` for architecture, definitions,
+source hashes, reproducibility, mobile screenshots, tests and deployment evidence.
