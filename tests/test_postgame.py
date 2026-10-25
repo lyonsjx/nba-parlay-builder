@@ -95,6 +95,11 @@ class PostgameTests(unittest.TestCase):
   self.f.pilot.quote({'legs':self.f.legs,'book':'fanduel','american':775,'stake':25,'boost':30},NOW);r2=self.f.run();self.assertEqual(r2['revision'],r1['revision']+1);self.assertEqual(r2['quote']['american'],775);self.assertIsNone(r2['confirmedPayout']);self.assertIsNone(r2['confirmedProfit'])
  def test_manual_bookmaker_return_is_separate_from_NBA_outcome(self):
   self.f.grade(miss=(0,));self.f.bets.settle_manually(self.f.ticket['id'],{'status':'won','returned':123});r=self.f.run();self.assertEqual(r['outcome'],'lost');self.assertEqual(r['storedSettlementStatus'],'won');self.assertEqual(r['confirmedPayout'],123);self.assertEqual(r['confirmedProfit'],98)
+ def test_cashout_and_refund_use_shared_actual_cash_evidence(self):
+  self.f.grade(miss=(0,))
+  for status,returned,profit in [('cashout',17,-8),('refunded',10,-15)]:
+   self.f.bets.settle_manually(self.f.ticket['id'],{'status':status,'returned':returned,'confirmed':True})
+   r=self.f.run();self.assertEqual(r['outcome'],'lost');self.assertEqual(r['storedSettlementStatus'],status);self.assertEqual(r['confirmedPayout'],returned);self.assertEqual(r['confirmedProfit'],profit)
  def test_correction_adds_revision_without_changing_prior_diagnosis(self):
   boxes=self.f.grade();r1=self.f.run();old=(self.f.engine.output/'revisions'/(r1['id']+'-r1.json')).read_bytes();box=next(iter(boxes.values()));box['players']['100']['statistics']['points']=0;box['fetchedAt']=(NOW+timedelta(days=2)).isoformat();self.f.pilot.save_game(box);r2=self.f.run();self.assertEqual(r2['revision'],2);self.assertEqual(r2['outcome'],'lost');self.assertEqual((self.f.engine.output/'revisions'/(r1['id']+'-r1.json')).read_bytes(),old)
  def test_only_minutes_correction_is_detected_and_timestamp_refresh_is_not(self):

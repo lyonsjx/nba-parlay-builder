@@ -750,6 +750,8 @@ winning amounts are never prefilled from potential returns. Each correction
 appends its previous settlement to the existing event audit trail; original
 wager payloads, timestamps, selections, boosts and earlier events are preserved.
 No schema migration or automatic historical settlement rewrite is performed.
+Model Health, the shadow journal and postgame financial summaries use the same
+confirmed-cash rules, including refunds/cash-outs and recomputed net amounts.
 Archived duplicates are reported separately and never deleted automatically.
 
 See [financial audit](reports/betlog-financial-audit/report.html),

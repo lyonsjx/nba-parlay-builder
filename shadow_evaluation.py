@@ -7,6 +7,7 @@ import threading
 import time
 import numpy as np
 from joint_evaluation import score
+from bet_accounting import summarize as summarize_cash
 from betlog import instant
 from shadow_forecasts import stamp
 from shadow_diagnostics import coverage,paired_ready
@@ -100,9 +101,9 @@ def evaluate(store,bet_store=None):
              'independenceEstimatedProfit':r['payout']['estimatedProfitIndependence'],'dependencyEstimatedProfit':r['payout']['estimatedProfitDependency']} for r in actual]
     journal={'placed':0,'settled':0,'returned':0,'profit':0,'source':'Manually confirmed settled returns in the actual bet journal only; automatic calculated payouts are excluded.'}
     if bet_store:
-        bets=[b for b in bet_store.list() if not b['archived']];settled=[b for b in bets if b['settlement'].get('returned') is not None and b['settlement'].get('manual')]
+        bets=[b for b in bet_store.list() if not b['archived']];cash=summarize_cash(bets,now=now)
         journal['automaticResultsNotConfirmedByBook']=sum(b['settlement'].get('returned') is not None and not b['settlement'].get('manual') for b in bets)
-        journal.update(placed=len(bets),settled=len(settled),returned=sum(b['settlement']['returned'] for b in settled),profit=sum(b['settlement']['profit'] for b in settled))
+        journal.update(placed=cash['tickets'],settled=cash['confirmedTickets'],returned=cash['confirmedReturnedCents']/100,profit=cash['confirmedNetCents']/100,confirmedCashStaked=cash['confirmedCashStakeCents']/100,unconfirmed=cash['unconfirmedTickets'],reconciliationComplete=cash['complete'])
     games={l['gameId'] for r in records for l in r['legs']};dates={r['slate'] for r in records}
     days=(now.date()-instant(records[0]['predictedAt']).date()).days+1 if records else 0
     return {'generatedAt':now.isoformat(),'controls':store.controls.json(),'collection':{'total':len(records),'eligible':sum(r['eligible'] for r in records),

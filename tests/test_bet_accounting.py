@@ -137,6 +137,21 @@ class SettlementAuditTests(unittest.TestCase):
             with self.subTest(data=data),self.assertRaises(ValueError):self.store.settle_manually(self.t['id'],data)
         with self.store.connect() as db:self.assertEqual(db.execute('select count(*) from bet_events').fetchone()[0],1)
 
+    def test_secondary_reports_share_confirmed_cents_not_stored_profit(self):
+        from model_health_pricing import sportsbook_report
+        from shadow_evaluation import evaluate
+        from shadow_forecasts import ShadowStore
+        self.store.settle_manually(self.t['id'],{'status':'cashout','returned':30,'confirmed':True})
+        with self.store.connect() as db:
+            raw=json.loads(db.execute('select settlement from bets').fetchone()[0]);raw['profit']=99999
+            db.execute('update bets set settlement=?',(json.dumps(raw),))
+        base=Path(self.tmp.name);shadow=ShadowStore(base/'shadow.sqlite3')
+        result=sportsbook_report(base/'missing-compat.sqlite3',self.store.path,shadow.path,datetime.now(timezone.utc),root=base,records=[])
+        self.assertEqual(result['journal']['confirmedReturned'],30);self.assertEqual(result['journal']['confirmedProfit'],10)
+        report=evaluate(shadow,self.store)
+        self.assertEqual(report['journal']['returned'],30);self.assertEqual(report['journal']['profit'],10)
+        self.assertEqual(report['journal']['confirmedCashStaked'],20)
+
     def test_zero_cashout_and_partial_refund(self):
         for status,returned in [('cashout',0),('refunded',10)]:
             self.store.settle_manually(self.t['id'],{'status':status,'returned':returned,'confirmed':True})

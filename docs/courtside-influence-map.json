@@ -896,7 +896,7 @@
       "sourceHashes": {
         "sgp_pricing_intelligence.py": "6f0f992c9655ac9527344e655d236367da58eaaf6d1443959da408aa76f584c6",
         "sgp_pricing_intelligence.mjs": "0ca78af25ef251f81e17b47e2756edc70a420a6066ecb3ee144835562a90c9e6",
-        "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
+        "model_health_pricing.py": "b1418e70e8f4d263a8d9a2b1377625ed99bc54248181fc1e5f3796cd3f97485e"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -936,7 +936,7 @@
         "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83"
       },
       "sourceHashes": {
-        "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
+        "postgame_diagnostics.py": "ce99bb5108875a90721ff7628d0750961f02ab849e19b8778971498db310a792",
         "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
@@ -1078,7 +1078,7 @@
       "sourceHashes": {
         "betlog.py": "d512070ba8acd286694ecda32690506c6c1fc224198710c67325321eb79f7406",
         "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0",
-        "bet_accounting.py": "ee3eedc29349412a61e80a4ea63afc14a8b8072fda67aaf5fc41f203e0ae329c"
+        "bet_accounting.py": "fcef80b68c04218800fb928af2cbd8a664ca90452c32fed6bb9b9a1f04c9cf5c"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reports/betlog-financial-audit/completion.md"
     },

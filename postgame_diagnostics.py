@@ -15,12 +15,13 @@ from shadow_forecasts import identity as quote_identity
 from shadow_pilot_evaluation import overlap_blocks, interval
 from sgp_feedback import ticket_id
 from betlog import instant, odds
+from bet_accounting import financial_record
 
 VERSION='postgame-diagnostics-v1'
 IMPLEMENTATION_SHA=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 BINS=((0,.7),(.7,.8),(.8,.9),(.9,.95),(.95,1.0000001))
 VOLATILE={'checkedAt','sourceAt','lastCheckedAt','shadowCheckedAt','fetchedAt','cached','stale','warning','generatedAt'}
-TERMINAL={'won','lost','void','review','ungradable','review_required','awaiting_data'}
+TERMINAL={'won','lost','void','refunded','cashout','review','ungradable','review_required','awaiting_data'}
 
 def utc():return datetime.now(timezone.utc)
 def number(v):return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
@@ -219,9 +220,10 @@ def build_record(raw,sources):
         c=p.get('challenger',{})
         if c.get('status')=='available' and number(c.get('probability')):probabilities['minutes-challenger']={'probability':c['probability'],'modelId':c.get('modelId'),'source':'Archived before tipoff'}
     independent=math.prod(l['probability'] for l in out) if out and all(l['probability'] is not None for l in out) else None
-    confirmed=kind=='wager' and old.get('manual') is True and old.get('status') in ('won','lost','void') and number(old.get('returned'))
+    cash=financial_record({**p,'settlement':old}) if kind=='wager' else None
+    confirmed=bool(cash and cash['confirmed'])
     date=max((day(l['startsAt']) for l in legs),default=day(at));key=digest([kind,raw['sourceId']]);quote=sources.quote(p,legs,kind)
-    record={'schemaVersion':VERSION,'implementationSha256':IMPLEMENTATION_SHA,'id':key,'kind':kind,'sourceId':raw['sourceId'],'family':family(legs),'book':p.get('book',legs[0].get('book') if legs else None),'date':date,'createdAt':at,'archived':archived,'primary':primary,'researchOnly':kind!='wager','gameIds':sorted(games),'gameLabel':' · '.join(dict.fromkeys(l.get('gameLabel',l['gameId']) for l in legs)),'outcome':nba,'storedSettlementStatus':old.get('status',raw.get('state')),'allLegsGradable':fully,'legs':out,'legCount':len(out),'wonLegs':won,'missedLegs':lost,'nearMiss':lost if fully and lost in (1,2) else None,'uniquePlayers':len({l['playerId'] for l in legs}),'metrics':sorted({l['metric'] for l in legs}),'stake':p.get('stake') if kind=='wager' else None,'funding':p.get('funding','cash') if kind=='wager' else p.get('settings',{}).get('funding'),'researchStake':p.get('settings',{}).get('stake') if kind!='wager' else None,'boostPercent':p.get('boostPercent',0) if kind=='wager' else p.get('settings',{}).get('boost',0),'quote':quote,'quotedPotentialReturn':p.get('potentialReturn') if kind=='wager' and p.get('priceSource')=='quote' else (p.get('payout',{}).get('actualQuote') or {}).get('boostedReturn'),'confirmedPayout':old['returned'] if confirmed else None,'confirmedProfit':old.get('profit') if confirmed else None,'payoutStatus':'User-confirmed bookmaker settlement' if confirmed else 'Actual payout not confirmed; calculated/potential returns are excluded','archivedJointProbabilities':probabilities,'independenceFromArchivedMarginals':independent,'independenceNote':'Postgame product of verified archived marginal estimates, assuming independence; not a new forecast or executable price.','games':[{'gameId':gid,**sources.game_context(gid)} for gid in games],'issues':issues,'captureDurableBeforeTipoff':durable if kind!='wager' else None}
+    record={'schemaVersion':VERSION,'implementationSha256':IMPLEMENTATION_SHA,'id':key,'kind':kind,'sourceId':raw['sourceId'],'family':family(legs),'book':p.get('book',legs[0].get('book') if legs else None),'date':date,'createdAt':at,'archived':archived,'primary':primary,'researchOnly':kind!='wager','gameIds':sorted(games),'gameLabel':' · '.join(dict.fromkeys(l.get('gameLabel',l['gameId']) for l in legs)),'outcome':nba,'storedSettlementStatus':old.get('status',raw.get('state')),'allLegsGradable':fully,'legs':out,'legCount':len(out),'wonLegs':won,'missedLegs':lost,'nearMiss':lost if fully and lost in (1,2) else None,'uniquePlayers':len({l['playerId'] for l in legs}),'metrics':sorted({l['metric'] for l in legs}),'stake':p.get('stake') if kind=='wager' else None,'funding':p.get('funding','cash') if kind=='wager' else p.get('settings',{}).get('funding'),'researchStake':p.get('settings',{}).get('stake') if kind!='wager' else None,'boostPercent':p.get('boostPercent',0) if kind=='wager' else p.get('settings',{}).get('boost',0),'quote':quote,'quotedPotentialReturn':p.get('potentialReturn') if kind=='wager' and p.get('priceSource')=='quote' else (p.get('payout',{}).get('actualQuote') or {}).get('boostedReturn'),'confirmedPayout':cash['actualReturnedCents']/100 if confirmed else None,'confirmedProfit':cash['actualNetCents']/100 if confirmed else None,'payoutStatus':'User-reported sportsbook settlement; confirmed subset only' if confirmed else 'Actual payout not confirmed; calculated/potential returns are excluded','archivedJointProbabilities':probabilities,'independenceFromArchivedMarginals':independent,'independenceNote':'Postgame product of verified archived marginal estimates, assuming independence; not a new forecast or executable price.','games':[{'gameId':gid,**sources.game_context(gid)} for gid in games],'issues':issues,'captureDurableBeforeTipoff':durable if kind!='wager' else None}
     record['counterfactuals']=counterfactuals(record,sources,cutoff)
     return record
 

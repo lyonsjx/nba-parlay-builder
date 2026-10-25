@@ -87,9 +87,9 @@ def financial_record(ticket, now=None):
             'warnings': warnings}
 
 
-def summarize(records, include_archived=False):
+def summarize(records, include_archived=False, now=None):
     active = [t for t in records if include_archived or not t.get('archived')]
-    rows = [financial_record(t) for t in active]
+    rows = [financial_record(t, now=now) for t in active]
     rows = [r for r in rows if r['scope'] == 'wager']
     confirmed = [r for r in rows if r['confirmed']]
     cash_confirmed = [r for r in confirmed if r['funding'] == 'cash']
