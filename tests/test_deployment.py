@@ -59,11 +59,26 @@ class DeploymentTests(unittest.TestCase):
    with self.assertRaisesRegex(RuntimeError,'collection'):d.guard(d.PRODUCTION,True)
  def test_completed_slate_is_idle_only_with_fresh_schedule_success(self):
   ops={'leaseOwned':True,'error':None,'activeJob':None,'nextWindow':None,'lastScheduleSuccess':datetime.now(timezone.utc).isoformat()}
-  def cached(path,*args):return {'operations':ops} if path=='/api/insights' else {}
+  def cached(path,*args):return {'operations':ops} if path=='/api/insights' else {'settlementService':{'running':False,'error':None},'exactOptimizer':{'settlement':{'running':False,'error':None}}} if path=='/api/shadow/report' else {}
   with patch.object(d,'service',return_value={'ActiveState':'active'}),patch.object(d,'get',side_effect=cached),patch.object(d,'pending',return_value=0),patch.object(d.subprocess,'run',return_value=type('Result',(),{'stdout':'inactive\ninactive\n'})()):
    self.assertTrue(d.guard(d.PRODUCTION,True))
    ops['lastScheduleSuccess']=(datetime.now(timezone.utc)-timedelta(hours=1)).isoformat()
    with self.assertRaisesRegex(RuntimeError,'schedule success'):d.guard(d.PRODUCTION,True)
+ def test_restart_guard_blocks_both_research_settlers_and_unknown_or_error_status(self):
+  ops={'leaseOwned':True,'error':None,'activeJob':None,'nextWindow':None,'lastScheduleSuccess':datetime.now(timezone.utc).isoformat()}
+  valid={'settlementService':{'running':False,'error':None},'exactOptimizer':{'settlement':{'running':False,'error':None}}}
+  cases=[]
+  for worker in ('pilot','exact'):
+   for state in ({'running':True,'error':None},{'running':False,'error':'read failure'},{},None):
+    report=copy.deepcopy(valid)
+    if worker=='pilot':report['settlementService']=state
+    else:report['exactOptimizer']['settlement']=state
+    cases.append(report)
+  for report in cases:
+   def cached(path,*args):return {'operations':ops} if path=='/api/insights' else report if path=='/api/shadow/report' else {}
+   with self.subTest(report=report),patch.object(d,'service',return_value={'ActiveState':'active'}),patch.object(d,'get',side_effect=cached),patch.object(d,'pending',return_value=0):
+    with self.assertRaisesRegex(RuntimeError,'Research settlement'):d.guard(d.PRODUCTION,True)
+
  def test_backend_requires_backup_before_any_write(self):
   self.plan['requiresRestart']=True
   with self.assertRaisesRegex(RuntimeError,'backup'):self.apply(backup_fn=lambda *a:(_ for _ in ()).throw(RuntimeError('backup unavailable')))

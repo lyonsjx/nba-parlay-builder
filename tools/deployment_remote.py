@@ -49,6 +49,11 @@ def guard(root,needs_restart=False,base='http://127.0.0.1:8766'):
    age=(datetime.now(timezone.utc)-datetime.fromisoformat(success)).total_seconds() if success else float('inf')
    if not -120<=age<=600:raise RuntimeError('No next window and no recent schedule success; deployment deferred')
   if get('/api/bets',base).get('check',{}).get('running') or get('/api/model-health',base).get('service',{}).get('running') or get('/api/slate-boost',base).get('health',{}).get('active'):raise RuntimeError('Settlement or maintenance is active; deployment deferred')
+  # Both research settlement workers are separate from the actual wager checker.
+  # Refuse unknown status, too; an external shell assertion is not a release guard.
+  shadow=get('/api/shadow/report',base)
+  workers=[shadow.get('settlementService'),(shadow.get('exactOptimizer') or {}).get('settlement')]
+  if any(not isinstance(w,dict) or w.get('running') is not False or w.get('error') for w in workers):raise RuntimeError('Research settlement is active, unavailable or unhealthy; deployment deferred')
   statuses=subprocess.run(['systemctl','--user','is-active','courtside-backup.service','courtside-postgame.service'],capture_output=True,text=True).stdout.splitlines()
   if any(v in ('active','activating') for v in statuses):raise RuntimeError('Backup or postgame maintenance active; deployment deferred')
  return {'service':s,'operations':{k:ops.get(k) for k in ('status','error','activeJob','leaseOwned','nextWindow')}}
