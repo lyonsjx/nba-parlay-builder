@@ -527,6 +527,8 @@ from quality_http import attach_quality
 Handler=attach_quality(Handler,ROOT,PARLAY,RESEARCH)
 from adaptive_pricing_http import attach_pricing
 Handler=attach_pricing(Handler,ROOT,RESEARCH)
+from game_lab_http import attach_game_lab
+Handler=attach_game_lab(Handler,ROOT)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

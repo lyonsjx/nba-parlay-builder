@@ -858,3 +858,43 @@ screenshots, timer integration, tests and deployment verification. Develop/test 
 Black-Box with `PYTHONPATH=tests:. .venv/bin/python -m unittest test_daily_briefing`,
 `node --test tests/test_daily_briefing.mjs`, then the complete source-bound
 `.venv/bin/python tools/courtside_release.py test`.
+
+
+## Experimental Monte Carlo Game Lab
+
+Open **Game Lab** beside the selected NBA matchup, or **Explore in Game Lab** on
+a Parlay Lab ticket. Load a copy of the current sportsbook draft or recommendation,
+run 1,000/5,000/10,000 seeded outcomes, compare hypothetical thresholds/tickets,
+and inspect player distributions, leg counts and joint misses. No selections,
+wagers, prices or production forecasts are written back. Licensed existing player
+images/ESPN team logos keep their existing fallback and attribution behavior.
+
+A cache-only private GET supplies verified current rosters and strictly earlier
+current/prior-season appearances. Missing source seasons/players are explicit, not
+zero statistics or silently reduced tickets. Runs and two cached result sets live
+in a cancellable browser Web Worker; hoxbox performs no numerical simulation job
+and spends no provider quota for Game Lab. Interactive limits are 16 players and
+10,000 draws. Optional larger research runs remain on Black-Box.
+
+The research count copula extends the existing hierarchical game/team/player
+methodology to minutes, non-three points, rebounds, assists and threes. Points
+equal non-three points plus three times threes. Combinations are exact sums;
+there is no linear minutes scaling. It is conditional on appearances and does not
+model injuries, lineups, team-minute conservation or a full possession process.
+Empirical tails, pooled dependence, role changes and missing data limit inference.
+Monte Carlo intervals measure numerical error only, not model accuracy.
+
+Training/development use 2024–25 and earlier data; 2025–26 retrospective validation
+has already been inspected. Shared players connect the sampled cohort, and only
+nine complete six-leg tickets are gradable: no accuracy advantage is established.
+No current prospective-period outcomes are trained/graded; the existing Bayesian
+model, original/expanded dependency models, registry, four-model shadow pilot,
+optimizer, quote/payout calculations and settlement remain unchanged.
+
+See `reports/monte-carlo-lab/` for the architecture audit, fixed protocol, proper
+scores/calibration, distribution fit, uncertainty, archived-forecast coverage,
+resource benchmarks, screenshots, tests and deployment verification. Reproduce
+on Black-Box with `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python
+reports/monte-carlo-lab/run_research.py`; tests: `PYTHONPATH=tests:. .venv/bin/python
+-m unittest test_game_lab`, `node --test tests/test_game_lab.mjs`, then the complete
+source-bound `.venv/bin/python tools/courtside_release.py test`.

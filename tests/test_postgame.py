@@ -173,6 +173,10 @@ class ScoringAndGuardTests(unittest.TestCase):
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
   server=(root/'server.py').read_text()
+  game_lab=json.loads((root/'docs/game-lab-source-hashes.json').read_text())
+  self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),game_lab['sourceHashes']['server.py'])
+  self.assertEqual(server.count(game_lab['serverHook']),1);server=server.replace(game_lab['serverHook'],'')
+  self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),game_lab['priorHashes']['server.py'])
   adaptive=json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())
   self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),adaptive['sourceHashes']['server.py'])
   self.assertEqual(server.count(adaptive['serverHook']),1);server=server.replace(adaptive['serverHook'],'')

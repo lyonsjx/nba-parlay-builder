@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "dec3f656fd343db22c8b400c8c173043ebb7a4705776744b2deaff6a55ae8391",
+        "server.py": "5197a1526d613b440ea1b46d0f1f448b5b81825dd598c6f944bd1fbebf0cfb82",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
@@ -1211,7 +1211,7 @@
         "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
       },
       "sourceHashes": {
-        "web/parlay-lab.js": "1dc3875f4fb0e51bbf7f64b37748076c2b01406efb56310bcd52397d516315cc"
+        "web/parlay-lab.js": "875d1e07fcdf3e85f51ac2d1d9ef1b85dce7a275341c1b7d5e8c62f74399db77"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1317,7 +1317,7 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "dec3f656fd343db22c8b400c8c173043ebb7a4705776744b2deaff6a55ae8391",
+        "server.py": "5197a1526d613b440ea1b46d0f1f448b5b81825dd598c6f944bd1fbebf0cfb82",
         "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
       },
       "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1396,6 +1396,54 @@
       "retraining": false,
       "deployment": "Lightweight production monitoring only; no new scheduler, inference or feed requests",
       "evidence": "Cash confirmation uses existing audited accounting; NBA event results remain separate. UI reads saved JSON only. Unknown data and insufficient samples are explicit."
+    },
+    {
+      "id": "game-lab",
+      "name": "Experimental Monte Carlo Game Lab",
+      "purpose": "Count and exposure distributions, same-game research ticket simulations; isolated from recommendations",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "game_lab_data.py",
+        "game_lab_http.py",
+        "web/game-lab-engine.mjs",
+        "web/game-lab-worker.mjs",
+        "web/game-lab.js",
+        "web/game-lab.html",
+        "web/game-lab.css",
+        "web/game-lab-link.js",
+        "web/game-lab-model-v1.json",
+        "web/game-lab-validation.json"
+      ],
+      "sourceHashes": {
+        "game_lab_data.py": "d6b2ef34f688382440e6c6c8130199021d67fd51e0ca3f546ee075bb6cab5911",
+        "game_lab_http.py": "f09abaf3f1dd4e77e293fca935ab02363e92f50295607f5d6d2f4237d0143095",
+        "web/game-lab-engine.mjs": "eb520f5310d8fcc71997a6680b546b4ea7f4f10202c20ff40636b5c989e5bd04",
+        "web/game-lab-worker.mjs": "70fd8eff2db86389e727ebf08006bebfd2aecab596c7dcc180738d22f5b5fc2f",
+        "web/game-lab.js": "b2b2bc806a3616056e0f96c2f36ea6ec5254d0cfe8c51b366357f01fc1244b35",
+        "web/game-lab.html": "8a9c6bdd180f8b03be5966c7d57bfe02909e27ab5e35dc48fa9b93c07d4a3db9",
+        "web/game-lab.css": "717c6cc2c960e7ecf627a3c7576721fe9d66c82c09723f66ac040db9cd99d49d",
+        "web/game-lab-link.js": "c43e46d5e418889b613e6ce460edc628d6de1dbd185cf8ac28a7eeb7d98945dc",
+        "web/game-lab-model-v1.json": "6df50adcccfc8fe529a6a36a48686936f271d899cdc4ffa38d99a4588c4b0aa5",
+        "web/game-lab-validation.json": "db5c4e47352a998da7afcba7b7baaac4b5344616ea05ce8a5dd2dcb20b83eeb4"
+      },
+      "inputs": "Cache-only verified NBA rosters and earlier two-season counts; separately frozen 2024\u201325 research copula",
+      "outputs": "Browser-only simulated stat arrays, frequencies, chart summaries and numerical intervals",
+      "executionTrigger": "Explicit user run in a cancellable Web Worker; no scheduler",
+      "downstreamConsumers": "Game Lab research view only",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Lightweight cache adapter and browser assets; no training on hoxbox",
+      "evidence": "reports/monte-carlo-lab/validation.json; no accuracy advantage established, limited joint evidence",
+      "disconnected": {
+        "remainIsolated": true,
+        "whyIsolated": "Retrospective/conditional evaluation, limited overlap-complete evidence and empirical-tail/model limitations",
+        "nextValidation": "New separately approved prospective input archives and independent grouped evaluation; no automatic promotion"
+      }
     }
   ],
   "protectedRuntime": {

@@ -1,0 +1,30 @@
+{
+  "scope": "Additive research-only cache GET, navigation and Lab handoff. No production math, model/pilot, optimizer objective, market feed, quote/payout or wager/settlement changes. Original protection manifests preserved.",
+  "priorHashes": {
+    "server.py": "dec3f656fd343db22c8b400c8c173043ebb7a4705776744b2deaff6a55ae8391",
+    "web/index.html": "cd504a58c08c859a42ba474affc1f0b45bed723baacbd7b0036cd73a5994d3ea",
+    "web/parlay-lab.js": "1dc3875f4fb0e51bbf7f64b37748076c2b01406efb56310bcd52397d516315cc",
+    "docs/courtside-influence-map.json": "e2d9ea714579492212948a92905f8b57814efbb2cf6d77e4714443cf1ff1f509",
+    "tests/test_slate_boost.py": "125e158fcfce8d99b81fed44431e6739e90c0a7a37e4406e42daebcc3d859d59",
+    "tests/test_postgame.py": "8b3586af4b20522b9a79d95b6d9b9bb55cff26747dcbb1a8edca5aeb7e4e84af"
+  },
+  "sourceHashes": {
+    "server.py": "5197a1526d613b440ea1b46d0f1f448b5b81825dd598c6f944bd1fbebf0cfb82",
+    "web/index.html": "254d99b090e7e718f89112ec613256fd0720c7328cc2f80d1410880fa97c49d1",
+    "web/parlay-lab.js": "875d1e07fcdf3e85f51ac2d1d9ef1b85dce7a275341c1b7d5e8c62f74399db77",
+    "game_lab_data.py": "d6b2ef34f688382440e6c6c8130199021d67fd51e0ca3f546ee075bb6cab5911",
+    "game_lab_http.py": "f09abaf3f1dd4e77e293fca935ab02363e92f50295607f5d6d2f4237d0143095",
+    "web/game-lab-engine.mjs": "eb520f5310d8fcc71997a6680b546b4ea7f4f10202c20ff40636b5c989e5bd04",
+    "web/game-lab-worker.mjs": "70fd8eff2db86389e727ebf08006bebfd2aecab596c7dcc180738d22f5b5fc2f",
+    "web/game-lab.js": "b2b2bc806a3616056e0f96c2f36ea6ec5254d0cfe8c51b366357f01fc1244b35",
+    "web/game-lab.html": "8a9c6bdd180f8b03be5966c7d57bfe02909e27ab5e35dc48fa9b93c07d4a3db9",
+    "web/game-lab.css": "717c6cc2c960e7ecf627a3c7576721fe9d66c82c09723f66ac040db9cd99d49d",
+    "web/game-lab-link.js": "c43e46d5e418889b613e6ce460edc628d6de1dbd185cf8ac28a7eeb7d98945dc",
+    "web/game-lab-model-v1.json": "6df50adcccfc8fe529a6a36a48686936f271d899cdc4ffa38d99a4588c4b0aa5",
+    "web/game-lab-validation.json": "db5c4e47352a998da7afcba7b7baaac4b5344616ea05ce8a5dd2dcb20b83eeb4",
+    "docs/courtside-influence-map.json": "4d8d2e881862b933231919c9539b8c55731ce7ec1f8834542ca4f5c0c63d3c58",
+    "tests/test_slate_boost.py": "573a3e49d2db3bb4901816ca9b58ddad77b655a198e40344380a50cef025f153",
+    "tests/test_postgame.py": "be5078e6a98b54be82d007fd042b8fd1ab53045f5efa27cbc88f171d540096c9"
+  },
+  "serverHook": "from game_lab_http import attach_game_lab\nHandler=attach_game_lab(Handler,ROOT)\n"
+}

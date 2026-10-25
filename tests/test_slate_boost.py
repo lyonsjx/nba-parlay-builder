@@ -145,4 +145,5 @@ class HttpAndProtectionTests(unittest.TestCase):
    h=json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    # This task authorizes only the reviewed monitoring hook/presentation delta.
    h=json.loads((root/'docs/daily-briefing-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
+   h=json.loads((root/'docs/game-lab-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    if rel not in allowed:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),h,rel)
