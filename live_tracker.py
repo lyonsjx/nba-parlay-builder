@@ -178,6 +178,10 @@ def leg_progress(leg, live, official, now, game=None, identity_error=None):
     if tip is None:
         return {**out, 'status': 'review', 'reason': 'Recorded game time needs verification.'}
     if official and valid_time(official.get('fetchedAt'), now, tip) and epoch(official['fetchedAt']) >= tip:
+        prior = (live or {}).get('players', {}).get(str(leg['playerId']), {})
+        if (str(prior.get('id')) == str(leg['playerId']) and prior.get('team')
+                and canonical_name(prior.get('name', '')) == canonical_name(leg.get('name', ''))):
+            out['team'] = prior['team']
         try:
             grade = grade_leg(leg, official, stamp(now))
         except (ValueError, KeyError, TypeError):
@@ -283,7 +287,11 @@ class LiveTracker:
                 except (ValueError, KeyError, TypeError):
                     continue
                 if g.get('actual') is not None:
-                    players.setdefault(str(l['playerId']), {'metrics': {}, 'id': str(l['playerId']), 'name': l['name'], 'team': l.get('team')})['metrics'][l['metric']] = g['actual']
+                    prior = state.get('latest', {}).get('players', {}).get(str(l['playerId']), {})
+                    sides = {game.get(s, {}).get('abbreviation') for s in ('away', 'home')}
+                    verified_team = (prior.get('team') if prior.get('team') in sides
+                                     and canonical_name(prior.get('name', '')) == canonical_name(l.get('name', '')) else None)
+                    players.setdefault(str(l['playerId']), {'metrics': {}, 'id': str(l['playerId']), 'name': l['name'], 'team': verified_team or l.get('team')})['metrics'][l['metric']] = g['actual']
             snapshot = {'gameId': gid, 'source': 'NBA Stats · final grading', 'fetchedAt': official['fetchedAt'],
                         'game': {**game, 'status': 3, 'statusText': official.get('statusText') or 'Final'}, 'players': players}
             state, _ = observe(state, snapshot)

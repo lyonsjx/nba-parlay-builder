@@ -194,6 +194,20 @@ class LiveTrackerTests(unittest.TestCase):
             t = tracker.report()['tickets'][0]; self.assertEqual(t['status'], 'nba-won'); self.assertFalse(t['cashConfirmed'])
             self.assertTrue(t['games'][0]['finalLiveSaved'])
 
+    def test_verified_live_team_survives_final_reconciliation_and_restart(self):
+        class Feed:
+            def get(self, *args): return live(25)
+        with TemporaryDirectory() as td:
+            ticket = wager(); ticket['legs'][0].pop('team')
+            inputs = Inputs(); now = [NOW]
+            tracker = LiveTracker(td, lambda: [ticket], Feed(), clock=lambda: now[0], inputs=inputs); tracker.tick()
+            self.assertEqual(tracker.report()['tickets'][0]['legs'][0]['team'], 'GSW')
+            now[0] += 60; inputs.final = official(19); inputs.final['fetchedAt'] = stamp(now[0]); tracker.tick()
+            self.assertEqual(tracker.report()['tickets'][0]['legs'][0]['team'], 'GSW')
+            tracker = LiveTracker(td, lambda: [ticket], Feed(), clock=lambda: now[0], inputs=inputs); tracker.tick()
+            t = tracker.report()['tickets'][0]; self.assertEqual(t['legs'][0]['team'], 'GSW')
+            self.assertEqual(t['legs'][0]['status'], 'miss'); self.assertEqual(t['games'][0]['corrections'][0]['kind'], 'final reconciliation')
+
     def test_archived_research_tickets_excluded(self):
         with TemporaryDirectory() as td:
             tickets = [wager(archived=True), wager(researchOnly=True), wager(hypothetical=True), wager(kind='pilot')]
