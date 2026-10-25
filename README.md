@@ -699,7 +699,7 @@ references. Quotes from the same game/date remain grouped. The pricing target is
 `log(actual pre-boost decimal) - sum(log(individual decimal))`; promotions stay
 separate. The dashboard does not treat multiplied odds or model estimates as
 executable quotes. Lightweight recovery reuses the existing idle maintenance
-worker, reads at most 25 rows per source per pass with a 250ms work budget, and
+worker, batches at most 25 rows per source per pass with a 250ms work budget, and
 keeps other source failures isolated. No new provider requests are introduced.
 
 Training is deliberately deferred on the current evidence. Initial readiness

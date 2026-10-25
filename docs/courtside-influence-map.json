@@ -1348,8 +1348,8 @@
       "evidence": "No production pricing/prediction activation endpoint; separate ledger and registry; minimum independent evidence required.",
       "sourceHashes": {
         "pricing_dataset.py": "3e5db7b32f15f7d59361037c69f12a75f847499118f0fb8a15dd7215d50c258b",
-        "pricing_store.py": "6599f97f14861455776c32e15cdcdc50b6090c56877e5797aea6f9b74e7567fd",
-        "pricing_archive.py": "3ed7159889906dea14f11527f90a41b1da7a2f969bb9eb441a4fa529185a1269",
+        "pricing_store.py": "5b974579a050727ec4ba6d32daffa15d8c6c36e51b694214807186402f074baa",
+        "pricing_archive.py": "57f87685d3b8de3c87bc27567b62005f1fe71c03dd2b62587f0cba87b811813b",
         "adaptive_pricing_http.py": "157f51c07a2bfbe567f2233715594663e44e5b8207df8353bcd6afb3c415b291"
       },
       "disconnected": {

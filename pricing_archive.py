@@ -28,23 +28,24 @@ class PricingArchive:
   self.active=True;deadline=time.monotonic()+.25
   try:
    for name,table,kind in [('sgp_compatibility.sqlite3','observations','compatibility'),('bets.sqlite3','bets','wager'),('shadow_forecasts.sqlite3','quotes','legacy-shadow')]:
-    path=self.root/'data'/name;cursor=self.store.source(kind);processed=0
+    path=self.root/'data'/name;cursor=self.store.source(kind);initial_cursor=cursor;processed=0
     if not path.is_file():self.store.checkpoint(kind,cursor,error='Source unavailable; no historical observations invented',more=False);continue
     try:
      with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=.1)) as db:
       db.execute('PRAGMA query_only=ON')
       if kind=='wager':rows=db.execute('SELECT rowid,id,created_at,payload FROM bets WHERE rowid>? ORDER BY rowid LIMIT 26',(cursor,)).fetchall()
       else:rows=db.execute('SELECT rowid,id,payload FROM '+table+' WHERE rowid>? ORDER BY rowid LIMIT 26',(cursor,)).fetchall()
-     for row in rows[:25]:
-      if time.monotonic()>deadline:break
-      d=json.loads(row[-1]);d['id']=row[1]
-      if kind=='wager':d['createdAt']=row[2]
-      converted=compatibility_rows(d) if kind=='compatibility' else [wager_row(d)] if kind=='wager' else [shadow_row(d)]
-      for key,v in converted:
-       if not self.store.get_source(key):self.store.append(v,key)
-      cursor=row[0];processed+=1
-     self.store.checkpoint(kind,cursor,more=len(rows)>processed,error=None)
-    except (sqlite3.Error,OSError,ValueError,TypeError,KeyError) as e:self.store.checkpoint(kind,cursor,error='Source recovery failed at '+kind+' ('+type(e).__name__+')',more=True)
+     with self.store.batch():
+      for row in rows[:25]:
+       if time.monotonic()>deadline:break
+       d=json.loads(row[-1]);d['id']=row[1]
+       if kind=='wager':d['createdAt']=row[2]
+       converted=compatibility_rows(d) if kind=='compatibility' else [wager_row(d)] if kind=='wager' else [shadow_row(d)]
+       for key,v in converted:
+        if not self.store.get_source(key):self.store.append(v,key)
+       cursor=row[0];processed+=1
+      self.store.checkpoint(kind,cursor,more=len(rows)>processed,error=None)
+    except (sqlite3.Error,OSError,ValueError,TypeError,KeyError) as e:self.store.checkpoint(kind,initial_cursor,error='Source recovery failed at '+kind+' ('+type(e).__name__+')',more=True)
   finally:self.active=False;self.next_at=time.monotonic()+30
 
 class PricingMaintenance:

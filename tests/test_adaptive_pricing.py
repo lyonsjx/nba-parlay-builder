@@ -14,6 +14,14 @@ def fixture(book='fanduel',game='0022600001',at=NOW):
 class PricingTests(unittest.TestCase):
     def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);self.store=PricingStore(self.root/'pricing.sqlite3',clock=lambda:NOW)
     def tearDown(self):self.tmp.cleanup()
+    def test_recovery_batch_commits_once_and_failure_rolls_back_all(self):
+        with self.store.batch():
+            self.store.append(fixture(),'a');self.store.append(fixture('bet365'),'b');self.store.checkpoint('test',2,error=None,more=False)
+        self.assertEqual(self.store.report()['counts']['observations'],2);self.assertEqual(self.store.source('test'),2)
+        with self.assertRaises(ValueError):
+            with self.store.batch():
+                self.store.append(fixture(),'c');self.store.checkpoint('test',3,error=None,more=False);raw=fixture();raw['american']=400;self.store.append(raw,'c')
+        self.assertEqual(self.store.report()['counts']['observations'],2);self.assertEqual(self.store.source('test'),2)
     def test_canonical_ratio_and_american_decimal(self):
         r=normalize(fixture(),NOW);self.assertTrue(r['trainingEligible']);self.assertAlmostEqual(r['ratio'],4/1.5**4);self.assertAlmostEqual(r['logDiscrepancy'],math.log(4)-4*math.log(1.5));self.assertEqual(r['terms']['boost'],30);self.assertEqual(r['actualPreBoostDecimal'],4)
     def test_performance_monitor_scores_actual_quotes_only(self):

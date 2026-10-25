@@ -7,7 +7,7 @@ from pricing_dataset import normalize,encode,digest,stamp,readiness,epoch,FEATUR
 
 class PricingStore:
  def __init__(self,path,clock=stamp):
-  self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True);self.clock=clock;self.lock=threading.RLock();self.cached=None;self.cached_at=0
+  self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True);self.clock=clock;self.lock=threading.RLock();self.cached=None;self.cached_at=0;self.local=threading.local()
   with self.db() as db:
    v=db.execute('PRAGMA user_version').fetchone()[0]
    if v not in (0,1):raise ValueError('Unsupported pricing research schema')
@@ -34,10 +34,21 @@ CREATE TRIGGER IF NOT EXISTS pricing_status_no_delete BEFORE DELETE ON pricing_m
 PRAGMA user_version=1;''')
  @contextmanager
  def db(self):
+  existing=getattr(self.local,'db',None)
+  if existing is not None:
+   yield existing;return
   db=sqlite3.connect(self.path,timeout=1);db.row_factory=sqlite3.Row;db.execute('PRAGMA busy_timeout=1000')
   try:
    with db:yield db
   finally:db.close()
+ @contextmanager
+ def batch(self):
+  """One durable commit for bounded source recovery; interactive saves stay FULL."""
+  with self.lock:
+   with self.db() as db:
+    db.execute('BEGIN IMMEDIATE');self.local.db=db
+    try:yield
+    finally:self.local.db=None
  def get_source(self,key):
   with self.db() as db:r=db.execute('SELECT * FROM pricing_observations WHERE source_key=?',(key,)).fetchone()
   return dict(r) if r else None
@@ -52,7 +63,7 @@ PRAGMA user_version=1;''')
    # Exact same event referenced by journal/feedback is not independent evidence.
    event=digest([row['book'],row['ticketId'],epoch(row['observedAt']),row['actualPreBoostDecimal'],row['originalQuotedDecimal'],row['quoteBasis'],row['terms']])
    with self.db() as db:
-    db.execute('BEGIN IMMEDIATE')
+    if not db.in_transaction:db.execute('BEGIN IMMEDIATE')
     prior=db.execute('SELECT id,payload FROM pricing_observations WHERE event_hash=? ORDER BY rowid LIMIT 1',(event,)).fetchone()
     parent=db.execute('SELECT id,payload FROM pricing_observations WHERE source_key=?',(row.get('supersedesSourceKey'),)).fetchone() if row.get('supersedesSourceKey') else None
     if parent:
