@@ -1,0 +1,12 @@
+{
+  "scope": "Parallelize four independent read-only deployment health probes. Preserve scheduler/queue/window/maintenance/backup/model/source checks and every apply-time guard invocation. Failed probes still abort. No application worker controls or production data changes.",
+  "baselineCommit": "62f74e2d019864c1ca42eaf7deef120111059f94",
+  "priorHashes": {
+    "tools/deployment_remote.py": "d71661e302637f7cdf244c0402f7706cd524afbc09900e93f86c1226183eb250",
+    "tests/test_deployment.py": "a368dbc9831375d00f0f5004a4bdb9e5c0cd16d187d8e23402b965b23f523d15"
+  },
+  "sourceHashes": {
+    "tools/deployment_remote.py": "71ae8c141be5aa0c50203f2bf78c3fdf41ddb2caab788cfbd2037e9a18649c0d",
+    "tests/test_deployment.py": "39bb48cfb405967c619b66dd17fd90d543785e959da2e29e0ab9d9a236d0eea9"
+  }
+}

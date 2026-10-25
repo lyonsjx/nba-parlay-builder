@@ -3,6 +3,7 @@ Never restores databases, edits units, installs dependencies, or starts a schedu
 """
 from pathlib import Path,PurePosixPath
 from datetime import datetime,timezone
+from concurrent.futures import ThreadPoolExecutor
 import copy,fcntl,hashlib,json,os,re,shutil,sqlite3,subprocess,sys,tarfile,time,urllib.request
 PRODUCTION=Path('/home/lyonsjx/apps/courtside')
 DENIED={'data','.cache','.venv','.git','.openai','node_modules','private','secrets','logs','backups','__pycache__'}
@@ -48,10 +49,16 @@ def guard(root,needs_restart=False,base='http://127.0.0.1:8766'):
    success=ops.get('lastScheduleSuccess')
    age=(datetime.now(timezone.utc)-datetime.fromisoformat(success)).total_seconds() if success else float('inf')
    if not -120<=age<=600:raise RuntimeError('No next window and no recent schedule success; deployment deferred')
-  if get('/api/bets',base).get('check',{}).get('running') or get('/api/model-health',base).get('service',{}).get('running') or get('/api/slate-boost',base).get('health',{}).get('active'):raise RuntimeError('Settlement or maintenance is active; deployment deferred')
+  # Independent read-only probes run together so serial report latency does not
+  # consume the normal idle gap. All checks and all apply-time rechecks remain.
+  paths=('/api/bets','/api/model-health','/api/slate-boost','/api/shadow/report')
+  with ThreadPoolExecutor(max_workers=4) as pool:
+   futures={path:pool.submit(get,path,base) for path in paths}
+   reports={path:future.result() for path,future in futures.items()}
+  if reports['/api/bets'].get('check',{}).get('running') or reports['/api/model-health'].get('service',{}).get('running') or reports['/api/slate-boost'].get('health',{}).get('active'):raise RuntimeError('Settlement or maintenance is active; deployment deferred')
   # Both research settlement workers are separate from the actual wager checker.
   # Refuse unknown status, too; an external shell assertion is not a release guard.
-  shadow=get('/api/shadow/report',base)
+  shadow=reports['/api/shadow/report']
   workers=[shadow.get('settlementService'),(shadow.get('exactOptimizer') or {}).get('settlement')]
   if any(not isinstance(w,dict) or w.get('running') is not False or w.get('error') for w in workers):raise RuntimeError('Research settlement is active, unavailable or unhealthy; deployment deferred')
   statuses=subprocess.run(['systemctl','--user','is-active','courtside-backup.service','courtside-postgame.service'],capture_output=True,text=True).stdout.splitlines()

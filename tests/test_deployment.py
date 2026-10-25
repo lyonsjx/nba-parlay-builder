@@ -83,6 +83,28 @@ class DeploymentTests(unittest.TestCase):
   self.plan['requiresRestart']=True
   with self.assertRaisesRegex(RuntimeError,'backup'):self.apply(backup_fn=lambda *a:(_ for _ in ()).throw(RuntimeError('backup unavailable')))
   self.assertEqual((self.root/'web/app.js').read_text(),'original')
+ def test_independent_health_probes_overlap_without_skipping_a_worker(self):
+  import threading
+  from types import SimpleNamespace
+  barrier=threading.Barrier(4,timeout=3);seen=[];lock=threading.Lock()
+  ops={'leaseOwned':True,'error':None,'activeJob':None,'nextWindow':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()}
+  def read(path,*args):
+   if path=='/api/insights':return {'operations':ops}
+   with lock:seen.append(path)
+   barrier.wait()
+   return {'settlementService':{'running':False,'error':None},'exactOptimizer':{'settlement':{'running':False,'error':None}}} if path=='/api/shadow/report' else {}
+  with patch.object(d,'service',return_value={'ActiveState':'active'}),patch.object(d,'get',side_effect=read),patch.object(d,'pending',return_value=0),patch.object(d.subprocess,'run',return_value=SimpleNamespace(stdout='inactive\ninactive\n')):
+   self.assertTrue(d.guard(d.PRODUCTION,True))
+  self.assertEqual(set(seen),{'/api/bets','/api/model-health','/api/slate-boost','/api/shadow/report'})
+ def test_any_parallel_health_read_failure_still_blocks_restart(self):
+  ops={'leaseOwned':True,'error':None,'activeJob':None,'nextWindow':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()}
+  for failed in ('/api/bets','/api/model-health','/api/slate-boost','/api/shadow/report'):
+   def read(path,*args):
+    if path=='/api/insights':return {'operations':ops}
+    if path==failed:raise TimeoutError('fixture report unavailable')
+    return {}
+   with self.subTest(failed=failed),patch.object(d,'service',return_value={'ActiveState':'active'}),patch.object(d,'get',side_effect=read),patch.object(d,'pending',return_value=0):
+    with self.assertRaises(TimeoutError):d.guard(d.PRODUCTION,True)
  def test_registry_pins_cannot_be_omitted_from_manifest(self):
   (self.root/'docs').mkdir();(self.root/'docs/model-health-models.json').write_text(json.dumps({'models':[{'integrityFiles':{'recommendations.py':'x'}}]}))
   with self.assertRaisesRegex(ValueError,'frozen identity'):self.apply()
