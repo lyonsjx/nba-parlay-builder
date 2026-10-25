@@ -1,0 +1,26 @@
+{
+  "version": "daily-briefing-research-v1",
+  "method": "Reviewed, source-hashed research conclusions; no new statistical inference or live-policy claim",
+  "items": [
+    {
+      "id": "recommendation-quality",
+      "title": "Recommendation selection audit",
+      "summary": "An offline audit found search gaps and a dominated limited-search result. The selection policy was not changed.",
+      "publishedAt": "2026-10-25T11:00:00+00:00",
+      "source": "reports/recommendation-quality-audit/summary.json",
+      "sourceSha256": "3ca733b16092c911c858136ca56a05bf352b30d95a24f3c1c67b315fe5d60409",
+      "href": "/model-health.html",
+      "productionImpact": false
+    },
+    {
+      "id": "strategy-simulation",
+      "title": "Historical strategy simulation",
+      "summary": "Nine fixed strategies were replayed on 42 snapshots. Outcomes remain reserved, so no winning strategy is established.",
+      "publishedAt": "2026-10-25T11:00:00+00:00",
+      "source": "reports/strategy-simulation/summary.json",
+      "sourceSha256": "f9685762d9ff6dd12a6542a0ce27481cb3b82eb63369f5be840261289afb184b",
+      "href": "/model-health.html",
+      "productionImpact": false
+    }
+  ]
+}

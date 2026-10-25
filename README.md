@@ -822,3 +822,39 @@ read-only snapshot and fresh output directory. Focused tests: `PYTHONPATH=tests:
 `node --test tests/test_strategy_policies.mjs`. Complete isolated regression:
 `.venv/bin/python tools/courtside_release.py test`. All simulations run on Black-Box;
 production strategies, stakes, models, forecasts and settlement remain unchanged.
+
+
+## Automated Daily Briefing
+
+Results now starts with a short saved Daily Briefing: recorded wagers and NBA
+ticket/leg outcomes, reconciled cash results, current model evidence, operational
+health and reviewed research findings. Cash returned/net/ROI remain Unreconciled
+until every in-scope cash settlement is confirmed in the journal. A confirmed
+subset is labelled separately; NBA outcomes, potential payouts, free-bet face
+values and research tickets never become realized cash automatically.
+
+The existing two-minute postgame timer invokes `DailyBriefing` after its guarded
+diagnostics pass. Publication begins after 6 a.m. ET when saved schedule/final
+cache evidence or verified postgame diagnoses confirm the previous slate. Completed
+recorded-wager games can publish a Partial briefing while unbet games remain
+unverified. After noon, other missing evidence may produce a labelled Partial brief.
+It makes no provider requests and never blocks on manual cash confirmation.
+The page only reads small saved JSON files; it does not run model evaluation.
+
+Meaningful corrections append immutable revisions. Daily history is mirrored to
+`web/daily-briefing-data/history/` and `reports/daily-briefing/history/`, with the
+canonical revision and index stored under `daily-briefing:*` in the existing
+derived database's `pg_meta`. No schema migration is required; normal SQLite
+backups therefore preserve the full history. `DailyBriefing.recover()` restores
+missing public snapshots from that archive in bounded batches. Previous dates
+remain as-of snapshots; the authoritative Bet Log carries later cash corrections.
+
+Saved Model Health and data-quality verdicts retain their own timestamps. Sparse
+or dependent evidence cannot become a calibration/drift verdict. Reviewed research
+notes state their actual production impact; the briefing never fits models, changes
+probabilities/optimization, promotes shadow candidates, changes stakes or wagers.
+See `reports/daily-briefing/` for architecture, methodology, sample output, mobile
+screenshots, timer integration, tests and deployment verification. Develop/test on
+Black-Box with `PYTHONPATH=tests:. .venv/bin/python -m unittest test_daily_briefing`,
+`node --test tests/test_daily_briefing.mjs`, then the complete source-bound
+`.venv/bin/python tools/courtside_release.py test`.

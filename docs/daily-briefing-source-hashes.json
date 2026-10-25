@@ -1,0 +1,20 @@
+{
+  "scope": "Additive saved-evidence briefing hook, rendering and influence attribution. No model, optimizer, forecast or financial-accounting implementation changes. Historical protection tests accept only these newly pinned monitoring changes; original protection manifests remain unchanged.",
+  "priorHashes": {
+    "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83",
+    "web/postgame-diagnostics.html": "98f8fa11f1919f21a5a440ac23def6fb6465f4e6c4adc2ea3c11979fde6878b0",
+    "docs/courtside-influence-map.json": "dd0c06e25c1204483114ca59e5e60b27a5165ff5b4ceaa595d6d881ef21beae3",
+    "tests/test_slate_boost.py": "f12f0d837a39d83f3e3236ee4ac7a9aa4e4271d07b140ef37a4149c920a03caf"
+  },
+  "sourceHashes": {
+    "daily_briefing.py": "b11812ab299d1efcbbf1086389b23ff0de9acb7c3c18deabc282f7da80e5f75d",
+    "postgame_runner.py": "983ca8662329fcf47ce0b1c1ff100bd0e499fa092713fd22e9ab87dc9c4c0c36",
+    "web/daily-briefing.mjs": "cdf44256baf3903577cdc863443b297b3695e7ec8770cb92db49091ac832c7d3",
+    "web/daily-briefing.js": "d25292a2d1ea94f45ad5f0f53babe5b1aff442336a8b7422549e7ce62a4c6fc9",
+    "web/daily-briefing.css": "8347b081b21e0863992083a2dccb52099f9c5a3b2346251689e6a9dd365fe791",
+    "web/postgame-diagnostics.html": "d70496199a400556997dd60a47169368bbce3c32ed649d9e16e608c17b85c6b7",
+    "docs/courtside-influence-map.json": "2fcc53a85b6ea44d49c44aeef937ba4b5b26b15a9cb1faf4b067875e27e068e3",
+    "docs/daily-briefing-research.json": "4701ca15d4a50cce26cd11ed06756851d6b56008c209ae71fd334b4d9644582d",
+    "tests/test_slate_boost.py": "125e158fcfce8d99b81fed44431e6739e90c0a7a37e4406e42daebcc3d859d59"
+  }
+}

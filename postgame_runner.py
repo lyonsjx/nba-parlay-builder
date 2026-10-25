@@ -38,7 +38,12 @@ def main(argv=None):
             if time.monotonic()-last[0]>=5:last[:]=[time.monotonic(),idle_guard(root)['allowed']]
             return last[1]
         try:
-            engine=Diagnostics(root);result=engine.tick(batch=max(1,min(a.batch,64)),budget=max(1,min(a.budget,15)),should_continue=still_idle);result['idleGate']=gate;print(json.dumps(result));return 0
+            engine=Diagnostics(root);result=engine.tick(batch=max(1,min(a.batch,64)),budget=max(1,min(a.budget,15)),should_continue=still_idle);result['idleGate']=gate
+            # Saved daily evidence only; reuse this timer/lock and yield to collection.
+            if still_idle():
+                from daily_briefing import DailyBriefing
+                result['dailyBriefing']=DailyBriefing(root).run(should_continue=still_idle)
+            print(json.dumps(result));return 0
         except Exception as e:
             status={'status':'error','at':datetime.now(timezone.utc).isoformat(),'version':VERSION,'error':str(e)};Diagnostics.atomic(output/'worker-status.json',status);print(json.dumps(status));return 1
 if __name__=='__main__':raise SystemExit(main())

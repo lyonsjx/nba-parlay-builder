@@ -937,7 +937,7 @@
       },
       "sourceHashes": {
         "postgame_diagnostics.py": "ce99bb5108875a90721ff7628d0750961f02ab849e19b8778971498db310a792",
-        "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83"
+        "postgame_runner.py": "983ca8662329fcf47ce0b1c1ff100bd0e499fa092713fd22e9ab87dc9c4c0c36"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1260,7 +1260,7 @@
         "web/portfolio-risk.mjs": "502f045e3a39dd80f81b18f00b01a407739c1ed2a0a5a365e95df55fc71a6981",
         "web/portfolio-risk-ui.mjs": "89765fbf390e7d0adf6fb09f0608f0b40fcde5dc1c9523f7c838eefc2c13e592",
         "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
-        "web/postgame-diagnostics.html": "98f8fa11f1919f21a5a440ac23def6fb6465f4e6c4adc2ea3c11979fde6878b0"
+        "web/postgame-diagnostics.html": "d70496199a400556997dd60a47169368bbce3c32ed649d9e16e608c17b85c6b7"
       },
       "inputs": "Private wager journal only, recorded exact contracts and user-confirmed bookmaker settlements; optional browser-local cash limits",
       "outputs": "Cash/promo exposure, logged potential payouts by basis, confirmed return subset, repeated requirements, logical implications and unknown dependency status",
@@ -1358,6 +1358,44 @@
         "remainIsolated": true
       },
       "executionEvidence": "reports/adaptive-sgp-pricing/verification.json"
+    },
+    {
+      "id": "daily-briefing",
+      "name": "Daily Performance & Intelligence Briefing",
+      "classification": "MONITORING",
+      "purpose": "Deterministic saved summaries, no model or selection changes",
+      "sourceFiles": [
+        "daily_briefing.py",
+        "postgame_runner.py",
+        "web/daily-briefing.mjs",
+        "web/daily-briefing.js",
+        "web/daily-briefing.css",
+        "web/postgame-diagnostics.html"
+      ],
+      "sourceHashes": {
+        "daily_briefing.py": "b11812ab299d1efcbbf1086389b23ff0de9acb7c3c18deabc282f7da80e5f75d",
+        "postgame_runner.py": "983ca8662329fcf47ce0b1c1ff100bd0e499fa092713fd22e9ab87dc9c4c0c36",
+        "web/daily-briefing.mjs": "cdf44256baf3903577cdc863443b297b3695e7ec8770cb92db49091ac832c7d3",
+        "web/daily-briefing.js": "d25292a2d1ea94f45ad5f0f53babe5b1aff442336a8b7422549e7ce62a4c6fc9",
+        "web/daily-briefing.css": "8347b081b21e0863992083a2dccb52099f9c5a3b2346251689e6a9dd365fe791",
+        "web/postgame-diagnostics.html": "d70496199a400556997dd60a47169368bbce3c32ed649d9e16e608c17b85c6b7"
+      },
+      "inputs": "Actual wager ledger, cached postgame diagnoses, saved Model Health, quality/backup receipts and reviewed research notes",
+      "outputs": "Immutable daily revisions, backed up in namespaced derived metadata, and a compact Results section",
+      "executionTrigger": "Existing idle-window-gated two-minute postgame worker, after 6 a.m. ET and cached final-slate checks",
+      "downstreamConsumers": [
+        "Results Daily Briefing",
+        "Saved daily history"
+      ],
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Lightweight production monitoring only; no new scheduler, inference or feed requests",
+      "evidence": "Cash confirmation uses existing audited accounting; NBA event results remain separate. UI reads saved JSON only. Unknown data and insufficient samples are explicit."
     }
   ],
   "protectedRuntime": {
