@@ -11,7 +11,7 @@
     "web/sgp-pricing-dashboard.js": "3280222d05daad5db55bad8a4053cc49f24f37b732bac0a0ff8d349880641ef0",
     "web/sgp-pricing-dashboard.css": "bcb4ac64b7ec2eeae074865e09a2cab97d854924a4525936dee1b0a6d50a3365",
     "web/pricing-capture.js": "af794afbfa2c6489341b4315e7b40fa894db7594cfe237a90a1adb04ce391988",
-    "web/adaptive-pricing.js": "cc2ec9fbfc5e7a3b869d5345315095dcec8d7b0859ca1dcda2e917a24e2e5cb0",
+    "web/adaptive-pricing.js": "b325e6c0e5c2da934c317a4584591db1359cfcd09b35a90d4a1000a63a6cb341",
     "pricing_dataset.py": "3e5db7b32f15f7d59361037c69f12a75f847499118f0fb8a15dd7215d50c258b",
     "pricing_store.py": "5b974579a050727ec4ba6d32daffa15d8c6c36e51b694214807186402f074baa",
     "pricing_archive.py": "57f87685d3b8de3c87bc27567b62005f1fe71c03dd2b62587f0cba87b811813b",
