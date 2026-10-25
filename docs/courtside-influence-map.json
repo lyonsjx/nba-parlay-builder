@@ -1297,7 +1297,7 @@
       "evidence": "Quality gates surround the unchanged estimator and objectives; malformed inputs cannot become actionable. Raw offers remain references. No production model or immutable record is rewritten.",
       "sourceHashes": {
         "data_quality.py": "e7a4f67e56612e9e1b80d82ca98f75dfb4bd47da1549272e094cb2bedabb5605",
-        "quality_monitor.py": "08ac4b44b017f168e989c3df42c99d5ac73b642078a38bb3477db9fa1d716c0c",
+        "quality_monitor.py": "b5f9048277329a94762a1a671450942e5649d1dd0c927e85c9a6229a32934b74",
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",

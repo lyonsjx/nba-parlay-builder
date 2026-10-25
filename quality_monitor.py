@@ -4,6 +4,16 @@ from datetime import datetime, timezone
 import copy, hashlib, json, os, sqlite3, threading, time
 from data_quality import VERSION, EVENTS, aggregate, board_quality, epoch, now
 
+EXPECTED_TABLES={
+    'bets.sqlite3':{'bets','bet_events'},
+    'forecasts.sqlite3':{'forecasts','mh_meta'},
+    'shadow_forecasts.sqlite3':{'forecasts','contexts','research_runs','research_scans'},
+    'exact_shadow.sqlite3':{'forecasts'},
+    'market_coverage.sqlite3':{'snapshots','latest','anomalies'},
+    'automatic_parlay.sqlite3':{'runs'},
+    'sgp_compatibility.sqlite3':{'observations'},
+}
+
 def check(id,stage,status,message,**details):return dict(id=id,stage=stage,status=status,message=message,**details)
 def load(path,limit=2_000_000):
     path=Path(path)
@@ -19,7 +29,9 @@ def database_probe(path,budget=.12):
     try:
         db=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=.1)
         db.execute('PRAGMA query_only=ON');db.set_progress_handler(lambda:int(time.monotonic()-started>budget),1000)
-        db.execute('SELECT name FROM sqlite_master LIMIT 1').fetchall()
+        tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not tables or not EXPECTED_TABLES.get(path.name,set())<=tables:
+            return check(path.name,'storage.database','unavailable','Required application schema is missing or empty; no repair attempted.',confirmed=True,checkedAt=now())
         answer=db.execute('PRAGMA quick_check(1)').fetchall()
         if answer!=[('ok',)]:return check(path.name,'storage.database','unavailable','SQLite reported an integrity error; no repair attempted.',confirmed=True)
         return check(path.name,'storage.database','healthy','Bounded SQLite quick_check passed.',checkedAt=now(),scope='Active file/WAL quick_check; backup integrity is checked separately.')

@@ -70,6 +70,10 @@ class OperationalTests(unittest.TestCase):
   p.write_bytes(b'not sqlite');self.assertEqual(database_probe(p)['status'],'unavailable');self.assertEqual(p.read_bytes(),b'not sqlite')
  def test_missing_database_and_backups_not_healthy(self):
   self.assertEqual(database_probe(self.root/'missing')['status'],'unavailable');c=backup_checks(self.root,self.root/'backups',self.root/'off.json');self.assertEqual(c[0]['status'],'unavailable');self.assertEqual(c[1]['status'],'unknown')
+ def test_empty_sqlite_file_or_missing_required_tables_cannot_be_healthy(self):
+  p=self.root/'data/bets.sqlite3';p.touch();self.assertEqual(database_probe(p)['status'],'unavailable');self.assertEqual(p.stat().st_size,0)
+  with sqlite3.connect(p) as db:db.execute('CREATE TABLE bets(x)')
+  before=p.read_bytes();self.assertEqual(database_probe(p)['status'],'unavailable');self.assertEqual(before,p.read_bytes())
  def test_backup_offhost_freshness_and_missing_generation(self):
   name='daily-20261025T030000Z';folder=self.root/'backups'/name;folder.mkdir(parents=True);(folder/'COMPLETE').touch();(self.root/'data/a.sqlite3').touch();(folder/'a.sqlite3').touch();(folder/'manifest.json').write_text(json.dumps({'createdAt':STAMP,'databases':{'a.sqlite3':{'integrity':'ok'}}}));off=self.root/'off.json';off.write_text(json.dumps({'destination':'Black-Box','generation':name,'backupCreatedAt':STAMP,'verifiedAt':STAMP}));self.assertTrue(all(c['status']=='healthy' for c in backup_checks(self.root,folder.parent,off,AT.timestamp())))
   self.assertTrue(all(c['status']!='healthy' for c in backup_checks(self.root,folder.parent,off,AT.timestamp()+31*3600)))
