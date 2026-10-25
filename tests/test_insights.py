@@ -70,7 +70,7 @@ class InsightTests(unittest.TestCase):
    if file=='README.md':
     # This research permits one exact appended block. Original presentation
     # bytes still have to match the prior release; old manifests stay intact.
-    for name in ('portfolio-risk-readme-audit.json','role-monitor-readme-audit.json','model-disagreement-readme-audit.json'):
+    for name in ('recommendation-replay-readme-audit.json','portfolio-risk-readme-audit.json','role-monitor-readme-audit.json','model-disagreement-readme-audit.json'):
      audit=json.loads((R/'docs'/name).read_text());suffix=audit['appendedText'].encode()
      self.assertTrue(suffix and actual.endswith(suffix));self.assertEqual(hashlib.sha256(actual).hexdigest(),audit['currentSha256'])
      self.assertEqual(hashlib.sha256(suffix).hexdigest(),audit['appendedSha256']);actual=actual[:-len(suffix)]
