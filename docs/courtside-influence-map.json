@@ -1537,7 +1537,7 @@
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
         "web/sgp-playground.mjs": "f039a5e1b7f54788fd90d235bc7a792080960ed2f4674b976c23f3b28ff19c1e",
         "web/sgp-playground.js": "c20090dfc77e59687063bc04b5749a5a6d47f42e1ac0dc0bd6d715d5ea32f938",
-        "web/sgp-playground.css": "ceee106b2580f42d507787c4bff9591d249e898091649776c0d8453f164abe24",
+        "web/sgp-playground.css": "0aedd2462a15e3fbcf089053f7ec8ce00a7b9fa8db0757667f8ec85e72c3ef33",
         "web/sgp-playground-worker.mjs": "46b386601fab27baeb05d4b879fb835f5519fb7b69176e6928aec7ca86d23db3"
       },
       "inputs": "Exact selected-game/book cached markets, original Bayesian estimates, compatibility evidence and explicit local sandbox edits",
