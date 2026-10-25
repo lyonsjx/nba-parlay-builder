@@ -10,25 +10,26 @@ from pregame_intelligence import blocked
 from parlay_service import node_optimize
 
 
-def playground_inputs(service,book,gid):
+def playground_inputs(service,book,gid,strict=False):
     if book not in ('fanduel','bet365') or not re.fullmatch(r'\d{10}',str(gid)):
         raise ValueError('Choose one NBA matchup and sportsbook.')
-    now=service.clock();schedule=copy.deepcopy(service.schedule())
-    if not schedule or schedule.get('date')!=tonight_date(now) or schedule.get('stale'):
+    now=service.clock();schedule=copy.deepcopy(service.parlay.schedule() if strict else service.schedule())
+    if not schedule or schedule.get('date')!=tonight_date(now):
         raise ValueError('Tonight’s schedule is unavailable; saved scenarios remain separate.')
     try:age=(now-instant(schedule['fetchedAt'])).total_seconds()
     except (ValueError,TypeError,KeyError):age=float('inf')
-    if not -120<=age<=360:raise ValueError('The schedule cache is aging; the normal collector will update it.')
+    schedule_current=not schedule.get('stale') and -120<=age<=360
+    if strict and not schedule_current:raise ValueError('Current schedule verification is unavailable. Your actual slip is unchanged.')
     pool=service.selected_pool(schedule,book,{'lockedLegs':[]},gid)
     if len(pool['rows'])>4000:raise ValueError('Cached market set exceeds the playground limit.')
-    return {**pool,'book':book,'gameId':gid,'generatedAt':now.isoformat(),'readOnly':True,'providerRequests':0}
+    return {**pool,'book':book,'gameId':gid,'generatedAt':now.isoformat(),'readOnly':True,'providerRequests':0 if not strict else None,'scheduleCurrent':schedule_current,'scheduleFetchedAt':schedule.get('fetchedAt')}
 
 
 def verify_scenario(service,data,engine=node_optimize):
     if not isinstance(data,dict) or set(data)!={'book','gameId','legs'}:raise ValueError('Send the exact scenario selections.')
     legs=data['legs']
     if not isinstance(legs,list) or not 1<=len(legs)<=8:raise ValueError('Copy one to eight milestones.')
-    pool=playground_inputs(service,data['book'],data['gameId']);now=service.clock()
+    pool=playground_inputs(service,data['book'],data['gameId'],strict=True);now=service.clock()
     mapping={(str(r.get('playerId')),r.get('metric'),r.get('threshold')):r for r in pool['rows']}
     current=[];seen=set()
     for leg in legs:
@@ -53,7 +54,7 @@ def verify_scenario(service,data,engine=node_optimize):
     if not isinstance(assessment,dict) or type(assessment.get('blocked')) is not bool or 'status' not in assessment:raise ValueError('Compatibility could not be verified.')
     if assessment.get('blocked') or assessment.get('conflictingObservations'):raise ValueError('Compatibility is blocked or conflicting; review this exact ticket.')
     # Re-read cached schedule/markets after the bounded compatibility check.
-    after=playground_inputs(service,data['book'],data['gameId'])
+    after=playground_inputs(service,data['book'],data['gameId'],strict=True)
     if after['fingerprint']!=pool['fingerprint'] or after['marketSnapshot']!=pool['marketSnapshot']:raise ValueError('Markets changed during validation. Review and copy again.')
     return {'legs':current,'gameId':data['gameId'],'book':data['book'],'checkedAt':service.clock().isoformat(),'compatibility':assessment,'databaseWrites':0}
 

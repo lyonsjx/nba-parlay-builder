@@ -13,6 +13,12 @@ recalculation: no solver runs. That function reuses the production Bayesian row
 snapshot, independence baseline, funding/boost math and compatibility evidence.
 It does not fit or alter a probability. Missing estimates remain unavailable.
 
+An aging same-day scheduler schedule remains available as labelled research
+context. Explicit copy validation calls the existing shared NBA schedule loader
+(not a sportsbook adapter) and requires a current pregame schedule twice around
+compatibility checking. This can refresh NBA schedule data once through its
+existing cache/backoff; it never requests new odds.
+
 The private `GET /api/playground?book=...&game=...` reads the existing
 SelectedGameLab `selected_pool`, candidate aggregation, NBA schedule cache,
 compatibility observations and availability annotations. It never calls select,

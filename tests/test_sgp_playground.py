@@ -9,7 +9,7 @@ NOW=datetime(2026,10,25,15,tzinfo=timezone.utc);GID='0022600112'
 def leg(**extra):return dict(id='101-PTS-10',book='fanduel',gameId=GID,playerId='101',metric='PTS',threshold=10,american=-200,startsAt='2026-10-25T23:00:00+00:00',checkedAt=NOW.isoformat(),**extra)
 class Fixture:
  def __init__(self):
-  self.calls=[];self.rows=[leg()];self.age=NOW.isoformat();self.stale=False;self.fingerprint='same';self.parlay=SimpleNamespace(node=lambda:'node')
+  self.calls=[];self.rows=[leg()];self.age=NOW.isoformat();self.stale=False;self.fingerprint='same';self.parlay=SimpleNamespace(node=lambda:'node',schedule=lambda:self.schedule())
  def clock(self):return NOW
  def schedule(self):return {'date':'2026-10-25','fetchedAt':self.age,'stale':self.stale,'games':[]}
  def selected_pool(self,s,book,c,gid):
@@ -22,9 +22,11 @@ class PlaygroundTests(unittest.TestCase):
    with self.assertRaises(ValueError):playground_inputs(self.service,b,g)
  def test_missing_and_stale_schedule_not_healthy(self):
   self.service.age='2026-10-24T12:00:00Z'
-  with self.assertRaises(ValueError):playground_inputs(self.service,'fanduel',GID)
+  self.assertFalse(playground_inputs(self.service,'fanduel',GID)['scheduleCurrent'])
+  with self.assertRaises(ValueError):playground_inputs(self.service,'fanduel',GID,strict=True)
   self.service.age=NOW.isoformat();self.service.stale=True
-  with self.assertRaises(ValueError):playground_inputs(self.service,'fanduel',GID)
+  self.assertFalse(playground_inputs(self.service,'fanduel',GID)['scheduleCurrent'])
+  with self.assertRaises(ValueError):playground_inputs(self.service,'fanduel',GID,strict=True)
  def test_explicit_verify_returns_current_contract_without_writes(self):
   before=copy.deepcopy(self.payload);v=verify_scenario(self.service,self.payload,self.engine);self.assertEqual(v['legs'],self.service.rows);self.assertEqual(v['databaseWrites'],0);self.assertEqual(self.payload,before)
  def test_mixed_games_books_duplicate_player_stat_and_invalid_contract(self):
