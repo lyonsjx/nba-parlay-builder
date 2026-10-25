@@ -10,6 +10,7 @@ import copy,hashlib,json,math,re,sqlite3,subprocess,threading,time,uuid,shutil,o
 from parlay_service import ParlayService,board_verified,observation_time
 from betlog import instant
 from recommendations import model_context
+from pregame_intelligence import blocked as availability_blocked
 from research_markets import eligible
 from sgp_validation import contract
 from points import quote_is_fresh,BOOKS
@@ -71,7 +72,12 @@ class AdvisorService:
     def get(self,id):
         with self.lock:
             if id not in self.jobs:raise KeyError('Advisor analysis expired; analyze again')
-            return self.public(self.jobs[id])
+            value=self.public(self.jobs[id])
+            r=value.get('result') or {}
+            if not r.get('readOnly'):
+                for key in ('proposals','smallerImprovements'):
+                    if key in r:r[key]=[p for p in r[key] if not any(availability_blocked(self.parlay.context(l),self.clock()) for l in p['ticket']['legs'])]
+            return value
     def submit(self,data):
         snapshot=validate_request(data)
         with self.lock:
@@ -170,7 +176,7 @@ class AdvisorService:
                         try:valid=instant(row.get('checkedAt') or row['updatedAt'])<starts and m.get('version')=='season-blend-v1' and m.get('asOfDate','9999')<=day
                         except (ValueError,TypeError,KeyError):valid=False
                         if not valid:continue
-                    rows.append({**row,'startsAt':game['startsAt'],'gameStatus':1 if read_only else game['status'],'priceStale':bool(blocked or row.get('priceStale'))})
+                    rows.append({**row,'startsAt':game['startsAt'],'gameStatus':1 if read_only else game['status'],'priceStale':bool(blocked or row.get('priceStale'))} if read_only else self.parlay.context({**row,'startsAt':game['startsAt'],'gameStatus':game['status'],'priceStale':bool(blocked or row.get('priceStale'))},game))
             # Recheck the authoritative slate after discovery, never convert a
             # now-started optimization into an actionable pregame recommendation.
             if not read_only:
@@ -183,6 +189,9 @@ class AdvisorService:
             evidence=self.parlay.evidence(book,gid)
             result=self.engine({'slip':snap['slip'],'settings':snap['settings'],'candidates':rows,'coverage':coverage,'evidence':evidence,'readOnly':read_only,'now':self.clock().timestamp()*1000},self.parlay.node())
             result['compatibilityEvidenceHash']=digest(evidence)
+            if not read_only:
+                for key in ('proposals','smallerImprovements'):
+                    result[key]=[p for p in result.get(key,[]) if not any(availability_blocked(self.parlay.context(l),self.clock()) for l in p['ticket']['legs'])]
             if not read_only:
                 try:
                     post=self.parlay.current_schedule();post_game=next((g for g in post['games'] if g['id']==gid),None)
@@ -216,6 +225,7 @@ class AdvisorService:
         proposal=next((p for p in [*r['proposals'],*r['smallerImprovements']] if p['id']==proposal_id),None)
         if not proposal:raise ValueError('Proposal does not belong to this analysis')
         legs=proposal['ticket']['legs'];gid=r['scope']['gameId'];book=r['scope']['book'];schedule=self.parlay.current_schedule();game=next((g for g in schedule['games'] if g['id']==gid),None)
+        if any(availability_blocked(self.parlay.context(l),self.clock()) for l in legs):raise ValueError('A player is now confirmed Out; analyze again')
         if not game or not eligible(game,self.clock()) or any(l['startsAt']!=game['startsAt'] for l in legs):raise ValueError('The game started or changed; analyze again')
         if len(legs)!=r['settings']['legCount'] or any(l['gameId']!=gid or l['book']!=book for l in legs):raise ValueError('Invalid proposal scope')
         priors=self.prior_boards(schedule['date'],book)

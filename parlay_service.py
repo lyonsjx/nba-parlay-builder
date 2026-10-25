@@ -8,6 +8,7 @@ from betlog import instant
 from matchups import tonight_date
 from points import BOOKS,quote_is_fresh
 from recommendations import model_context
+from pregame_intelligence import blocked as availability_blocked
 from research_markets import eligible
 from sgp_validation import validate_ticket,result_tickets
 
@@ -100,7 +101,7 @@ def shared_board_loader(roster_loader,log_loader):
 
 class ParlayService:
     def __init__(self,schedule_loader,scanner,prior_loader,node_path,optimizer=node_optimize,clock=utc,scan_timeout=90,discovery_timeout=180,on_ready=None,evidence_loader=None):
-        self.schedule=schedule_loader;self.scanner=scanner;self.prior=prior_loader;self.node=node_path;self.optimizer=optimizer;self.clock=clock;self.scan_timeout=scan_timeout
+        self.context=lambda row,game=None:row;self.schedule=schedule_loader;self.scanner=scanner;self.prior=prior_loader;self.node=node_path;self.optimizer=optimizer;self.clock=clock;self.scan_timeout=scan_timeout
         self.lock=threading.RLock();self.jobs={};self.cache={};self.active=None;self.discovery_timeout=discovery_timeout;self.on_ready=on_ready;self.evidence=evidence_loader or (lambda book,game:[])
     def submit(self,data):
         c=validate(data);fingerprint=hashlib.sha256(json.dumps(c,sort_keys=True).encode()).hexdigest()
@@ -120,7 +121,12 @@ class ParlayService:
     def get(self,id):
         with self.lock:
             if id not in self.jobs:raise KeyError('Interactive job expired; generate again')
-            return self.public(self.jobs[id])
+            value=self.public(self.jobs[id])
+            for entry in [value,*value.get('gameResults',[])]:
+                r=entry.get('result') or {}
+                if any(availability_blocked(self.context(l),self.clock()) for t in result_tickets(r) for l in t['legs']):
+                    r.update(primary=None,alternatives=[],objectives={},status='availability-changed');r.get('search',{}).update(provenOptimal=False,provenOptimalWithinPool=False,certification='unknown')
+            return value
     def cancel(self,id):
         with self.lock:
             if id not in self.jobs:raise KeyError('Interactive job expired')
@@ -230,7 +236,7 @@ class ParlayService:
                         blocked=blocked or (enabled() and b.get('sourceProvider')!='fanlinewire')
                     for row in b.get('rows',[]):
                         if row.get('gameId')==gid and row.get('metric')==b['metric'] and row.get('book')==c['book'] and row.get('team') in (g['away']['abbreviation'],g['home']['abbreviation']):
-                            rows.append({**row,'startsAt':g['startsAt'],'gameStatus':valid.get(gid,{}).get('status',3),'priceStale':bool(blocked or row.get('priceStale'))})
+                            rows.append(self.context({**row,'startsAt':g['startsAt'],'gameStatus':valid.get(gid,{}).get('status',3),'priceStale':bool(blocked or row.get('priceStale'))},g))
                         else:upstream_removed+=1
                 game_coverage=[coverage[(gid,m)] for m in CORE]
                 game_complete=all(v['status'] in ('ready','empty') for v in game_coverage)
@@ -262,6 +268,11 @@ class ParlayService:
                     result['gameMode']='best-tonight'
                     if not complete:result['warnings'].append('Some game markets are unavailable; the best tonight comparison is limited to loaded SGP pools.')
             def expire():
+                for entry in [*game_results,{'result':result}]:
+                    r=entry['result']
+                    if any(availability_blocked(self.context(l),self.clock()) for t in result_tickets(r) for l in t['legs']):
+                        r.update(primary=None,alternatives=[],objectives={},status='availability-changed');r['search'].update(provenOptimal=False,provenOptimalWithinPool=False,provenInfeasible=False,certification='unknown')
+
                 try:post=self.current_schedule()
                 except RuntimeError:post={'date':None,'games':[]}
                 post_games={g['id']:g for g in post['games'] if eligible(g,self.clock())}
@@ -298,6 +309,7 @@ class ParlayService:
         for entry in job.get('gameResults',[]):tickets+=result_tickets(entry['result'])
         ticket=next((t for t in tickets if t['id']==ticket_id),None)
         if not ticket:raise ValueError('This ticket is not part of the generated result')
+        if any(availability_blocked(self.context(l),self.clock()) for l in ticket['legs']):raise ValueError('A player is now confirmed Out; generate again')
         validate_ticket(ticket,job['settings'],job['settings']['gameId'] if job['settings']['gameMode']=='same-game' else ticket['legs'][0]['gameId'])
         return copy.deepcopy(ticket),copy.deepcopy(job['settings'])
     def verify(self,id,ticket_id):
@@ -308,6 +320,7 @@ class ParlayService:
         ticket=next((t for t in tickets if t['id']==ticket_id),None)
         if not ticket:raise ValueError('This ticket is not part of the generated result')
         game_id=job['settings']['gameId'] if job['settings']['gameMode']=='same-game' else ticket['legs'][0]['gameId']
+        if any(availability_blocked(self.context(l),self.clock()) for l in ticket['legs']):raise ValueError('A player is now confirmed Out; generate again')
         validate_ticket(ticket,job['settings'],game_id)
         s=self.current_schedule();games={g['id']:g for g in s['games'] if eligible(g,self.clock())}
         priors=self.prior(s['date'],job['settings']['book'])

@@ -158,10 +158,16 @@ class ScoringAndGuardTests(unittest.TestCase):
  def test_all_frozen_computations_and_existing_settlement_sources_are_unchanged(self):
   root=Path(__file__).resolve().parents[1];before=json.loads((root/'reports/postgame-diagnostics/before/manifest.json').read_text())
   for rel in ['recommendations.py','betlog.py','shadow_settlement.py','shadow_forecasts.py','exact_shadow.py','research_scheduler.py','web/exact-optimizer.mjs','web/points-math.mjs','web/sgp-compatibility.mjs','minutes_challenger.py']:
-   self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),before[rel],rel)
+   raw=(root/rel).read_bytes()
+   if rel=='research_scheduler.py':
+    hook="                # Supplemental refresh is nonblocking and never changes the frozen collection pool.\n                if getattr(self,'pregame_refresh',None):\n                    try:self.pregame_refresh(schedule)\n                    except Exception:pass\n"
+    self.assertEqual(raw.decode().count(hook),1);raw=raw.decode().replace(hook,'').encode()
+   self.assertEqual(hashlib.sha256(raw).hexdigest(),before[rel],rel)
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
   server=(root/'server.py').read_text()
+  extra="from pregame_http import attach_pregame\nHandler=attach_pregame(Handler,ROOT,PARLAY,RESEARCH,fetch_game_roster,read_shadow_log)\n"
+  self.assertEqual(server.count(extra),1);server=server.replace(extra,'')
   route="        if url.path == '/api/version':\n            return AppAssetHandler.do_GET(self)\n"
   self.assertEqual(server.count(route),1);server=server.replace(route,'')
   hook="# Additive advisor adapter; existing handlers and model/scheduler wiring are unchanged.\nfrom advisor_http import attach_advisor\nHandler.settlement_checkers=[BET_CHECKER,*([SHADOW.settler] if SHADOW else []),*([EXACT_SHADOW.settler] if EXACT_SHADOW else [])]\nHandler=attach_advisor(Handler,PARLAY,ROOT,RESEARCH)\nfrom insights_http import attach_insights\nHandler=attach_insights(Handler,ROOT,MODEL_HEALTH,RESEARCH)\n\n"

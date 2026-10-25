@@ -11,6 +11,7 @@ from matchups import tonight_date
 from research_markets import eligible
 from parlay_service import observation_time,node_optimize
 from player_identity import identity_cache_current
+from pregame_intelligence import blocked as availability_blocked
 from sgp_validation import validate_ticket
 from sgp_pricing_intelligence import quick_quote,safe_context
 
@@ -159,14 +160,14 @@ PRAGMA user_version=1;''')
     offered=[r for r in offered if b.get('season')==schedule['season'] or r.get('recommendation',{}).get('currentSeason')==schedule['season']]
     offered=[r for r in offered if r.get('recommendation',{}).get('currentSeason',schedule['season'])==schedule['season']]
     coverage.append({'metric':metric,'status':b.get('status') if valid else 'unavailable','rows':len(offered),'providerCompleteness':'unknown'})
-    rows += [{**r,'gameStatus':g['status'],'startsAt':g['startsAt']} for r in offered if r.get('book')==book and r.get('gameId')==g['id'] and r.get('metric')==metric]
+    rows += [getattr(self.parlay,'context',lambda row,game:row)({**r,'gameStatus':g['status'],'startsAt':g['startsAt']},g) for r in offered if r.get('book')==book and r.get('gameId')==g['id'] and r.get('metric')==metric]
    evidence=self.parlay.evidence(book,g['id'])
    stable=[]
    for r in rows:
     stamp=r.get('checkedAt') or r.get('updatedAt')
     try:fresh=-120<=(now-instant(stamp)).total_seconds()<=900 and not r.get('priceStale') and not r.get('offerUnavailable')
     except (ValueError,TypeError):fresh=False
-    stable.append({**{k:r.get(k) for k in ('id','book','gameId','playerId','metric','threshold','american','decimal','startsAt','gameStatus','priceStale','offerUnavailable')},'recommendation':{k:r.get('recommendation',{}).get(k) for k in ('status','eligible','estimatedHit','current','prior','priorGames','effectiveGames')},'current':fresh})
+    stable.append({**{k:r.get(k) for k in ('id','book','gameId','playerId','metric','threshold','american','decimal','startsAt','gameStatus','priceStale','offerUnavailable')},'recommendation':{k:r.get('recommendation',{}).get(k) for k in ('status','eligible','estimatedHit','current','prior','priorGames','effectiveGames')},'current':fresh,'availabilityBlocked':availability_blocked(r,now)})
    # Input order, transport timestamps and unrelated UI state cannot cause a search.
    fingerprint=digest({'version':VERSION,'rows':sorted(stable,key=encode),'coverage':coverage,'evidence':evidence,'activeEvidence':[e.get('id') for e in evidence if -120<=(now-instant(e['observedAt'])).total_seconds()<=900],'settings':c,'book':book,'game':g['id']})
    out.append({'game':g,'rows':rows,'coverage':coverage,'evidence':evidence,'fingerprint':fingerprint,'marketSnapshot':digest(rows)})
@@ -243,7 +244,8 @@ PRAGMA user_version=1;''')
    if run['slate']!=tonight_date(now):stale.append('Previous slate')
    for g in run['games']:
     if sorted(e['id'] for e in self.parlay.evidence(book,g['gameId']))!=g.get('evidenceIds',[]):stale.append('Compatibility observations changed; waiting for scheduled recomputation')
-    for l in (g['result'].get('primary') or {}).get('legs',[]):
+    for l in [l for t in [g['result'].get('primary'),*g['result'].get('alternatives',[])] if t for l in t['legs']]:
+     if availability_blocked(getattr(self.parlay,'context',lambda row:row)(l),now):stale.append('Confirmed unavailable player; waiting for scheduled recomputation')
      try:
       if instant(l['startsAt'])<=now or (now-instant(l.get('checkedAt') or l.get('updatedAt'))).total_seconds()>900:stale.append('A game started or market prices need refreshing');break
      except (ValueError,TypeError):stale.append('Market freshness unavailable');break
@@ -259,6 +261,7 @@ PRAGMA user_version=1;''')
   run=json.loads(r[0]);tickets=[t for g in run['games'] for t in [g['result'].get('primary'),*g['result'].get('alternatives',[])] if t];t=next((t for t in tickets if t['id']==ticket_id),None)
   if not t:raise ValueError('Ticket is not in this completed run')
   c={**run['settings'],'book':run['book'],'boost':run['promotion']['boostPercent'] if run.get('promotion') else 0,'gameId':t['legs'][0]['gameId'],'gameMode':'same-game','legCount':len(t['legs']),'optimizerVersion':VERSION,'promotionVersion':run.get('promotion',{}).get('version') if run.get('promotion') else None}
+  if any(availability_blocked(getattr(self.parlay,'context',lambda row:row)(l),self.clock()) for l in t['legs']):raise ValueError('A player is now confirmed Out; wait for refreshed picks')
   validate_ticket(t,c,c['gameId']);return t,c
  def verify(self,id,ticket_id):
   t,c=self.generated(id,ticket_id)

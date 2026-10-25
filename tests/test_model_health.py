@@ -216,5 +216,6 @@ class OperationTests(unittest.TestCase):
   ingestion={k:v for k,v in json.loads((ROOT/'reports/market-coverage-audit/approved-ingestion-hashes.json').read_text()).items() if k in ('points_feed.py','fanline_feed.py','moviodds_feed.py','parlay_service.py','research_markets.py','tests/test_shadow.py','tests/test_expanded_research.py')}
   ingestion['parlay_service.py']=json.loads((ROOT/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())['parlay_service.py']
   ingestion['web_assets.py']=json.loads((ROOT/'reports/deployment-sync/approved-source-hashes.json').read_text())['web_assets.py']
+  ingestion.update(json.loads((ROOT/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
    if p not in allowed:self.assertEqual(digest(ROOT/p),ingestion.get(p,want),p)

@@ -743,3 +743,12 @@ dialog::backdrop { background: #142a3170; backdrop-filter: blur(3px); }
 .research-nav{color:#a9c8cf;font-size:11px;white-space:nowrap;text-decoration:none;padding:12px 4px}.research-nav:hover{color:white}.research-warning{color:#99501e!important}#shadow-collection-status{margin:10px 0;font-size:11px}#shadow-collection-status a{color:#12725b}#shadow-quote-status{font-size:10px;margin:4px 18px}
 
 #duplicate-bet-dialog{width:min(560px,calc(100vw - 24px))}.duplicate-bet-record{padding:10px 0;border-bottom:1px solid var(--border)}.duplicate-bet-record small{display:block;color:var(--muted);margin-top:4px}.duplicate-bet-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:20px}
+
+/* Supplemental pregame context stays compact until opened. */
+.pregame-context{font-size:11px;line-height:1.4;font-weight:400;color:var(--muted,#526a73);margin:4px 0;max-width:100%;white-space:normal}
+.pregame-context>summary{cursor:pointer;list-style:none;color:#73541e;background:#fff5df;border:1px solid #ead8b5;border-radius:4px;padding:2px 6px;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.pregame-context>summary:after{content:" ⓘ"}.pregame-context>div{padding:6px;background:#f7faf9;border:1px solid #dbe5e6;border-radius:4px;min-width:0;overflow-wrap:anywhere}
+.pregame-context p{font-size:11px!important;line-height:1.45!important;margin:4px 0!important;white-space:normal!important}.pregame-out>summary,.pregame-conflict>summary{color:#8e302d;background:#fff0ef;border-color:#e8bab7}
+.auto-legs .pregame-context{flex-basis:100%}.auto-legs>li>div:first-child{flex-wrap:wrap}.pregame-context[open]{position:relative;z-index:2}
+
+.points-grid .pregame-context{margin:4px 0 0}.points-grid .pregame-context>summary{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%;width:auto;overflow-wrap:normal}.points-grid .pregame-context[open]>summary{white-space:normal}

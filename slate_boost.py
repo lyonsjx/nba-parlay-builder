@@ -9,6 +9,7 @@ from boost_store import BoostStore,CORE,digest,utc
 from parlay_service import board_verified,observation_time
 from research_markets import eligible
 from recommendations import model_context
+from pregame_intelligence import blocked as availability_blocked
 from points import quote_is_fresh
 from betlog import instant
 from sgp_feedback import ticket_id
@@ -110,7 +111,7 @@ class SlateBoostService:
                 # categories remain explicit gaps, never confirmed empty.
                 if verified:
                     for r in b.get('rows',[]):
-                        if r.get('book')==book and r.get('gameId')==g['id'] and r.get('metric')==metric and r.get('team') in (g['away']['abbreviation'],g['home']['abbreviation']):rows.append({**r,'startsAt':g['startsAt'],'gameStatus':g['status']})
+                        if r.get('book')==book and r.get('gameId')==g['id'] and r.get('metric')==metric and r.get('team') in (g['away']['abbreviation'],g['home']['abbreviation']):rows.append(getattr(self.parlay,'context',lambda row,game=None:row)({**r,'startsAt':g['startsAt'],'gameStatus':g['status']},g))
             out.append({'gameId':g['id'],'game':g,'gameLabel':g['away']['abbreviation']+' @ '+g['home']['abbreviation'],'candidates':rows,'coverage':coverage,'coverageComplete':all(c['status'] in ('ready','empty') for c in coverage),'compatibilityEvidence':self.parlay.evidence(book,g['id'])})
         return out
     def tick(self):
@@ -172,6 +173,7 @@ class SlateBoostService:
         if not t:return True
         if digest(self.parlay.evidence(p['book'],e['gameId']))!=e['compatibilityHash']:return False
         for l in t['legs']:
+            if availability_blocked(getattr(self.parlay,'context',lambda row,game=None:row)(l),self.clock()):return False
             if l['gameId']!=e['gameId'] or l['book']!=p['book'] or not quote_is_fresh(l.get('checkedAt') or l.get('updatedAt'),self.clock()):return False
             choices=priors.get((e['gameId'],l['metric']),[])
             if not choices:return False

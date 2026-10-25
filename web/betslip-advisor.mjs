@@ -1,3 +1,4 @@
+import {availabilityBlocked} from './pregame-intelligence.mjs';
 // Advisor orchestration only: unchanged Bayesian snapshots and exact solver.
 import {contractKey,playerStatKey,ticketIdentity,deduplicateContracts} from './candidate-pool.mjs';
 import {candidateDiagnostics} from './exact-candidates.mjs';
@@ -62,7 +63,7 @@ export function analyzeSlip({slip,settings={},candidates=[],coverage=[],evidence
   const current=priceAvailable(l,now),verified=known(p)&&m.status==='ready'&&(readOnly||current&&!l.offerUnavailable);
   const concern=original.compatibility.flags.filter(f=>f.affected.includes(contractKey(l))&&f.type!=='potential-correlation');
   const edge=known(p)&&d?p-100/d:null;
-  const label=!verified?'Unavailable':p<s.minHit?'Below preference':concern.length||edge<=0?'Pricing concern':!support.supported||m.evidence==='Limited'||m.roleChanged?'Review':'Strong candidate';
+  const label=availabilityBlocked(l,now)?'Confirmed Out':l.pregame?.availability?.conflict?'Availability conflict':!verified?'Unavailable':p<s.minHit?'Below preference':concern.length||edge<=0?'Pricing concern':!support.supported||m.evidence==='Limited'||m.roleChanged?'Review':'Strong candidate';
   let removal=null;
   if(originals.length>1&&original.probability!==null&&original.decimal!==null){const less=originals.filter(r=>r!==l),part=summary(less,s,evidence,now);const quoteEvidence=original.actualPricing.valid?[...evidence,{quote:original.actualQuote}]:evidence;const contribution=incrementalContribution(less,l,{terms:s,evidence:quoteEvidence,now});removal={probability:part.probability,probabilityChange:part.probability-original.probability,hypotheticalReturn:part.hypotheticalReturn,hypotheticalPayoutChange:part.hypotheticalReturn-original.hypotheticalReturn,actualQuotedPayoutChange:contribution.actualQuotedPayoutChange===null?null:-contribution.actualQuotedPayoutChange,knownPricingRedundancy:contribution.zeroActualContribution,logicalRedundancy:contribution.logicallyRedundant,explanation:contribution.explanation};}
   return {key:contractKey(l),leg:l,label,probability:known(p)?p/100:null,breakEven:d?1/d:null,edgePP:edge,interval:known(m.lower)&&known(m.upper)?{lower:m.lower/100,upper:m.upper/100,level:m.intervalLevel||90}:null,

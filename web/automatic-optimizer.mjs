@@ -1,3 +1,4 @@
+import {availabilityBlocked} from './pregame-intelligence.mjs';
 // Interactive preference search only. No estimator, feed or frozen cohort imports.
 import {contractKey,playerStatKey,ticketIdentity,deduplicateContracts} from './candidate-pool.mjs';
 import {legDecimal,priceAvailable,isInPlay,americanOdds} from './points-math.mjs';
@@ -33,6 +34,7 @@ export function prepare(rows,input){
   if(c.gameId&&r.gameId!==c.gameId){removed.wrongGame++;continue;}
   if(c.promotion&&!c.promotion.markets.includes(r.metric)){removed.invalid++;continue;}
   if(r.gameStatus!==1||isInPlay(r,now)||!priceAvailable(r,now)){removed.staleOrStarted++;continue;}
+  if(availabilityBlocked(r,now)){removed.confirmedUnavailable=(removed.confirmedUnavailable||0)+1;continue;}
   const m=r.recommendation;
   if(m?.status!=='ready'||m.eligible!==true||!Number.isFinite(m.estimatedHit)||m.estimatedHit<0||m.estimatedHit>100){removed.unavailableModel++;continue;}
   if(c.hardMinHit!==null&&m.estimatedHit<c.hardMinHit){removed.explicitFloor++;continue;}

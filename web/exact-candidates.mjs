@@ -1,3 +1,4 @@
+import {availabilityBlocked} from './pregame-intelligence.mjs';
 // Interactive policy only. The frozen research candidate module is unchanged.
 import {CORE_METRICS,contractKey,playerStatKey,deduplicateContracts,validContract} from './candidate-pool.mjs';
 import {legDecimal,priceAvailable,isInPlay} from './points-math.mjs';
@@ -8,6 +9,7 @@ export function candidateDiagnostics(rows,{book,minHit=70,minDecimal=1.2,positiv
   try{return r.book===book&&/^\d{10}$/.test(String(r.gameId))&&/^\d+$/.test(String(r.playerId||''))&&metrics.includes(r.metric)&&Number.isInteger(r.threshold)&&r.threshold>0&&!!r.id&&Number.isFinite(Date.parse(r.startsAt))&&legDecimal(r)>1;}catch{return false;}
  }],['freshPregame',r=>r.gameStatus===1&&!isInPlay(r,now)&&priceAvailable(r,now)],
  ['usableModel',r=>{const m=r.recommendation;return m?.status==='ready'&&m.eligible===true&&Number.isFinite(m.estimatedHit)&&m.estimatedHit>=0&&m.estimatedHit<=100&&Number.isFinite(m.lower)&&m.lower>=0&&m.lower<=m.estimatedHit;}],
+ ['availability',r=>!availabilityBlocked(r,now)],
  ['historySupport',r=>interactiveEvidence(r).supported],
  ['hitThreshold',r=>r.recommendation?.estimatedHit>=minHit],
  ['oddsThreshold',r=>{try{return legDecimal(r)+1e-12>=minDecimal;}catch{return false;}}],

@@ -1,0 +1,135 @@
+"""Descriptive, timestamped pregame evidence; no probability adjustment or fitting."""
+from datetime import datetime,timedelta,timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+import copy,hashlib,json,math,statistics,threading,time
+from points import canonical_name
+from player_identity import VERIFIED_NAME_ALIASES
+from recommendations import role_context,model_context
+from pregame_sources import PublicSources,instant
+VERSION='pregame-availability-role-v1'
+ET=ZoneInfo('America/Toronto')
+def utc():return datetime.now(timezone.utc)
+def fresh_record(r,game,now,limit=3600):
+ try:
+  tip=instant(game['startsAt']);published=instant(r['reportedAt']);retrieved=instant(r['retrievedAt'])
+  return now<tip and game.get('status')==1 and published<tip and retrieved<tip and 0<=(now-published).total_seconds()<=limit and 0<=(now-retrieved).total_seconds()<=1200 and (not r.get('gameScoped') or r.get('gameDate')==tip.astimezone(ET).date().isoformat() and r.get('matchup')==game['away']['abbreviation']+'@'+game['home']['abbreviation'])
+ except (KeyError,ValueError,TypeError):return False
+def classify(records,game,now,verified=True):
+ # Only current official game-scoped Out can exclude a recommendation. ESPN is
+ # a timestamped cross-check, never a reason to turn old season injuries into Out.
+ active=[r for r in records if fresh_record(r,game,now)] if verified else []
+ official=[r for r in active if r.get('confirmed') and r.get('gameScoped')]
+ chosen=official or active
+ statuses={r['status'] for r in active};conflict=len(statuses)>1
+ status='Unknown' if conflict or not chosen else chosen[-1]['status']
+ unavailable=any(r['status']=='Out' for r in official)
+ deadlines=[min(instant(r['reportedAt'])+timedelta(seconds=3600),instant(r['retrievedAt'])+timedelta(seconds=1200),instant(game['startsAt'])) for r in official if r['status']=='Out']
+ return {'status':status,'current':bool(active),'conflict':conflict,'confirmedUnavailable':unavailable,'blockedUntil':max(deadlines).isoformat() if deadlines else None,'evidence':records,'warnings':(['Conflicting availability reports; verify before betting'] if conflict else [])+(['Availability information is stale or not pregame'] if records and not active else ['Availability unknown; absence is not confirmation'] if not records else [])+([status+' — participation needs checking'] if status in ('Questionable','Doubtful','Probable') else [])}
+def role_summary(current,prior,day,team,team_schedule=(),team_id=None,schedule_current=False):
+ def valid(gs):
+  return sorted([g for g in gs if str(g.get('date','9999'))<day and isinstance(g.get('MIN'),(int,float)) and math.isfinite(g['MIN']) and 0<g['MIN']<=80],key=lambda g:(g['date'],str(g.get('id',''))),reverse=True)
+ current=valid(current);prior=valid(prior);history=sorted(current+prior,key=lambda g:(g['date'],str(g.get('id',''))),reverse=True);recent=history[:10];five=recent[:5]
+ values=[g['MIN'] for g in recent];warnings=[]
+ role=role_context(current,prior,team);mean=statistics.mean(values) if values else None;sd=statistics.pstdev(values) if values else None
+ if len(recent)<5:warnings.append('Limited recent playing-time history')
+ if role['roleChanged']:warnings.append('Team or playing-time role changed')
+ if mean and sd/mean>=.25:warnings.append('Recent minutes vary substantially')
+ delta=statistics.mean([g['MIN'] for g in five])-statistics.mean([g['MIN'] for g in recent[5:]]) if len(recent)==10 else None
+ if delta is not None and abs(delta)>=5:warnings.append('Recent minutes shifted '+('up' if delta>0 else 'down'))
+ team_n=sum(g.get('team')==team for g in current)
+ if team_n<5:warnings.append('Fewer than five current-season appearances with this team')
+ previous_dates=[instant(g['startsAt']).astimezone(ET).date() for g in team_schedule if str(team_id) in g.get('teams',[]) and instant(g['startsAt']).astimezone(ET).date().isoformat()<day and g.get('status')==3] if schedule_current else []
+ rest=(datetime.fromisoformat(day).date()-max(previous_dates)).days-1 if previous_dates else None
+ if rest==0:warnings.append('Team is on a back-to-back')
+ quant=lambda q:sorted(values)[round((len(values)-1)*q)] if values else None
+ return {'method':'Descriptive completed-appearance minutes; not a minutes projection','sample':len(recent),'last5Mean':statistics.mean([g['MIN'] for g in five]) if five else None,'last10Mean':mean,'last10SD':sd,'p10':quant(.1),'p90':quant(.9),'recentChange':delta,'currentTeamAppearances':team_n,'historyThrough':recent[0]['date'] if recent else None,'teamRestDays':rest,'backToBack':rest==0 if rest is not None else None,'roleIndicators':role,'warnings':warnings}
+def blocked(row,now=None):
+ a=(row.get('pregame') or {}).get('availability') or {}
+ try:return a.get('confirmedUnavailable') is True and instant(a['blockedUntil'])>(now or utc()) and instant(row['startsAt'])>(now or utc())
+ except (KeyError,ValueError,TypeError):return False
+class PregameService:
+ def __init__(self,root,roster_loader,log_reader,sources=None,clock=utc):
+  self.root=Path(root);self.path=self.root/'data/pregame-intelligence';self.roster=roster_loader;self.logs=log_reader;self.sources=sources or PublicSources();self.clock=clock
+  self.lock=threading.RLock();self.active=False;self.next_at=0;self.snapshot={};self.games={};self.rosters={};self.last_error=None;self.annotations={}
+  try:self.snapshot=json.loads((self.path/'latest.json').read_text())
+  except (OSError,ValueError):pass
+ def request(self,schedule):
+  now=self.clock();future=[g for g in schedule.get('games',[]) if g.get('status')==1 and instant(g['startsAt'])>now]
+  with self.lock:
+   self.games.update({g['id']:g for g in schedule.get('games',[])})
+   if not future or self.active or time.monotonic()<self.next_at:return
+   self.active=True;self.next_at=time.monotonic()+(300 if any((instant(g['startsAt'])-now).total_seconds()<7200 for g in future) else 900)
+  threading.Thread(target=self.refresh,args=(future,),name='courtside-pregame-evidence',daemon=True).start()
+ def refresh(self,games):
+  try:
+   now=self.clock();snapshot=self.sources.fetch(now);rosters={}
+   present={s['source'] for s in snapshot.get('sources',[])}
+   snapshot['sources']=snapshot.get('sources',[])+[s for s in self.snapshot.get('sources',[]) if s['source'] not in present] # retain original timestamps after a source failure
+   for game in games:
+    try:
+     roster=self.roster(game['id']);rosters[game['id']]=roster
+    except Exception:continue
+   # Keep source rows unmapped until a single exact NBA roster match exists.
+   snapshot.update(version=VERSION,rosters=rosters)
+   raw=json.dumps(snapshot,sort_keys=True,allow_nan=False);key=hashlib.sha256(raw.encode()).hexdigest();snapshot['snapshotId']=key
+   self.path.mkdir(parents=True,exist_ok=True);archive=self.path/(key+'.json')
+   if not archive.exists():archive.write_text(json.dumps(snapshot,allow_nan=False))
+   tmp=self.path/'latest.tmp';tmp.write_text(json.dumps(snapshot,allow_nan=False));tmp.replace(self.path/'latest.json')
+   with self.lock:self.snapshot=snapshot;self.last_error=None
+  except Exception as e:
+   with self.lock:self.last_error=type(e).__name__
+  finally:
+   with self.lock:self.active=False
+ def annotate(self,row,game=None):
+  now=self.clock();row=copy.deepcopy(row);game=game or self.games.get(str(row.get('gameId'))) or {'id':row.get('gameId'),'startsAt':row.get('startsAt'),'status':row.get('gameStatus'),'away':{'abbreviation':''},'home':{'abbreviation':''}}
+  with self.lock:snapshot=self.snapshot
+  cachekey=(game['id'],str(row.get('playerId')),row.get('team'),row.get('teamId'),snapshot.get('snapshotId'),int(now.timestamp()//30))
+  with self.lock:cached=self.annotations.get(cachekey)
+  if cached:return {**row,'pregame':copy.deepcopy(cached)}
+  roster=snapshot.get('rosters',{}).get(game['id'],{});side=next((s for s in roster.get('teams',[]) if s.get('team',{}).get('abbreviation')==row.get('team')),None)
+  members=[m for m in (side or {}).get('players',[]) if str(m['id'])==str(row.get('playerId'))]
+  try:roster_current=0<=(now-instant(side['fetchedAt'])).total_seconds()<=3600 and not side.get('stale') and not roster.get('scheduleStale')
+  except (KeyError,TypeError,ValueError):roster_current=False
+  verified=bool(str(row.get('playerId') or '').isdigit() and len(members)==1 and roster_current and (not row.get('teamId') or str(row['teamId'])==str((side or {}).get('team',{}).get('id'))))
+  name=members[0]['name'] if members else row.get('name','');records=[]
+  for source in snapshot.get('sources',[]):
+   for r in source.get('records',[]):
+    alias=VERIFIED_NAME_ALIASES.get(canonical_name(r['name']))
+    exact=canonical_name(r['name'])==canonical_name(name) or alias and alias==str(row.get('playerId'))
+    # A duplicate roster name must remain unknown even if IDs are present.
+    unique=sum(canonical_name(m['name'])==canonical_name(name) for m in (side or {}).get('players',[]))==1
+    if r.get('team')==row.get('team') and exact and unique:records.append(r)
+  availability=classify(records,game,now,verified)
+  if not verified:availability['warnings'].append('NBA identity or current team assignment is not verified')
+  try:
+   ctx=model_context(instant(game['startsAt']).astimezone(ET).date().isoformat(),game);day=ctx['asOfDate']
+   cur=self.logs(str(row.get('playerId')),ctx['currentSeason'],ctx['seasonType']) or {};prior=self.logs(str(row.get('playerId')),ctx['priorSeason'],ctx['seasonType']) or {}
+   sched_current=bool(snapshot.get('scheduleRetrievedAt') and 0<=(now-instant(snapshot['scheduleRetrievedAt'])).total_seconds()<21600)
+   role=role_summary(cur.get('games',[]),prior.get('games',[]),day,row.get('team'),snapshot.get('teamSchedule',[]),(side or {}).get('team',{}).get('id'),sched_current)
+   if cur.get('stale') or prior.get('stale'):role['warnings'].append('Saved minutes history may be stale')
+  except (ValueError,KeyError,TypeError):role={'warnings':['Minutes context unavailable'],'sample':0}
+  lineup={'status':'Unknown','confirmed':False,'reason':'No current verified pre-tip lineup announcement','warnings':[]}
+  for lg in snapshot.get('lineups',{}).get('games',[]):
+   if str(lg.get('gameId'))!=str(game['id']) or lg.get('gameStatus')!=1 or not verified:continue
+   for key in ('awayTeam','homeTeam'):
+    side_data=lg.get(key,{})
+    if str(side_data.get('teamId'))!=str(row.get('teamId') or (side or {}).get('team',{}).get('id')):continue
+    match=[p for p in side_data.get('players',[]) if str(p.get('personId'))==str(row.get('playerId')) and str(p.get('teamId'))==str(side_data.get('teamId'))]
+    try:current=0<=(now-instant(snapshot['retrievedAt'])).total_seconds()<=1200 and instant(snapshot['retrievedAt'])<instant(game['startsAt']) and game.get('status')==1 and now<instant(game['startsAt'])
+    except (ValueError,KeyError,TypeError):current=False
+    if len(match)==1 and current and match[0].get('lineupStatus') in ('Confirmed','Projected','Expected'):
+     p=match[0];confirmed=p.get('lineupStatus')=='Confirmed'
+     lineup={'status':'Confirmed starter' if confirmed else 'Projected starter','confirmed':confirmed,'retrievedAt':snapshot['retrievedAt'],'providerTimestamp':p.get('timestamp'),'providerTimestampTimezone':'Unspecified; not used as chronological evidence','sourceUrl':snapshot.get('lineupUrl'),'warnings':[] if confirmed else ['Starting lineup is projected']}
+  row['pregame']={'version':VERSION,'snapshotId':snapshot.get('snapshotId'),'assessedAt':now.isoformat(),'retrievedAt':snapshot.get('retrievedAt'),'identityVerified':verified,'availability':availability,'role':role,'lineup':lineup,'probabilitiesAdjusted':False}
+  with self.lock:
+   if len(self.annotations)>4096:self.annotations.clear()
+   self.annotations[cachekey]=row['pregame']
+  return row
+ def report(self):
+  rows=[]
+  with self.lock:games=list(self.games.values());snap=self.snapshot
+  for game in games:
+   for side in snap.get('rosters',{}).get(game['id'],{}).get('teams',[]):
+    for m in side.get('players',[]):rows.append(self.annotate({'playerId':str(m['id']),'name':m['name'],'team':side['team']['abbreviation'],'teamId':side['team']['id'],'gameId':game['id'],'startsAt':game['startsAt'],'gameStatus':game['status']},game))
+  return {'version':VERSION,'assessedAt':self.clock().isoformat(),'snapshotId':snap.get('snapshotId'),'retrievedAt':snap.get('retrievedAt'),'refreshing':self.active,'error':self.last_error,'sourceErrors':snap.get('errors',[]),'players':rows,'probabilitiesAdjusted':False,'lineupCoverage':'NBA public daily lineups; explicit Confirmed only, observed before tipoff'}

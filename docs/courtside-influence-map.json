@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "a6b4fd8b84b685a802e198326551c3392a49d8ad05048abd9611d5806558f8a9",
+        "server.py": "f24c00ee217e8f1647a11e9666b7105d0a83b8063af9aef390270c4770c5056a",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
@@ -69,7 +69,7 @@
         "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
       },
       "sourceHashes": {
-        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "9699985f83d3d6926a88be71a2b028f04049d2c0ce180d545634fc2ef068ab50",
+        "web/points.js": "f04d40d6e052174189877ed4e6d9dc6693a59034f23598f04aed395b34647726",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
@@ -145,8 +145,8 @@
       "sourceHashes": {
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
         "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
-        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
-        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "automatic_parlay.py": "f083717a257868da9508395b0f649ee780d4b16c301834560a9fbacbe1e615b0",
+        "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
@@ -180,7 +180,7 @@
         "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
       },
       "sourceHashes": {
-        "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
+        "parlay_service.py": "acd2b73f1abb2d83b5833eb194a1b9a09ba0acd614702564fce85b1d9cd20423",
         "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
@@ -333,9 +333,9 @@
         "web/betslip-advisor.js": "70916b4f62505fcb6a8347ecece7860ce422f2bc9ded17a94a33bf746524a81c"
       },
       "sourceHashes": {
-        "betslip_advisor.py": "5dcc70df8c0f2452e809f8cc273750edf59e1018c961366c83bdd1afcf8e38f1",
+        "betslip_advisor.py": "35acca09787aa9d0eef3c9acd2bb18aea15360723cdb08c3494d939d242a2b3e",
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "web/betslip-advisor.js": "70916b4f62505fcb6a8347ecece7860ce422f2bc9ded17a94a33bf746524a81c"
+        "web/betslip-advisor.js": "a4111d88bfd0fdd0e7830c1e0d2475385ae3315c0f71cbdf1975d444fefff78f"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -370,7 +370,7 @@
         "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
       },
       "sourceHashes": {
-        "slate_boost.py": "96c0865d4473c469ae5b2233720992bcd45f52df47f0b1feb316647440365691",
+        "slate_boost.py": "425a3b205ce39af092517a2ef57f72ed3fa49f53700d625ba8e8b3528cd02287",
         "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
         "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
       },
@@ -957,7 +957,7 @@
       },
       "sourceHashes": {
         "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
-        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e"
+        "research_scheduler.py": "fc760e8671931c265207986cf689706cfdcf2504f80be2a1a4ab770b8e9a42c5"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1163,8 +1163,8 @@
         "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4"
       },
       "sourceHashes": {
-        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e",
-        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4"
+        "research_scheduler.py": "fc760e8671931c265207986cf689706cfdcf2504f80be2a1a4ab770b8e9a42c5",
+        "automatic_parlay.py": "f083717a257868da9508395b0f649ee780d4b16c301834560a9fbacbe1e615b0"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1195,7 +1195,7 @@
         "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
       },
       "sourceHashes": {
-        "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
+        "web/parlay-lab.js": "1dc3875f4fb0e51bbf7f64b37748076c2b01406efb56310bcd52397d516315cc"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     }

@@ -1,3 +1,4 @@
+import {availabilityBlocked} from './pregame-intelligence.mjs';
 import {priceAvailable,priceSelectable,isInPlay,legDecimal} from './points-math.mjs';
 
 // At least 20% individual-leg profit: -500 American / 1.20 decimal.
@@ -5,6 +6,7 @@ import {priceAvailable,priceSelectable,isInPlay,legDecimal} from './points-math.
 export const DEFAULT_MIN_LEG_DECIMAL=1.2;
 
 export function candidateKind(row,now=Date.now()){
+ if(availabilityBlocked(row,now))return null;
  const model=row.recommendation;
  if(model?.status!=='ready'||!Number.isFinite(model.estimatedHit)||!priceSelectable(row))return null;
  return model.eligible&&priceAvailable(row,now)&&!isInPlay(row,now)&&row.gameStatus!==3?'ranked':'reference';

@@ -507,6 +507,8 @@ Handler.settlement_checkers=[BET_CHECKER,*([SHADOW.settler] if SHADOW else []),*
 Handler=attach_advisor(Handler,PARLAY,ROOT,RESEARCH)
 from insights_http import attach_insights
 Handler=attach_insights(Handler,ROOT,MODEL_HEALTH,RESEARCH)
+from pregame_http import attach_pregame
+Handler=attach_pregame(Handler,ROOT,PARLAY,RESEARCH,fetch_game_roster,read_shadow_log)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

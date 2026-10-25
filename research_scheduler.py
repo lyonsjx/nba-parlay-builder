@@ -52,6 +52,10 @@ class ResearchScheduler:
             try:
                 schedule=self.pipeline.schedule_loader()
                 if schedule.get('date')!=tonight_date(now) or schedule.get('stale') or (now-instant(schedule['fetchedAt'])).total_seconds()>360:raise RuntimeError('Current NBA schedule is stale or unavailable')
+                # Supplemental refresh is nonblocking and never changes the frozen collection pool.
+                if getattr(self,'pregame_refresh',None):
+                    try:self.pregame_refresh(schedule)
+                    except Exception:pass
                 self.schedule=schedule;self.last_check=now;self.health.update(lastScheduleSuccess=now.isoformat(),error=None)
                 self.state.event('schedule_success',{'date':schedule['date'],'games':len(schedule['games']),'fetchedAt':schedule['fetchedAt']})
             except Exception as error:self.health['error']=str(error);self.state.event('schedule_error',{'error':str(error)})

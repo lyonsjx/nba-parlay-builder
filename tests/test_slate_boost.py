@@ -136,4 +136,5 @@ class HttpAndProtectionTests(unittest.TestCase):
    if rel in ('server.py','web/automatic-lab.js','web/parlay-lab.js','web/model-health.html','web/postgame-diagnostics.html','web/mobile-shell.js'):h=json.loads((root/'reports/courtside-insights/approved-presentation-hashes.json').read_text())[rel]
    if rel in ('parlay_service.py',):h=json.loads((root/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())[rel]
    if rel in ('web_assets.py','server.py'):h=json.loads((root/'reports/deployment-sync/approved-source-hashes.json').read_text())[rel]
+   h=json.loads((root/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    if rel not in allowed:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),h,rel)
