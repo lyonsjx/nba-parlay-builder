@@ -1241,7 +1241,7 @@
         "web/postgame-diagnostics.html"
       ],
       "sourceHashes": {
-        "web/portfolio-risk.mjs": "8a6c2954623a345fbe536cc5a4f69583b3c60f0cf9d95f72e725e66890983301",
+        "web/portfolio-risk.mjs": "97f799dfb99c00f4c1be89501c0dcf72af931ec4d171c27302645f0b1fd1426d",
         "web/portfolio-risk-ui.mjs": "e95229bb121cee69c848a64e70baf0cb4444232343d0bd6257101d575a93f5e5",
         "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
         "web/postgame-diagnostics.html": "98f8fa11f1919f21a5a440ac23def6fb6465f4e6c4adc2ea3c11979fde6878b0"

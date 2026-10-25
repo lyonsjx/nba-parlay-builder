@@ -1,13 +1,13 @@
 {
   "scope": "Exact static portfolio/presentation and additive audit bytes; prior historical manifests and production mathematics untouched",
   "sourceHashes": {
-    "web/portfolio-risk.mjs": "8a6c2954623a345fbe536cc5a4f69583b3c60f0cf9d95f72e725e66890983301",
+    "web/portfolio-risk.mjs": "97f799dfb99c00f4c1be89501c0dcf72af931ec4d171c27302645f0b1fd1426d",
     "web/portfolio-risk-ui.mjs": "e95229bb121cee69c848a64e70baf0cb4444232343d0bd6257101d575a93f5e5",
     "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
     "web/postgame-diagnostics.html": "98f8fa11f1919f21a5a440ac23def6fb6465f4e6c4adc2ea3c11979fde6878b0",
-    "docs/courtside-influence-map.json": "7c59cafed6c617bbbc62afad3592091b30c9d776ecbf07938089374312e99d25",
+    "docs/courtside-influence-map.json": "63b2e47680959eb88a54d1d3bba4999a7629ea75e1dcbf370efaf727cb49905c",
     "tests/test_insights.py": "98bd63e6729c96826a746170c85160164d29e99e85e3574f4d5b01c7735aeaa2",
-    "tests/test_portfolio_risk.mjs": "a31014d61c461093f3caea696a1a020f0a52537013ec1bd281c0f863b708c37f",
+    "tests/test_portfolio_risk.mjs": "7d8038c0cb73eec1e3cd8e1efb3475926f1480ec4357b68cbc9170304de0e034",
     "tests/test_slate_boost.py": "51bba7391b75947ccbd6531382b2fc90d0b3c13ea7e2aa077f5d305d4f17bb21"
   }
 }

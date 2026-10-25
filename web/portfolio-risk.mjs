@@ -3,6 +3,7 @@ export const VERSION='sgp-portfolio-risk-v1';
 export const COMPONENTS={PTS:['PTS'],REB:['REB'],AST:['AST'],FG3M:['FG3M'],PRA:['PTS','REB','AST'],PR:['PTS','REB'],PA:['PTS','AST'],RA:['REB','AST'],STL:['STL'],BLK:['BLK'],TOV:['TOV']};
 const teams=new Set('ATL BOS BKN CHA CHI CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHX POR SAC SAS TOR UTA WAS'.split(' '));
 const aliases={WSH:'WAS',BRK:'BKN',CHO:'CHA',PHO:'PHX',NO:'NOP',NY:'NYK',GS:'GSW',SA:'SAS'};
+const hasMetric=k=>typeof k==='string'&&Object.hasOwn(COMPONENTS,k);
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 export function cents(v){if(!finite(v)||v<0)return null;const n=Math.round(v*100);return Number.isSafeInteger(n)&&Math.abs(v*100-n)<.00001?n:null;}
 export function validDay(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;}
@@ -34,7 +35,7 @@ export function normalizeWagers(records,{source,includeArchived=false,now=new Da
   if((r.currency||'CAD')!=='CAD'){quality.otherCurrencies++;continue;}
   const legs=[],identities=new Set();let complete=true;
   for(const raw of r.legs){
-   if(!raw||!/^\d{10}$/.test(raw.gameId)||!COMPONENTS[raw.metric]||!Number.isSafeInteger(raw.threshold)||raw.threshold<=0||raw.threshold>1000){quality.invalidLegs++;complete=false;continue;}
+   if(!raw||!/^\d{10}$/.test(raw.gameId)||!hasMetric(raw.metric)||!Number.isSafeInteger(raw.threshold)||raw.threshold<=0||raw.threshold>1000){quality.invalidLegs++;complete=false;continue;}
    const playerId=String(raw.playerId||'');if(!/^\d+$/.test(playerId)){quality.missingPlayerIds++;complete=false;}
    const l={gameId:raw.gameId,playerId:/^\d+$/.test(playerId)?playerId:null,name:String(raw.name||'Unidentified player').slice(0,100),metric:raw.metric,threshold:raw.threshold,gameLabel:String(raw.gameLabel||raw.gameId).slice(0,100),startsAt:raw.startsAt};
    // Missing IDs never merge names into a supposedly verified player identity.
@@ -52,7 +53,7 @@ export function normalizeWagers(records,{source,includeArchived=false,now=new Da
 // Bounds implied by one exact final total. All stats are nonnegative counts.
 // FG3M also entails at least 3 points per made three; the converse is only a bound.
 export function outcomeBounds(observed,total,target){
- if(!COMPONENTS[observed]||!COMPONENTS[target]||!Number.isSafeInteger(total)||total<0)throw Error('Use a supported statistic and a non-negative whole-number final total.');
+ if(!hasMetric(observed)||!hasMetric(target)||!Number.isSafeInteger(total)||total<0)throw Error('Use a supported statistic and a non-negative whole-number final total.');
  if(observed===target)return {min:total,max:total};
  const a=COMPONENTS[observed],b=COMPONENTS[target];let min=0,max=null;
  if(a.every(x=>b.includes(x)))min=total;
