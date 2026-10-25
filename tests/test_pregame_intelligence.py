@@ -3,7 +3,7 @@ import copy,json,tempfile,threading,time,unittest
 from pathlib import Path
 from datetime import datetime,timedelta,timezone
 from pregame_sources import official_records,official_url,espn_records,PublicSources
-from pregame_intelligence import PregameService,classify,role_summary,blocked
+from pregame_intelligence import PregameService,classify,role_summary,blocked,lineup_changes
 NOW=datetime(2026,10,24,21,tzinfo=timezone.utc)
 GAME={'id':'0022600100','status':1,'startsAt':'2026-10-24T23:00:00Z','away':{'id':'1','abbreviation':'BOS'},'home':{'id':'2','abbreviation':'NYK'}}
 ROW={'playerId':'100','name':'Sample Player','team':'BOS','teamId':'1','gameId':GAME['id'],'gameStatus':1,'startsAt':GAME['startsAt'],'recommendation':{'estimatedHit':85,'lower':70,'eligible':True}}
@@ -123,3 +123,11 @@ class HttpTests(unittest.TestCase):
     with self.assertRaises(HTTPError) as r:urlopen(Request(url+'/api/pregame',headers={'Host':'evil.example'}))
     self.assertEqual(r.exception.code,403)
    finally:http.shutdown();http.server_close();t.join()
+
+class LineupChangeTests(unittest.TestCase):
+ def test_complete_announcements_changed_but_final_or_partial_feed_is_not_pregame_evidence(self):
+  def snapshot(ids,state=1):return {'retrievedAt':NOW.isoformat(),'lineups':{'games':[{'gameId':GAME['id'],'gameStatus':state,'awayTeam':{'teamId':'1','players':[{'personId':i,'teamId':'1','lineupStatus':'Confirmed'} for i in ids]}}]}}
+  old=snapshot(range(1,6));old['retrievedAt']=(NOW-timedelta(minutes=5)).isoformat();new=snapshot(range(2,7))
+  changes=lineup_changes(old,new,[GAME],NOW);self.assertEqual(len(changes),1);self.assertEqual(changes[0]['playerIds'],['1','6'])
+  self.assertEqual(lineup_changes(old,snapshot(range(2,6)),[GAME],NOW),[])
+  self.assertEqual(lineup_changes(old,snapshot(range(2,7),3),[GAME],NOW),[])

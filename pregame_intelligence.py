@@ -44,6 +44,25 @@ def role_summary(current,prior,day,team,team_schedule=(),team_id=None,schedule_c
  if rest==0:warnings.append('Team is on a back-to-back')
  quant=lambda q:sorted(values)[round((len(values)-1)*q)] if values else None
  return {'method':'Descriptive completed-appearance minutes; not a minutes projection','sample':len(recent),'last5Mean':statistics.mean([g['MIN'] for g in five]) if five else None,'last10Mean':mean,'last10SD':sd,'p10':quant(.1),'p90':quant(.9),'recentChange':delta,'currentTeamAppearances':team_n,'historyThrough':recent[0]['date'] if recent else None,'teamRestDays':rest,'backToBack':rest==0 if rest is not None else None,'roleIndicators':role,'warnings':warnings}
+def lineup_changes(previous,current,games,now):
+ """Compare complete pre-tip announcements, never infer a bench from missing rows."""
+ try:
+  before_at=instant(previous['retrievedAt']);after_at=instant(current['retrievedAt'])
+ except (KeyError,ValueError,TypeError):return []
+ result=[]
+ for game in games:
+  if game.get('status')!=1 or not before_at<after_at<=now<instant(game['startsAt']):continue
+  old=next((g for g in previous.get('lineups',{}).get('games',[]) if str(g.get('gameId'))==game['id'] and g.get('gameStatus')==1),{})
+  new=next((g for g in current.get('lineups',{}).get('games',[]) if str(g.get('gameId'))==game['id'] and g.get('gameStatus')==1),{})
+  for side in ('away','home'):
+   team=str(game[side]['id'])
+   def ids(raw):
+    t=raw.get(side+'Team',{})
+    if str(t.get('teamId'))!=team:return set()
+    return {str(p['personId']) for p in t.get('players',[]) if str(p.get('personId','')).isdigit() and str(p.get('teamId'))==team and p.get('lineupStatus') in ('Confirmed','Projected','Expected')}
+   a,b=ids(old),ids(new)
+   if len(a)==len(b)==5 and a!=b:result.append({'gameId':game['id'],'teamId':team,'playerIds':sorted(a^b),'previousStarterIds':sorted(a),'currentStarterIds':sorted(b),'observedAt':after_at.isoformat(),'previousObservedAt':before_at.isoformat()})
+ return result
 def blocked(row,now=None):
  a=(row.get('pregame') or {}).get('availability') or {}
  try:return a.get('confirmedUnavailable') is True and instant(a['blockedUntil'])>(now or utc()) and instant(row['startsAt'])>(now or utc())
@@ -72,6 +91,7 @@ class PregameService:
     except Exception:continue
    # Keep source rows unmapped until a single exact NBA roster match exists.
    snapshot.update(version=VERSION,rosters=rosters)
+   snapshot['lineupChanges']=lineup_changes(self.snapshot,snapshot,games,now)+[c for c in self.snapshot.get('lineupChanges',[]) if 0<=(now-instant(c['observedAt'])).total_seconds()<3600]
    raw=json.dumps(snapshot,sort_keys=True,allow_nan=False);key=hashlib.sha256(raw.encode()).hexdigest();snapshot['snapshotId']=key
    self.path.mkdir(parents=True,exist_ok=True);archive=self.path/(key+'.json')
    if not archive.exists():archive.write_text(json.dumps(snapshot,allow_nan=False))
@@ -121,6 +141,8 @@ class PregameService:
     if len(match)==1 and current and match[0].get('lineupStatus') in ('Confirmed','Projected','Expected'):
      p=match[0];confirmed=p.get('lineupStatus')=='Confirmed'
      lineup={'status':'Confirmed starter' if confirmed else 'Projected starter','confirmed':confirmed,'retrievedAt':snapshot['retrievedAt'],'providerTimestamp':p.get('timestamp'),'providerTimestampTimezone':'Unspecified; not used as chronological evidence','sourceUrl':snapshot.get('lineupUrl'),'warnings':[] if confirmed else ['Starting lineup is projected']}
+  changes=[c for c in snapshot.get('lineupChanges',[]) if c['gameId']==game['id'] and str(row.get('playerId')) in c['playerIds'] and str(c['teamId'])==str((side or {}).get('team',{}).get('id')) and verified and 0<=(now-instant(c['observedAt'])).total_seconds()<3600 and now<instant(game['startsAt']) and game.get('status')==1]
+  if changes:lineup.update(changed=True,changes=changes,warnings=lineup.get('warnings',[])+['Starting lineup changed since the previous pregame check'])
   row['pregame']={'version':VERSION,'snapshotId':snapshot.get('snapshotId'),'assessedAt':now.isoformat(),'retrievedAt':snapshot.get('retrievedAt'),'identityVerified':verified,'availability':availability,'role':role,'lineup':lineup,'probabilitiesAdjusted':False}
   with self.lock:
    if len(self.annotations)>4096:self.annotations.clear()
