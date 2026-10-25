@@ -7,4 +7,9 @@ class ScopeTests(unittest.TestCase):
   for rel,expected in frozen.items():self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),expected,rel)
   for rel,expected in audit['priorHashes'].items():self.assertEqual(hashlib.sha256(before_mobile_performance(rel,(root/rel).read_bytes())).hexdigest(),expected,rel)
   for rel,expected in audit['sourceHashes'].items():self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),expected,rel)
+ def test_reviewed_live_component_hashes_match_source(self):
+  root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/mobile-performance-source-hashes.json').read_text());influence=json.loads((root/'docs/courtside-influence-map.json').read_text())
+  for component in influence['components']:
+   for rel,expected in component.get('sourceHashes',{}).items():
+    if rel in audit['sourceHashes']:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),expected,(component['id'],rel))
 if __name__=='__main__':unittest.main()
