@@ -533,6 +533,8 @@ from live_tracker_http import attach_live_tracker
 Handler=attach_live_tracker(Handler,ROOT,BET_STORE.list,LIVE_STATS)
 from player_explorer_http import attach_player_explorer
 Handler=attach_player_explorer(Handler,ROOT,PLAYER_LIST)
+from playground_http import attach_playground
+Handler=attach_playground(Handler)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

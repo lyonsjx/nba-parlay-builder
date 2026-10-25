@@ -23,8 +23,8 @@ export function validateSlip(legs){
  return {gameId:legs[0].gameId,book:legs[0].book};
 }
 export function advisorSettings(input,legs){
- const s={minHit:70,materialPP:1,mode:'analyze',locked:[],maxRuntimeMs:4500,...input};
- if(!['analyze','unlocked','rebuild'].includes(s.mode)||!Number.isFinite(s.minHit)||s.minHit<0||s.minHit>100||!Number.isFinite(s.materialPP)||s.materialPP<0||s.materialPP>100)throw new Error('Invalid advisor preferences.');
+ const s={minHit:70,materialPP:1,mode:'analyze',locked:[],maxRuntimeMs:4500,neighborhood:'auto',...input};
+ if(!['auto','one','two'].includes(s.neighborhood)||!['analyze','unlocked','rebuild'].includes(s.mode)||!Number.isFinite(s.minHit)||s.minHit<0||s.minHit>100||!Number.isFinite(s.materialPP)||s.materialPP<0||s.materialPP>100)throw new Error('Invalid advisor preferences.');
  if(!Array.isArray(s.locked)||s.locked.length>8||s.locked.some(k=>!legs.some(l=>contractKey(l)===k))||new Set(s.locked).size!==s.locked.length)throw new Error('Invalid locked selections.');
  s.maxRuntimeMs=Math.max(1,Math.min(6000,Number(s.maxRuntimeMs)||4500));
  s.legCount=s.mode==='rebuild'?Number(s.legCount||legs.length):legs.length;
@@ -99,9 +99,9 @@ export function analyzeSlip({slip,settings={},candidates=[],coverage=[],evidence
   const previous=seen.get(proposal.id);if(!previous||proposal.changed<previous.changed)seen.set(proposal.id,proposal);
  }
  if(s.mode==='analyze'){
-  for(let i=0;i<originals.length;i++)if(!locked.has(contractKey(originals[i])))collect(search(originals.filter((_,j)=>j!==i),'one:'+i),'one-leg');
+  if(s.neighborhood!=='two')for(let i=0;i<originals.length;i++)if(!locked.has(contractKey(originals[i])))collect(search(originals.filter((_,j)=>j!==i),'one:'+i),'one-leg');
   const material=[...seen.values()].some(p=>p.material&&p.deltaProbability>0);
-  if(!material)for(let i=0;i<originals.length;i++)for(let j=i+1;j<originals.length;j++)if(!locked.has(contractKey(originals[i]))&&!locked.has(contractKey(originals[j]))){if(budget()<5){timedOut=true;break;}collect(search(originals.filter((_,k)=>k!==i&&k!==j),'two:'+i+','+j, s.returnGoal,180),'two-leg');}
+  if(s.neighborhood==='two'||s.neighborhood==='auto'&&!material)for(let i=0;i<originals.length;i++)for(let j=i+1;j<originals.length;j++)if(!locked.has(contractKey(originals[i]))&&!locked.has(contractKey(originals[j]))){if(budget()<5){timedOut=true;break;}collect(search(originals.filter((_,k)=>k!==i&&k!==j),'two:'+i+','+j, s.returnGoal,180),'two-leg');}
  }else{
   // Full rebuild is an explicit mode; existing locks remain authoritative.
   collect(search(originals.filter(l=>locked.has(contractKey(l))),s.mode,s.returnGoal,Math.max(1,budget()*.65)),s.mode==='rebuild'?'full-rebuild':'unlocked');

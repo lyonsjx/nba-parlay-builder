@@ -1,0 +1,6 @@
+import fs from 'node:fs';import {scenario,evaluateScenario} from '../../web/sgp-playground.mjs';
+const now=Date.parse('2026-10-25T15:00:00Z'),rows=[];
+for(let i=0;i<100;i++)for(const metric of ['PTS','REB','AST','FG3M'])for(let n=1;n<=5;n++)rows.push({id:`${i}:${metric}:${n}`,book:'fanduel',gameId:'0022600112',playerId:String(i+100),name:'Synthetic '+i,metric,threshold:n*2,american:-200,checkedAt:new Date(now).toISOString(),startsAt:'2026-10-25T23:00:00Z',gameStatus:1,recommendation:{status:'ready',eligible:true,estimatedHit:80,lower:70,upper:90,evidence:'Moderate',current:{n:20,hits:16},prior:{n:60,hits:48},priorGames:20,effectiveGames:40}});
+const s=scenario({book:'fanduel',gameId:'0022600112',legs:Array.from({length:8},(_,i)=>rows[i*20])}),pool={book:s.book,gameId:s.gameId,rows,coverage:[],evidence:[]},times=[];
+for(let i=0;i<105;i++){const a=performance.now();evaluateScenario(s,pool,{now});if(i>=5)times.push(performance.now()-a);}
+times.sort((a,b)=>a-b);const result={machine:'Black-Box',synthetic:true,legs:8,cachedRows:rows.length,runs:times.length,medianMs:times[50],p95Ms:times[95],maximumMs:times.at(-1),optimizerSearchesPerEdit:0,providerRequests:0,databaseWrites:0,workerSearchBudgetMs:3000,hardWorkerLimitMs:5000};fs.writeFileSync(new URL('./benchmarks.json',import.meta.url),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));

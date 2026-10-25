@@ -1,3 +1,4 @@
+from playground_audit import before_playground
 import unittest,tempfile,sqlite3,json,copy,math,hashlib,uuid,threading
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
@@ -130,7 +131,7 @@ class PricingTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())
         for p,h in audit['preserved'].items():
             approved=json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'].get(p,h)
-            raw=(root/p).read_bytes()
+            raw=before_playground(p,(root/p).read_bytes())
             explorer=json.loads((root/'docs/player-explorer-source-hashes.json').read_text())
             if p in explorer['sourceReversals']:
                 self.assertEqual(hashlib.sha256(raw).hexdigest(),explorer['sourceHashes'][p])

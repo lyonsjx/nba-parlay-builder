@@ -1,3 +1,4 @@
+from playground_audit import before_playground
 import copy,json,hashlib,sqlite3,threading,unittest
 from datetime import datetime,timezone
 from pathlib import Path
@@ -82,7 +83,7 @@ class ExplorerTests(unittest.TestCase):
  def test_presentation_reversals_preserve_original_selection_and_accounting_code(self):
   root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/player-explorer-source-hashes.json').read_text())
   for rel,patches in audit['sourceReversals'].items():
-   raw=(root/rel).read_text()
+   raw=before_playground(rel,(root/rel).read_text())
    self.assertEqual(hashlib.sha256(raw.encode()).hexdigest(),audit['sourceHashes'][rel])
    for patch in patches:
     self.assertEqual(raw.count(patch['addedText']),patch['count']);raw=raw.replace(patch['addedText'],patch['priorText'])

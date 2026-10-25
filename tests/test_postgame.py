@@ -1,3 +1,4 @@
+from playground_audit import before_playground
 """Isolated diagnostics tests. Real source stores in temporary databases only."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -172,7 +173,7 @@ class ScoringAndGuardTests(unittest.TestCase):
    self.assertEqual(hashlib.sha256(raw).hexdigest(),before[rel],rel)
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
-  server=(root/'server.py').read_text()
+  server=before_playground('server.py',(root/'server.py').read_text())
   explorer=json.loads((root/'docs/player-explorer-source-hashes.json').read_text())
   self.assertEqual(hashlib.sha256(server.encode()).hexdigest(),explorer['sourceHashes']['server.py'])
   self.assertEqual(server.count(explorer['serverHook']),1);server=server.replace(explorer['serverHook'],'')

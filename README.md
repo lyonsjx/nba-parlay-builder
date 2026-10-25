@@ -948,3 +948,25 @@ quota. Missing NBA histories may use one bounded warm-up through the existing
 player-history integration. Individual prices are timestamped and are not exact
 SGP quotes. See `reports/player-matchup-explorer/` for architecture, definitions,
 source hashes, reproducibility, mobile screenshots, tests and deployment evidence.
+
+
+## Interactive What-If SGP Playground
+
+Open **What-if Playground** from Builder, My Slip or Parlay Lab. Copy the current
+slip, load a cached Lab recommendation, or start empty in the selected matchup.
+Change offered player/stat thresholds, add/remove or lock legs, save up to twelve
+local hypothetical scenarios, and compare counts, probabilities and payouts.
+
+Ordinary edits reuse the existing Bayesian snapshots, independence calculations,
+funding/boost math and compatibility evidence without any optimizer search.
+Explicit Advisor searches run in a cancellable browser worker. No probability
+model, production selection policy, forecast or wager is changed. Exact quotes
+are tied to the complete game/book/contract set and timestamps, and are cleared
+when selections, prices or financial terms change. Saved scenarios stay in this
+browser and are never recorded as bets or shadow tickets.
+
+Only **Copy Scenario to Slip** can change the actual slip, after current cache,
+game/book, contract, price and compatibility checks. It uses the existing slip
+copy primitive; no bet is placed. The cache API never requests new odds.
+See `reports/sgp-playground/` for architecture, data model, isolated tests, mobile
+screenshots, benchmarks, reproducibility and guarded deployment verification.

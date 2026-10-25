@@ -1,3 +1,4 @@
+import {setupPlayground} from './sgp-playground.js';
 import {setupPricingCapture} from './pricing-capture.js';
 import {withPregame,pregameMarkup,startPregame} from './pregame-intelligence.mjs';
 import {setupMarketCoverage} from './market-coverage.js';
@@ -565,10 +566,7 @@ export function setupPoints(config){
  });
  setupPricingCapture({getSnapshot:()=>({book:activeBook,legs,quoted,quoteNeedsCheck,terms:{...quoteTerms(),...(boostCapMeta?{boost:boostCapMeta.percent,bonusCap:boostCapMeta.cap}:{})}})});
  shadow=setupShadow({getState:options.getState,getPool:()=>unifiedPool(),getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,funding:$('ticket-funding').value})});
- parlayLab=setupParlayLab({beginResearch:shadow.beginResearch,researchSampleLimit:shadow.researchSampleLimit,archiveResearch:shadow.archiveResearch,getState:options.getState,getGames:options.getGames,getPool:()=>unifiedPool(),getMinDecimal:()=>minLegDecimal,
-  getPriceLabel:()=>$('points-price-filter').selectedOptions[0].textContent,onBook:options.onBook,notify:options.notify,scanAll:()=>scanTonight(CORE_METRICS),
-  getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,legGoal:$('ticket-goal-legs').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),
-  copyToSlip:(selected,params)=>{
+ const copyPlayground=(selected,params)=>{
    boostCapMeta=null;
    assertSGP(selected,{book:options.getState().book,gameId:params.gameId,legCount:params.legCount,lockedLegs:params.lockedLegs||[]});
    const changed=ticketIdentity(legs)!==ticketIdentity(selected),hadQuote=quoted.trim();
@@ -580,8 +578,13 @@ export function setupPoints(config){
    boostCapMeta=params.bonusCap==null?null:{cap:params.bonusCap,percent:params.boost,ticketId:ticketIdentity(legs)};
    remember();render();renderSlip();
    options.notify(changed&&hadQuote?'Combination copied. Previous sportsbook quote cleared because the selections changed.':'Combination copied to your slip. Review the sportsbook’s final quote.');
-  }
+  };
+ parlayLab=setupParlayLab({beginResearch:shadow.beginResearch,researchSampleLimit:shadow.researchSampleLimit,archiveResearch:shadow.archiveResearch,getState:options.getState,getGames:options.getGames,getPool:()=>unifiedPool(),getMinDecimal:()=>minLegDecimal,
+  getPriceLabel:()=>$('points-price-filter').selectedOptions[0].textContent,onBook:options.onBook,notify:options.notify,scanAll:()=>scanTonight(CORE_METRICS),
+  getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,legGoal:$('ticket-goal-legs').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),
+  copyToSlip:copyPlayground
  });
+ setupPlayground({getState:options.getState,getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),copyToSlip:copyPlayground});
  renderSlip();
  setTimeout(maybeRefreshSlip,0);
 }

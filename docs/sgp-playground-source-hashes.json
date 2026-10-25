@@ -1,0 +1,90 @@
+{
+  "scope": "Cache-only sandbox; exact existing copy primitive extracted byte-for-byte; Advisor defaults unchanged, optional explicit one/two neighborhoods",
+  "sourceReversals": {
+    "web/points.js": [
+      {
+        "addedText": "import {setupPlayground} from './sgp-playground.js';\n",
+        "priorText": "",
+        "count": 1
+      },
+      {
+        "addedText": " setupPlayground({getState:options.getState,getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked}),copyToSlip:copyPlayground});\n",
+        "priorText": "",
+        "count": 1
+      },
+      {
+        "addedText": " const copyPlayground=(selected,params)=>{\n   boostCapMeta=null;\n   assertSGP(selected,{book:options.getState().book,gameId:params.gameId,legCount:params.legCount,lockedLegs:params.lockedLegs||[]});\n   const changed=ticketIdentity(legs)!==ticketIdentity(selected),hadQuote=quoted.trim();\n   const nextDraft=replaceTicketSelections({legs,quoted,quoteNeedsCheck},selected);\n   ({legs,quoted,quoteNeedsCheck}=nextDraft);if(Object.hasOwn(params,'actualQuote')){if(params.actualQuote)parlayPrice(legs,String(params.actualQuote));quoted=String(params.actualQuote||'');quoteNeedsCheck=false;quoteMeta=params.actualQuoteMeta||null;}$('ticket-quote').value=quoted;\n   $('ticket-funding').value=params.funding||'cash';$('ticket-bonus-returned').checked=!!params.bonusStakeReturned;\n   $('ticket-stake').value=params.stake;$('ticket-boost').value=params.boost;\n   $('ticket-goal-return').value=params.returnGoal;$('ticket-goal-legs').value=params.legCount;\n   boostCapMeta=params.bonusCap==null?null:{cap:params.bonusCap,percent:params.boost,ticketId:ticketIdentity(legs)};\n   remember();render();renderSlip();\n   options.notify(changed&&hadQuote?'Combination copied. Previous sportsbook quote cleared because the selections changed.':'Combination copied to your slip. Review the sportsbook\u2019s final quote.');\n  };\n",
+        "priorText": "",
+        "count": 1
+      },
+      {
+        "addedText": "  copyToSlip:copyPlayground",
+        "priorText": "  copyToSlip:(selected,params)=>{\n   boostCapMeta=null;\n   assertSGP(selected,{book:options.getState().book,gameId:params.gameId,legCount:params.legCount,lockedLegs:params.lockedLegs||[]});\n   const changed=ticketIdentity(legs)!==ticketIdentity(selected),hadQuote=quoted.trim();\n   const nextDraft=replaceTicketSelections({legs,quoted,quoteNeedsCheck},selected);\n   ({legs,quoted,quoteNeedsCheck}=nextDraft);if(Object.hasOwn(params,'actualQuote')){if(params.actualQuote)parlayPrice(legs,String(params.actualQuote));quoted=String(params.actualQuote||'');quoteNeedsCheck=false;quoteMeta=params.actualQuoteMeta||null;}$('ticket-quote').value=quoted;\n   $('ticket-funding').value=params.funding||'cash';$('ticket-bonus-returned').checked=!!params.bonusStakeReturned;\n   $('ticket-stake').value=params.stake;$('ticket-boost').value=params.boost;\n   $('ticket-goal-return').value=params.returnGoal;$('ticket-goal-legs').value=params.legCount;\n   boostCapMeta=params.bonusCap==null?null:{cap:params.bonusCap,percent:params.boost,ticketId:ticketIdentity(legs)};\n   remember();render();renderSlip();\n   options.notify(changed&&hadQuote?'Combination copied. Previous sportsbook quote cleared because the selections changed.':'Combination copied to your slip. Review the sportsbook\u2019s final quote.');\n  }",
+        "count": 1
+      }
+    ],
+    "web/index.html": [
+      {
+        "addedText": "<link rel=\"stylesheet\" href=\"/sgp-playground.css\">",
+        "priorText": "",
+        "count": 1
+      }
+    ],
+    "server.py": [
+      {
+        "addedText": "\nfrom playground_http import attach_playground\nHandler=attach_playground(Handler)",
+        "priorText": "",
+        "count": 1
+      }
+    ],
+    "web/betslip-advisor.mjs": [
+      {
+        "addedText": "maxRuntimeMs:4500,neighborhood:'auto',...input",
+        "priorText": "maxRuntimeMs:4500,...input",
+        "count": 1
+      },
+      {
+        "addedText": "if(!['auto','one','two'].includes(s.neighborhood)||!['analyze','unlocked','rebuild'].includes(s.mode)",
+        "priorText": "if(!['analyze','unlocked','rebuild'].includes(s.mode)",
+        "count": 1
+      },
+      {
+        "addedText": "  if(s.neighborhood!=='two')for(let i=0;i<originals.length;i++)if(!locked.has",
+        "priorText": "  for(let i=0;i<originals.length;i++)if(!locked.has",
+        "count": 1
+      },
+      {
+        "addedText": "  if(s.neighborhood==='two'||s.neighborhood==='auto'&&!material)for(let i=0;",
+        "priorText": "  if(!material)for(let i=0;",
+        "count": 1
+      }
+    ]
+  },
+  "priorHashes": {
+    "web/points.js": "2d7e7e90adb79aade8a8debaa28d86789e5c51f6e209dfa420acc9d667d88835",
+    "web/index.html": "f7f23c0e279590951390259956e4239d80e9e4afb138696cc15c2471c812863d",
+    "server.py": "f2bc363a1c58985c9f95e469e0c2637b23e1b28f3b02c29cdb36c23cb63f2f13",
+    "web/betslip-advisor.mjs": "3f1ada32d6902cbb58b70bbfb774e7982994201a597ff43d2a0bf5a5ea79a66c"
+  },
+  "sourceHashes": {
+    "web/points.js": "5e62cca4a392ee3667c9e47acbd465b19c2fe88fe22ecb37fc158a6bd951fd03",
+    "web/index.html": "daaf92fe275e82cef5e74ee99f3a4fa3104e052503a71bd7963d96d49a3aa686",
+    "server.py": "3ecde6b2bfbab4177ba6fb30ffd12dc841dd3fc1a33db969f675e03425debe26",
+    "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
+    "playground_http.py": "88a0a2d960295abddc1fa170b81e63ab97de289d853105589ece54f73573f7c9",
+    "web/sgp-playground.mjs": "f039a5e1b7f54788fd90d235bc7a792080960ed2f4674b976c23f3b28ff19c1e",
+    "web/sgp-playground.js": "f5f160e7f4b63aada7542c909291e1e0e64e1a4612eb5e1316c2b26fba79a7a4",
+    "web/sgp-playground.css": "ceee106b2580f42d507787c4bff9591d249e898091649776c0d8453f164abe24",
+    "web/sgp-playground-worker.mjs": "46b386601fab27baeb05d4b879fb835f5519fb7b69176e6928aec7ca86d23db3",
+    "README.md": "ce3ca85728397fd34edb6ec854ab4e59cbc3e7022c743cbd4d951924798eabaf",
+    "tests/playground_audit.py": "ab7d5685ef03e4d20061b1e50a5a40f10d8c9782c737ff735e93757818b2e869",
+    "tests/test_sgp_playground.py": "93d6d5df500f82eb2c08e1f7892b9ea19c8df7c429a62437533ca77eb278539e",
+    "tests/test_sgp_playground.mjs": "4a6d11ac19e9efa24010e8ae6956373d0dccc94b28241ce0c090ea92adcf4b69",
+    "tests/test_insights.py": "b4fcc76bcc1bb745b32f348205a9fbb8601c8b20aee78a5995f8c2adf0931b54",
+    "tests/test_slate_boost.py": "cc1255ceadef3f06428be5aa3164aa1dd50ca2052ea709701ac2a199fde555cd",
+    "tests/test_player_explorer.py": "e217ade7f9783864cd36b8bef1d62194da1fcfa31a119da8066b00625bdc6718",
+    "tests/test_adaptive_pricing.py": "5ac400355017986c8ea924c5df0a81179d2d2804a56f8e8a9237f81d7fe68f37",
+    "tests/test_postgame.py": "6e772d70798317face9e02adbb45a6ec34891cc33e23b819e43639c1094b3de6"
+  },
+  "serverHook": "\nfrom playground_http import attach_playground\nHandler=attach_playground(Handler)"
+}
