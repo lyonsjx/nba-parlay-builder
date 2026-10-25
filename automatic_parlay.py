@@ -265,7 +265,7 @@ PRAGMA user_version=1;''')
   validate_ticket(t,c,c['gameId']);return t,c
  def verify(self,id,ticket_id):
   t,c=self.generated(id,ticket_id)
-  if {k:c[k] for k in DEFAULTS}!=self.settings(c['book']):raise ValueError('Strategy changed; wait for recomputation')
+  if any(c[k]!=self.settings(c['book'])[k] for k in DEFAULTS):raise ValueError('Strategy changed; wait for recomputation')
   s=self.schedule();now=self.clock();g=next((g for g in s.get('games',[]) if g['id']==c['gameId'] and eligible(g,now)),None)
   if not g or s.get('date')!=tonight_date(now) or s.get('stale') or (now-instant(s['fetchedAt'])).total_seconds()>360:raise ValueError('A fresh pregame schedule is required before copying')
   pools=self.snapshot(s,c['book'],c);pool=next((p for p in pools if p['game']['id']==g['id']),None)

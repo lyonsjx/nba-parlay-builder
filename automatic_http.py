@@ -5,6 +5,7 @@ from urllib.parse import urlsplit,parse_qs
 from access_policy import allowed_request
 from betlog import instant
 from automatic_parlay import AutomaticParlay,IdleMaintenance
+from selected_game_lab import SelectedGameLab
 from sgp_pricing_intelligence import quick_quote,safe_context
 
 def attach_automatic(base,parlay,root,research):
@@ -13,6 +14,9 @@ def attach_automatic(base,parlay,root,research):
   if parlay.active or getattr(base,'advisor',None) and base.advisor.active or getattr(base,'boost',None) and base.boost.active:return 'Interactive analysis is running'
   if not research:return 'Automatic research scheduler unavailable'
   if research.active_id or research.health.get('error') or not research.state.owns(research.owner):return 'Scheduled collection is running or recovering'
+  if hasattr(research.state,'store'):
+   with research.state.store.connect() as db:
+    if db.execute("SELECT 1 FROM research_runs WHERE status IN ('planned','retry','running') LIMIT 1").fetchone():return 'Scheduled market collection has priority'
   nxt=research.health.get('nextWindow')
   if nxt and (instant(nxt)-datetime.now(timezone.utc)).total_seconds()<180:return 'Collection window is due shortly'
   if any(checker.status().get('running') for checker in getattr(base,'settlement_checkers',[])):return 'Automatic settlement is running'
@@ -30,7 +34,7 @@ def attach_automatic(base,parlay,root,research):
    except (OSError,subprocess.TimeoutExpired):return 'Waiting to verify higher-priority maintenance'
   return None
  from sgp_feedback import CompatibilityStore
- service=AutomaticParlay(parlay,root/'data/automatic_parlay.sqlite3',lambda:research.schedule if research else None,CompatibilityStore(root/'data/sgp_compatibility.sqlite3'),boost=getattr(getattr(base,'boost',None),'store',None),guard=guard)
+ service=SelectedGameLab(parlay,root/'data/automatic_parlay.sqlite3',lambda:research.schedule if research else None,CompatibilityStore(root/'data/sgp_compatibility.sqlite3'),boost=getattr(getattr(base,'boost',None),'store',None),guard=guard,dispatch=getattr(getattr(research,'pool',None),'submit',None))
  if research:research.maintenance=IdleMaintenance(research.maintenance,service)
  prefix='/api/parlay/automatic'
  class AutomaticHandler(base):
@@ -42,7 +46,7 @@ def attach_automatic(base,parlay,root,research):
    try:
     service.check_book(book)
     if u.path.endswith('/compatibility'):return self.send_json({'evidence':service.parlay.evidence(book,q.get('game',[''])[0])})
-    return self.send_json(service.report(book))
+    return self.send_json(service.report(book,q.get('game',[None])[0]))
    except (ValueError,KeyError) as e:return self.send_json({'error':str(e)},400)
    except (OSError,RuntimeError,sqlite3.Error) as e:return self.send_json({'error':str(e)},503)
   def do_POST(self):
@@ -56,7 +60,7 @@ def attach_automatic(base,parlay,root,research):
     data=json.loads(self.rfile.read(length))
     if not isinstance(data,dict):raise ValueError('Send an object')
     action=u.path[len(prefix)+1:]
-    if action=='select' and set(data)=={'book'}:return self.send_json(service.select(data['book']))
+    if action in ('select','refresh') and set(data)=={'book','game'}:return self.send_json(service.select(data['book'],data['game']))
     if action=='settings' and set(data)=={'book','settings'}:return self.send_json(service.save(data['book'],data['settings']))
     if action=='verify' and set(data)=={'jobId','ticketId'}:return self.send_json(service.verify(data['jobId'],data['ticketId']))
     if action=='quote':return self.send_json(quick_quote(data,service.compatibility,service,clock=service.clock),201)

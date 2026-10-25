@@ -110,7 +110,7 @@
     },
     {
       "id": "automatic",
-      "name": "Automatic SGP preference optimizer",
+      "name": "Selected-game Parlay Lab frontier comparison",
       "purpose": "Cached 3\u20138-leg same-game preference-ranked tickets",
       "classification": "ACTIVE",
       "sourceFiles": [
@@ -118,10 +118,17 @@
         "automatic_http.py",
         "automatic_parlay.py",
         "web/automatic-optimizer.mjs",
-        "automatic_optimizer.mjs"
+        "automatic_optimizer.mjs",
+        "selected_game_lab.py",
+        "selected_game_worker.py",
+        "lab_optimizer.mjs",
+        "web/lab-frontier.mjs",
+        "web/lab-pricing.mjs",
+        "web/lab-scope.mjs",
+        "web/automatic-lab.js"
       ],
       "inputs": "Received current pregame 4-stat offers, Bayesian probabilities, saved preferences, scoped evidence",
-      "outputs": "Cached 3\u20138-leg same-game preference-ranked tickets",
+      "outputs": "Selected-game 3\u20138-leg non-dominated probability/payout alternatives; exact quotes scoped separately",
       "executionTrigger": "Existing scheduler idle maintenance",
       "downstreamConsumers": "Automatic Lab; explicit copy re-verifies",
       "recommendations": true,
@@ -132,7 +139,7 @@
       "shadowEvaluation": false,
       "retraining": false,
       "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
-      "evidence": "automatic_http attaches IdleMaintenance; automatic_parlay prior reads research/UI/boost snapshots; no provider calls or dependency model inference. Soft hit/payout preferences; optional hard floor. Exact admissible bounds certify only received eligible pools.",
+      "evidence": "Reviewed selected-game redesign. Existing scheduler single executor, shared cache/scanner limits, unchanged Bayesian marginals and compatibility rules. Exact threshold probability searches; finite frontier and Balanced utility not globally certified. Actual quotes are never extrapolated.",
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
@@ -144,10 +151,17 @@
       },
       "sourceHashes": {
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
-        "automatic_parlay.py": "f083717a257868da9508395b0f649ee780d4b16c301834560a9fbacbe1e615b0",
+        "automatic_http.py": "14abf2c65014d190b15748937e4dc1c0a9842dbd8c4bd4aa83d8fc4bca41700e",
+        "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb",
         "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
-        "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
+        "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
+        "selected_game_lab.py": "ddc3573262c085fe4259d489e10da799fabbdedb7c2fd84d9c9abc6c2576fb7e",
+        "selected_game_worker.py": "5b49d5193e2a60f65c24de2e399d95a2d9c6e225c41f1e9ca4ec422348cccfcc",
+        "lab_optimizer.mjs": "a39b92b5edccf1ebdd106f108b2d35856fedd8014dc43b8ca28289a531f13abd",
+        "web/lab-frontier.mjs": "35b161e99651f5e53059816890eac3d85f8f89bf3505c0978aae13633fab1ad7",
+        "web/lab-pricing.mjs": "2398fba91e4f9a1e85364c1d255104f34631bd7ca9163c1ce069244be9c747a3",
+        "web/lab-scope.mjs": "028eeb5369d56940c09a313cd46b10e01f4e421b53eb32ca202040f0d47cd8bd",
+        "web/automatic-lab.js": "fb3f4c100f755dd484513b16d3983e48c6a4e6ba0ed801f3c20b1ace1bd72305"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -335,7 +349,7 @@
       "sourceHashes": {
         "betslip_advisor.py": "35acca09787aa9d0eef3c9acd2bb18aea15360723cdb08c3494d939d242a2b3e",
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "web/betslip-advisor.js": "a4111d88bfd0fdd0e7830c1e0d2475385ae3315c0f71cbdf1975d444fefff78f"
+        "web/betslip-advisor.js": "1d5f3e8d23961fed688908b0c682463d447b9511a1bff4270416f6a1e46dfc57"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1155,7 +1169,7 @@
       "shadowEvaluation": false,
       "retraining": false,
       "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
-      "evidence": "Automatic maintenance appended after health; no new scheduler for insights. Existing separate Boost and postgame services preserved.",
+      "evidence": "Existing single scheduler/executor retained. Selected-game requests may enqueue bounded Lab work on the same executor; collection/settlement/maintenance guards take priority. No research policy or forecast writes.",
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
@@ -1164,7 +1178,7 @@
       },
       "sourceHashes": {
         "research_scheduler.py": "fc760e8671931c265207986cf689706cfdcf2504f80be2a1a4ab770b8e9a42c5",
-        "automatic_parlay.py": "f083717a257868da9508395b0f649ee780d4b16c301834560a9fbacbe1e615b0"
+        "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },

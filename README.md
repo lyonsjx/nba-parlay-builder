@@ -643,3 +643,41 @@ The compact **Data** indicator opens automatic operational checks and expandable
 Live intake validates sportsbook/game/team identities, prices, timestamps and duplicate contracts before inference. Confirmed invalid rows cannot enter model-dependent recommendations. Valid offered prices remain browsable when player history or inference is unavailable; withdrawn offers never return from old history. A failed player/category or scan-archive callback does not cancel unrelated market work. Existing provider rate limits, retry-after waits, market retry budgets and scheduler ownership remain authoritative; NBA-history failures have a one-minute per-key cooldown. Structured state transitions go to `journalctl --user -u courtside.service` with `COURTSIDE_DATA_QUALITY`; source hashes and existing raw market coverage snapshots remain debugging evidence. Invalid official NBA response rows are quarantined locally, never used as probabilities.
 
 See [monitoring report](reports/data-quality/report.html), [architecture](reports/data-quality/architecture.md), [rules](reports/data-quality/rules.md), [recovery](reports/data-quality/recovery.md), [tests](reports/data-quality/test-results.json) and [deployment verification](reports/data-quality/completion.md). Existing probability models, optimizer objectives, frozen shadow identities, forecasts and settlement records are preserved. Backup monitoring uses completed integrity receipts and the last verified Black-Box off-host acknowledgement; it does not claim the Mac is currently reachable.
+
+
+## Selected-game Parlay Lab comparison
+
+Parlay Lab follows Tonight’s Games and the active sportsbook. It automatically reuses
+fresh cached markets, fills missing categories through the existing guarded scanner,
+and searches compatible 3–8-leg tickets on the scheduler’s single executor. No second
+collector is started. Strategy settings retain editable leg counts, stake/free-bet
+amount, soft payout target, soft individual hit preference, optional explicit floor,
+minimum Higher Probability return and a bounded selected-game search budget.
+
+The bounded payout-threshold frontier offers distinct Balanced, Higher Probability
+and Higher Payout trade-offs when supported. Balanced uses log joint probability,
+a mean individual-preference penalty and a below-target payout preference; there is
+no above-target payout reward. Threshold search proofs are scoped to received offers;
+the finite frontier and Balanced preference are not global optimization guarantees.
+
+HYPOTHETICAL RETURN multiplies individual prices. SPORTSBOOK-QUOTED RETURN requires
+a fresh exact-ticket observation for that sportsbook, contracts, prices and funding
+terms. Quote discrepancies remain visible; configured profit boosts retain bonus caps.
+Other tickets never inherit a pricing adjustment. Model-implied expected profit does
+not establish positive sportsbook value. Enter a pre-boost exact quote in its ticket;
+Explore Alternatives leaves each new ticket hypothetical until independently quoted.
+
+Analyze This Ticket and Find Alternative Legs reuse BetSlip Advisor in an isolated
+view with locks and one/two-leg substitutions. Analysis does not edit the slip. Copy
+to Slip and Apply This Change are explicit, revalidated actions. Changed boosted
+Advisor proposals require their own qualifying quote via the slip workflow.
+
+See `reports/parlay-lab-redesign/` for scoring/pricing audits, archived-pool comparisons,
+benchmarks, exhaustive checks, browser screenshots and guarded deployment receipts.
+Reproduce locally with `node --test tests/test_lab_frontier.mjs`,
+`PYTHONPATH=tests:. .venv/bin/python -m unittest test_selected_game_lab`,
+`node reports/parlay-lab-redesign/benchmark.mjs`, and the fixture/browser scripts there.
+Run the complete isolated source-bound regression with
+`.venv/bin/python tools/courtside_release.py test` before a reviewed deployment.
+The production Bayesian estimator, frozen shadow models, hybrid policy, existing
+wagers and forecasts, feeds, research scheduler and settlement are preserved.

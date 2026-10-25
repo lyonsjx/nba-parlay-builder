@@ -1,0 +1,70 @@
+import unittest,tempfile,copy,shutil,threading,time,json,uuid
+from pathlib import Path
+from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from selected_game_lab import SelectedGameLab,settings_config
+from parlay_service import ParlayService
+from sgp_feedback import CompatibilityStore
+from sgp_pricing_intelligence import quick_quote
+from test_parlay_service import NOW,game,board
+
+class SelectedLabTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.now=NOW;self.games=[game(1),game(2)];self.schedule={'date':'2026-10-23','season':'2026-27','fetchedAt':NOW.isoformat(),'games':self.games};self.priors={};self.scans=[]
+  for book in ('fanduel','bet365'):self.priors[book]={(g['id'],m):[{**board(g,m,book),'sourceProvider':'fanlinewire'}] for g in self.games for m in ('PTS','REB','AST','FG3M')}
+  self.compat=CompatibilityStore(self.root/'compat.db',clock=lambda:self.now)
+  def scan(g,m,day,season,kind,book,cfg,cancel):self.scans.append((g['id'],m,book,cfg));return copy.deepcopy(self.priors[book][(g['id'],m)][0]),{}
+  self.parlay=ParlayService(lambda:self.schedule,scan,lambda day,book:copy.deepcopy(self.priors[book]),lambda:shutil.which('node'),clock=lambda:self.now,evidence_loader=self.compat.list)
+  self.lab=SelectedGameLab(self.parlay,self.root/'auto.db',lambda:self.schedule,self.compat,clock=lambda:self.now)
+ def select(self,book='fanduel',index=0):self.lab.select(book,self.games[index]['id']);self.lab.maintain();return self.lab.report(book,self.games[index]['id'])
+ def test_no_implicit_slate_optimization_and_readonly_get(self):
+  self.lab.maintain();self.assertIsNone(self.lab.report('fanduel')['run']);self.assertEqual(self.scans,[])
+  r=self.select();self.assertIsNone(self.lab.last_error,r);self.assertEqual(len(r['run']['games']),1);self.assertEqual(r['gameId'],game(1)['id']);self.assertTrue(all(l['gameId']==r['gameId'] for t in [r['run']['primary'],*r['run']['games'][0]['result']['alternatives']] if t for l in t['legs']));self.assertFalse(r['stale']);self.assertEqual(self.scans,[])
+ def test_book_game_cache_keys_and_switch_back_reuses_search(self):
+  a=self.select();b=self.select(index=1);c=self.select('bet365',index=1);self.assertNotEqual(a['run']['inputHash'],b['run']['inputHash']);self.assertNotEqual(c['run']['inputHash'],b['run']['inputHash']);again=self.select();self.assertEqual(again['run']['id'],a['run']['id']);self.assertTrue(self.lab.progress['cached']);self.assertEqual(self.lab.report('bet365',game(1)['id'])['run'],None)
+ def test_changed_odds_invalidates_and_fresh_copy_revalidates(self):
+  r=self.select();t=r['run']['primary'];self.assertTrue(t);self.lab.verify(r['run']['id'],t['id']);l=t['legs'][0];self.priors['fanduel'][(l['gameId'],l['metric'])][0]['rows'][0]['american']=-125
+  self.assertTrue(self.lab.report('fanduel',game(1)['id'])['stale'])
+  with self.assertRaises(ValueError):self.lab.verify(r['run']['id'],t['id'])
+ def test_automatic_selected_category_refresh_and_cooldown(self):
+  self.priors['fanduel'][(game(1)['id'],'AST')][0]['pricesAt']=(NOW-timedelta(minutes=20)).isoformat()
+  self.priors['fanduel'][(game(1)['id'],'AST')][0]['rows'][0]['checkedAt']=(NOW-timedelta(minutes=20)).isoformat()
+  self.select();self.assertEqual([(g,m,b) for g,m,b,c in self.scans],[(game(1)['id'],'AST','fanduel')]);self.assertTrue(self.scans[0][3]['automatic']);self.lab.maintain();self.assertEqual(len(self.scans),1)
+ def test_switch_during_search_cannot_publish_old_game(self):
+  import selected_game_worker
+  from unittest.mock import patch
+  original=selected_game_worker.solve
+  def changed(rows,c,node,remaining,cancel):self.lab.select('fanduel',game(2)['id']);return original(rows,c,node,remaining,lambda:False)
+  self.lab.select('fanduel',game(1)['id'])
+  with patch('selected_game_worker.solve',side_effect=changed):self.lab.maintain()
+  self.assertIsNone(self.lab.report('fanduel',game(1)['id'])['run']);self.lab.maintain();self.assertTrue(self.lab.report('fanduel',game(2)['id'])['run'])
+ def test_started_game_and_saved_lock_other_game_not_actionable(self):
+  self.games[0]['status']=2;r=self.select();self.assertIsNone(r['run']);self.assertIn('pregame',r['error'])
+  self.games[0]['status']=1;lock=self.priors['fanduel'][(game(2)['id'],'PTS')][0]['rows'][0];self.lab.save('fanduel',{'lockedLegs':[lock]});r=self.select();self.assertIn('another game',r['error'])
+ def test_quote_feedback_records_exact_identity_without_wager_writes(self):
+  r=self.select();t=r['run']['primary'];self.assertTrue(t)
+  q=quick_quote({'jobId':r['run']['id'],'ticketId':t['id'],'requestId':str(uuid.uuid4()),'american':775,'allLegsAccepted':True},self.compat,self.lab,clock=lambda:self.now)
+  self.assertEqual(q['observation']['gameId'],game(1)['id']);self.assertEqual(len(self.lab.report('fanduel',game(1)['id'])['evidence']),1);self.assertFalse((self.root/'bets.sqlite3').exists())
+  self.assertFalse(self.lab.report('fanduel',game(1)['id'])['stale'],'A quote-only acceptance must not disable or recompute unchanged recommendations')
+ def test_guard_preserves_cache_no_work_and_settings_validation(self):
+  r=self.select();self.lab.guard=lambda:'collection';self.lab.select('fanduel',game(2)['id']);self.lab.maintain();self.assertIsNone(self.lab.report('fanduel',game(2)['id'])['run']);self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])
+  for d in ({'minimumReturn':float('nan')},{'higherPayoutMinProbability':101},{'maxRuntimeMs':30001},{'minimumReturn':True}):self.assertRaises(ValueError,settings_config,d)
+ def test_reuses_existing_single_executor_and_coalesces_requests(self):
+  pool=ThreadPoolExecutor(max_workers=1);self.addCleanup(pool.shutdown);barrier=threading.Event();started=threading.Event()
+  def occupied():started.set();barrier.wait(2)
+  pool.submit(occupied);started.wait(1);self.lab.dispatch=pool.submit
+  self.lab.select('fanduel',game(1)['id']);self.lab.select('bet365',game(2)['id']);self.lab.select('fanduel',game(2)['id']);barrier.set();self.lab.future.result(5)
+  self.assertTrue(self.lab.report('fanduel',game(2)['id'])['run']);self.assertIsNone(self.lab.report('fanduel',game(1)['id'])['run'])
+ def test_late_scratch_invalidates_cached_search_without_adjusting_probability(self):
+  r=self.select();t=r['run']['primary'];pid=t['legs'][0]['playerId'];original=t['legs'][0]['recommendation']['estimatedHit']
+  def context(row,game=None):
+   row=copy.deepcopy(row)
+   if row.get('playerId')==pid:row['pregame']={'availability':{'confirmedUnavailable':True,'blockedUntil':(NOW+timedelta(hours=2)).isoformat()}}
+   return row
+  self.parlay.context=context;self.assertTrue(self.lab.report('fanduel',game(1)['id'])['stale'])
+  with self.assertRaisesRegex(ValueError,'Out'):self.lab.verify(r['run']['id'],t['id'])
+  self.lab.maintain();run=self.lab.report('fanduel',game(1)['id'])['run'];self.assertTrue(all(l['playerId']!=pid for candidate in [run['primary'],*run['games'][0]['result']['alternatives']] if candidate for l in candidate['legs']));self.assertEqual(t['legs'][0]['recommendation']['estimatedHit'],original)
+ def test_transport_context_checks_do_not_append_research_runs(self):
+  r=self.select();self.parlay.context=lambda row,game=None:{**row,'pregame':{'assessedAt':self.now.isoformat(),'availability':{'status':'Unknown'}}};self.now+=timedelta(seconds=1);self.lab.maintain()
+  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])
+  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['primary']['legs'][0]['pregame']['availability']['status'],'Unknown')

@@ -219,5 +219,6 @@ class OperationTests(unittest.TestCase):
   ingestion.update(json.loads((ROOT/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/data-quality-source-hashes.json').read_text())['sourceHashes'])
+  ingestion.update(json.loads((ROOT/'docs/parlay-lab-redesign-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
    if p not in allowed:self.assertEqual(digest(ROOT/p),ingestion.get(p,want),p)
