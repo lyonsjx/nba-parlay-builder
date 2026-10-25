@@ -535,6 +535,8 @@ from player_explorer_http import attach_player_explorer
 Handler=attach_player_explorer(Handler,ROOT,PLAYER_LIST)
 from playground_http import attach_playground
 Handler=attach_playground(Handler)
+from courtside_replay_http import attach_replay
+Handler=attach_replay(Handler,ROOT,BET_STORE.list)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

@@ -970,3 +970,24 @@ game/book, contract, price and compatibility checks. It uses the existing slip
 copy primitive; no bet is placed. The cache API never requests new odds.
 See `reports/sgp-playground/` for architecture, data model, isolated tests, mobile
 screenshots, benchmarks, reproducibility and guarded deployment verification.
+
+
+## SGP Game Replay & Milestone Timeline
+
+Open **Game replay** on a recorded same-game ticket, or **Replay completed games**
+in Live. Move through actual NBA play-by-play, jump to period ends or milestone
+achievements, and inspect which selections were still outstanding. Overtime,
+statistical revisions and the separate final NBA grade are supported. Period-only
+coverage identifies milestones reached **by a period end**, never an invented clock.
+Final-only coverage stays available when historical events cannot be reconciled.
+
+The private `/api/game-replay` endpoint reads the existing journal and official
+final cache. One shared background worker fetches documented `nba_api` Stats
+history on demand, with bounded requests and durable backoff. Raw source vintages
+are retained under their hashes in the existing backed-up diagnostics namespace.
+Replay reuses Live Tracker grading and presentation. It never changes wagers,
+settlements, historical forecasts, prices, probability models or the optimizer.
+Bookmaker cash confirmation remains separate from NBA outcomes.
+
+See `reports/courtside-replay/` for the source audit, methodology, historical
+coverage, screenshots, isolated tests, reproducibility and deployment evidence.

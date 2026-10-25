@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {position,checkpoints,replayTicket,renderFrame,summaryHTML,replayURL} from '../web/courtside-replay.mjs';
+const leg={id:'a',name:'Alpha Player',playerId:'101',metric:'PTS',threshold:20,team:'MIA',current:19,remaining:1,status:'progress',provisional:true};
+const frame={label:'End Q4',kind:'period',period:4,clock:null,score:[100,100],hit:0,total:1,outstanding:1,miss:0,legs:[leg]};
+const report={ticket:{id:'wager',book:'bet365',scope:'wager',stake:25,boostPercent:30,quotedAmerican:775,cashConfirmed:false,settlement:{status:'lost'}},gameId:'0022600104',label:'MIA @ CHA',mode:'period-only',nbaOutcome:'won',frames:[frame,{...frame,label:'NBA final',kind:'final',period:5,score:[111,108],hit:1,outstanding:0,legs:[{...leg,current:21,remaining:0,status:'hit',provisional:false}]}]};
+test('range positions bounded for keyboard and slider',()=>{assert.equal(position(-5,2),0);assert.equal(position(500,2),1);assert.equal(position('bad',2),0);});
+test('checkpoint navigation includes overtime and final',()=>{assert.deepEqual(checkpoints(report).map(x=>x.index),[0,1]);assert.equal(checkpoints(report)[1].kind,'final');});
+test('historical nonfinal does not become final miss',()=>{const t=replayTicket(report,0);assert.equal(t.status,'live');assert.equal(t.legs[0].status,'progress');assert.equal(t.games[0].clock,'Period checkpoint');});
+test('final uses separately provided NBA grade',()=>{const t=replayTicket(report,1);assert.equal(t.status,'nba-won');assert.equal(t.games[0].status,3);assert.deepEqual([t.games[0].away.score,t.games[0].home.score],[111,108]);assert.equal(t.cashConfirmed,false);});
+test('render reuses live progress and retains identities',()=>{const s=renderFrame(report,0);assert.match(s,/lt-leg/);assert.match(s,/Alpha Player/);assert.match(s,/19/);assert.match(s,/1 needed/);assert.match(s,/data-player-id="101"/);});
+test('summary preserves exact recorded book stake boost odds',()=>{const s=summaryHTML(report);assert.match(s,/bet365/);assert.match(s,/25\.00/);assert.match(s,/30% profit boost/);assert.match(s,/\+775/);});
+test('research tickets never labelled recorded wagers',()=>{const s=summaryHTML({...report,ticket:{...report.ticket,scope:'research-or-hypothetical'}});assert.match(s,/Research \/ hypothetical/);assert.doesNotMatch(s,/Recorded wager/);});
+test('missing original quote never reconstructed',()=>{const s=summaryHTML({...report,ticket:{...report.ticket,quotedAmerican:null}});assert.match(s,/No exact ticket quote recorded/);});
+test('HTML escaped and URL encoded',()=>{assert.match(replayURL('a?b&c'),/a%3Fb%26c/);const s=summaryHTML({...report,label:'<img onerror=evil>'});assert.doesNotMatch(s,/<img onerror/);assert.match(s,/&lt;img/);});
+test('review and final miss remain distinct',()=>{assert.equal(replayTicket({...report,nbaOutcome:'review'},1).status,'review');assert.equal(replayTicket({...report,nbaOutcome:'lost'},1).status,'nba-lost');});

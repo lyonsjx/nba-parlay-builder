@@ -1,0 +1,58 @@
+{
+  "scope": "Additive historical replay adapter and navigation links; prior models, grades and selection math unchanged",
+  "sourceReversals": {
+    "server.py": [
+      {
+        "addedText": "from courtside_replay_http import attach_replay\nHandler=attach_replay(Handler,ROOT,BET_STORE.list)\n",
+        "priorText": "",
+        "count": 1
+      }
+    ],
+    "web/live-tracker.mjs": [
+      {
+        "addedText": "${['nba-won','nba-lost'].includes(ticket.status)&&ticket.games.length===1?`<p><a href=\"/courtside-replay.html?ticket=${encodeURIComponent(ticket.id)}\">Replay this game \u2192</a></p>`:''}",
+        "priorText": "",
+        "count": 1
+      }
+    ],
+    "web/live-tracker.html": [
+      {
+        "addedText": "Every milestone. One place. <a href=\"/courtside-replay.html\">Replay completed games \u2192</a></p>",
+        "priorText": "Every milestone. One place.</p>",
+        "count": 1
+      }
+    ],
+    "web/bet-log.js": [
+      {
+        "addedText": "${new Set(b.legs.map(l=>l.gameId)).size===1?`<a class=\"text-button\" href=\"/courtside-replay.html?ticket=${encodeURIComponent(b.id)}\">Game replay \u2192</a>`:''}",
+        "priorText": "",
+        "count": 1
+      }
+    ]
+  },
+  "priorHashes": {
+    "server.py": "3ecde6b2bfbab4177ba6fb30ffd12dc841dd3fc1a33db969f675e03425debe26",
+    "web/live-tracker.mjs": "79c81258d3a8ed8c4303d276f759db36fc8e35b4139d6c825f771ee10da6c19e",
+    "web/live-tracker.html": "f213e228dfe2c68ee44ce0aaa18ffc17fede777b932a2970cf2e5dd4fdaf0a54",
+    "web/bet-log.js": "3e9a65c04630d619f4ef91dceea1ed9f5101447b8973aee4888c3beb70e77ec3"
+  },
+  "sourceHashes": {
+    "server.py": "d521a321c899f77b58421dd780e774c1681139d3512e4fa8e5a36c72267e6ce7",
+    "web/live-tracker.mjs": "96c8e6db14c25819a96b47a0a3ab078cb423f3ba86bf1bc7e3d4463dfa792832",
+    "web/live-tracker.html": "b9b24c67b36c360699f06bdac7ae692ff1f39ffdb749948c4608fb2c9ec3d5cd",
+    "web/bet-log.js": "be4498d8353760a38ddb5b2c42a4f3db51416a4c41cef7568c80a1d8f32cd92f",
+    "courtside_replay.py": "6220b3f19547bfb09dd1fbd580275cd13b6a559b73693898a6ace155f8e11e6c",
+    "courtside_replay_http.py": "53cfb7d98ba92e3e5bcd145b4410d52b27cb0ad77fb5e8f82267732abc84a101",
+    "web/courtside-replay.mjs": "8b59408f58f550c3709ebbdb84f8dd167dc3bb37ec59c0039fb2e803cc0e6030",
+    "web/courtside-replay.js": "118218010e92560ac9504cdebc13f9e22e7c610ff83e56a8836013f5a1670081",
+    "web/courtside-replay.css": "b5dac64847070ce943a4c5264966b30dc3df16c4c517af77b769cf396424d3f0",
+    "web/courtside-replay.html": "72f8e70e2e4127b5803253fc2a3d19179f709a9a38b47aaec3de9a12ee17e996",
+    "README.md": "23ad6b701ec5165b8e48294a883c50f3b347944da05fd4ebf8687044c8fbfc25",
+    "tests/replay_audit_guard.py": "3933a72f2a065bb82f5b9429cb0fa8adc9e13cb92fc64930abbd613cbe000f55",
+    "tests/playground_audit.py": "a792129f17f34f6c41b787abe2ec3a0d89d5884c5715ab5d62934a34c4a0fdfd",
+    "tests/test_insights.py": "267c047fcb2615f47fed557a22cd0950261f81b78366333208d57a74aca3b7c4",
+    "tests/test_slate_boost.py": "2cad4ee58ef3dc34244f432fc201ec001b1337a625c17617da93ed1280990172",
+    "tests/test_courtside_replay.py": "3f919c30472435b69d8c130a85028670b8d16351b351f203e2df1cf3d8876b7d",
+    "tests/test_courtside_replay.mjs": "8a59018d9b2b9da926ec3cb619f2add6bb6cecae5094fe824791378c1d118003"
+  }
+}

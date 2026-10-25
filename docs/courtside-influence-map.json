@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "3ecde6b2bfbab4177ba6fb30ffd12dc841dd3fc1a33db969f675e03425debe26",
+        "server.py": "d521a321c899f77b58421dd780e774c1681139d3512e4fa8e5a36c72267e6ce7",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
@@ -1317,7 +1317,7 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "3ecde6b2bfbab4177ba6fb30ffd12dc841dd3fc1a33db969f675e03425debe26",
+        "server.py": "d521a321c899f77b58421dd780e774c1681139d3512e4fa8e5a36c72267e6ce7",
         "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
       },
       "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1462,8 +1462,8 @@
         "live_tracker.py": "24e459efebe12ad7fb6d320d336ff2908accd92380f0327ee837d2bc112a25aa",
         "live_tracker_http.py": "c97849ed25589cd9bb5e85464aa80b48cbf684df4117bd8a0c79a9177e69970d",
         "web/live-tracker.js": "d07f71c5afb28a3f9f3cc00cdc110f110c1ef77372232cafc66b4f33c8b52f3e",
-        "web/live-tracker.mjs": "79c81258d3a8ed8c4303d276f759db36fc8e35b4139d6c825f771ee10da6c19e",
-        "web/live-tracker.html": "f213e228dfe2c68ee44ce0aaa18ffc17fede777b932a2970cf2e5dd4fdaf0a54",
+        "web/live-tracker.mjs": "96c8e6db14c25819a96b47a0a3ab078cb423f3ba86bf1bc7e3d4463dfa792832",
+        "web/live-tracker.html": "b9b24c67b36c360699f06bdac7ae692ff1f39ffdb749948c4608fb2c9ec3d5cd",
         "web/live-tracker.css": "f60f0a66775885c7a719329c5f4c811d3d2efeca713b20de64257f3a476772c8"
       },
       "inputs": "Read-only actual wager log, shared ESPN live fallback, verified NBA roster/schedule caches, existing official NBA final grading cache",
@@ -1532,7 +1532,7 @@
       "sourceHashes": {
         "web/points.js": "5e62cca4a392ee3667c9e47acbd465b19c2fe88fe22ecb37fc158a6bd951fd03",
         "web/index.html": "daaf92fe275e82cef5e74ee99f3a4fa3104e052503a71bd7963d96d49a3aa686",
-        "server.py": "3ecde6b2bfbab4177ba6fb30ffd12dc841dd3fc1a33db969f675e03425debe26",
+        "server.py": "d521a321c899f77b58421dd780e774c1681139d3512e4fa8e5a36c72267e6ce7",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
         "web/sgp-playground.mjs": "f039a5e1b7f54788fd90d235bc7a792080960ed2f4674b976c23f3b28ff19c1e",
