@@ -53,6 +53,7 @@ class SelectedGameLab(AutomaticParlay):
   if not isinstance(game,str) or not re.fullmatch(r'\d{10}',game):raise ValueError('Select a matchup from Tonight’s Games')
   with self.lock:
    if self.selection!=(book,game):self.selection=(book,game);self.revision+=1
+   self.last_error=None
   self.wake();return {'book':book,'gameId':game,'status':'queued'}
  @staticmethod
  def view_key(book,game):return 'selected:'+VERSION+':'+book+':'+str(game)
@@ -161,10 +162,12 @@ class SelectedGameLab(AutomaticParlay):
   except (TimeoutError,subprocess.TimeoutExpired) as e:self.last_error=str(e)[:220];self.progress.update(status='timed-out',message=self.last_error or 'The bounded optimizer timed out.',terminal=True)
   except Exception as e:self.last_error=str(e)[:220];self.progress.update(status='failed',message=self.last_error,errorType=type(e).__name__,terminal=True)
   finally:
-   with self.lock:self.active=False;changed=self.selection!=selection or self.revision!=revision
-   self.next_tick=time.monotonic()+(0 if changed else 30)
-   # Coalesce rapid selections to the newest request on the same single worker.
-   if changed and self.dispatch:self.future=self.dispatch(self.maintain)
+   with self.lock:
+    self.active=False;changed=self.selection!=selection or self.revision!=revision
+    self.next_tick=time.monotonic()+(0 if changed else 30)
+    # Dispatch under the same lock as select/wake: a simultaneous new selection
+    # cannot enqueue a second identical worker while this one is exiting.
+    if changed and self.dispatch:self.future=self.dispatch(self.maintain)
  def report(self,book,game=None):
   self.check_book(book);c=self.settings(book);run=None;stale=[]
   if game:

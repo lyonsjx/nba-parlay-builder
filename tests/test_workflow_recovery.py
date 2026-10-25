@@ -124,3 +124,10 @@ class AssetCacheTests(unittest.TestCase):
    with patch('web_assets.asset_revision',wraps=asset_revision) as digest:
     a=cached_asset_revision(root);self.assertEqual(a,cached_asset_revision(root));self.assertEqual(digest.call_count,1)
     file.write_text('export const x=2;');b=cached_asset_revision(root);self.assertNotEqual(a,b);self.assertEqual(b,asset_revision(root));self.assertEqual(digest.call_count,2)
+
+class WorkerMetadataTests(unittest.TestCase):
+ def test_advisor_failure_diagnostics_do_not_include_ticket_payload(self):
+  from workflow_http import advisor_state
+  from types import SimpleNamespace
+  service=SimpleNamespace(lock=threading.RLock(),active=None,jobs={'1':{'id':'1','status':'error','phase':'complete','error':'Worker failed','snapshot':{'private':'ticket'}}})
+  r=advisor_state(service);self.assertEqual(r['jobs'][0]['error'],'Worker failed');self.assertNotIn('snapshot',json.dumps(r));self.assertNotIn('private',json.dumps(r))

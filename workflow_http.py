@@ -16,7 +16,12 @@ class WorkflowDiagnostics:
     e={'at':datetime.now(timezone.utc).isoformat(),'source':source,'path':path,'status':status,'durationMs':round(duration),'requestId':request_id,'error':str(error or '')[:240]};self.events.append(e)
     if source=='api' and status>=500:print(json.dumps({'courtsideWorkflow':e}),flush=True)
  def report(self):
-  with self.lock:return {'retention':'Last 100 failures/slow requests in process memory; resets on restart. No ticket payloads.','endpoints':dict(self.counts),'events':list(self.events)}
+  with self.lock:return {'retention':'Last 100 failures/slow requests in process memory; resets on restart. No ticket payloads.','endpoints':{k:dict(v) for k,v in self.counts.items()},'events':list(self.events)}
+
+def advisor_state(service):
+ if not service:return None
+ with service.lock:
+  return {'active':service.active,'jobs':[{k:j.get(k) for k in ('id','status','phase','error')} for j in list(service.jobs.values())[-8:]]}
 
 def attach_workflows(base):
  diagnostics=WorkflowDiagnostics()
@@ -30,7 +35,7 @@ def attach_workflows(base):
      if not allowed_request(self.headers.get('Host',''),self.headers.get('Origin'),mutation=method=='POST'):return self.send_json({'error':'Use the private Courtside app'},403)
      if method=='GET':
       lab=getattr(self,'automatic',None);advisor=getattr(self,'advisor',None);boost=getattr(self,'boost',None)
-      return self.send_json({**diagnostics.report(),'lab':dict(lab.progress) if lab else None,'advisor':{'active':advisor.active} if advisor else None,'boost':dict(boost.health) if boost else None})
+      return self.send_json({**diagnostics.report(),'lab':dict(lab.progress) if lab else None,'advisor':advisor_state(advisor),'boost':dict(boost.health) if boost else None})
      if self.headers.get('Content-Type','').split(';')[0]!='application/json':return self.send_json({'error':'Send JSON diagnostics'},415)
      length=int(self.headers.get('Content-Length','0'))
      if not 0<length<=2048:return self.send_json({'error':'Diagnostic request is too large'},400)
