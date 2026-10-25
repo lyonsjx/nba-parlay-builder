@@ -1228,6 +1228,39 @@
       "evidence": "reports/role-change-detection/; standalone research using earlier-date information and independent simulated trajectories",
       "deployment": "Monitoring only. No probability-model activation or eligibility change.",
       "executionEvidence": "pregame_intelligence.PregameService.refresh -> record_rotations; annotate -> role_detection.detect"
+    },
+    {
+      "id": "portfolio-risk",
+      "name": "Recorded SGP portfolio risk",
+      "purpose": "Descriptive actual-wager exposure, shared outcome scenarios and optional local exposure limits",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "web/portfolio-risk.mjs",
+        "web/portfolio-risk-ui.mjs",
+        "web/portfolio-risk.css",
+        "web/postgame-diagnostics.html"
+      ],
+      "sourceHashes": {
+        "web/portfolio-risk.mjs": "8a6c2954623a345fbe536cc5a4f69583b3c60f0cf9d95f72e725e66890983301",
+        "web/portfolio-risk-ui.mjs": "e95229bb121cee69c848a64e70baf0cb4444232343d0bd6257101d575a93f5e5",
+        "web/portfolio-risk.css": "4e99540097a3e3c644213dc4079fd90031afa40c09ba393934fecab72f2d6809",
+        "web/postgame-diagnostics.html": "98f8fa11f1919f21a5a440ac23def6fb6465f4e6c4adc2ea3c11979fde6878b0"
+      },
+      "inputs": "Private wager journal only, recorded exact contracts and user-confirmed bookmaker settlements; optional browser-local cash limits",
+      "outputs": "Cash/promo exposure, logged potential payouts by basis, confirmed return subset, repeated requirements, logical implications and unknown dependency status",
+      "executionTrigger": "Results page visible; cached bet-log GET every 30 seconds",
+      "downstreamConsumers": "Results Portfolio Risk section and explicit JSON download only",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Static-only monitoring assets; no backend, model, schema, scheduler, settlement or restart change. See reports/sgp-portfolio-risk/completion.md.",
+      "evidence": "Read-only /api/bets; no shadow model inference or mutations; only validated manual bookmaker settlements enter realized money.",
+      "disconnected": null,
+      "executionEvidence": "reports/sgp-portfolio-risk/verification.json"
     }
   ],
   "protectedRuntime": {
@@ -1337,5 +1370,10 @@
   "deploymentAudit": {
     "scope": "Source reconciliation and read-only release diagnostics; exact two-line /api/version delegation only. Model, optimizer, provider and scheduler wiring unchanged.",
     "evidence": "reports/deployment-sync/"
+  },
+  "portfolioAudit": {
+    "scope": "Static descriptive portfolio monitor only; probabilities and frozen models unchanged",
+    "evidence": "reports/sgp-portfolio-risk/",
+    "reviewedAt": "2026-10-25T03:39:22.240798+00:00"
   }
 }
