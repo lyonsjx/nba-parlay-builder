@@ -1,3 +1,4 @@
+import {setupPricingCapture} from './pricing-capture.js';
 import {withPregame,pregameMarkup,startPregame} from './pregame-intelligence.mjs';
 import {setupMarketCoverage} from './market-coverage.js';
 import {selectedSuggestionBoards,selectedSuggestionRows} from './suggestion-context.mjs';
@@ -562,6 +563,7 @@ export function setupPoints(config){
    remember();render();renderSlip();
   }
  });
+ setupPricingCapture({getSnapshot:()=>({book:activeBook,legs,quoted,quoteNeedsCheck,terms:{...quoteTerms(),...(boostCapMeta?{boost:boostCapMeta.percent,bonusCap:boostCapMeta.cap}:{})}})});
  shadow=setupShadow({getState:options.getState,getPool:()=>unifiedPool(),getSlip:()=>({legs,quoted,quoteNeedsCheck,quoteMeta,stake:$('ticket-stake').value,boost:$('ticket-boost').value,returnGoal:$('ticket-goal-return').value,funding:$('ticket-funding').value})});
  parlayLab=setupParlayLab({beginResearch:shadow.beginResearch,researchSampleLimit:shadow.researchSampleLimit,archiveResearch:shadow.archiveResearch,getState:options.getState,getGames:options.getGames,getPool:()=>unifiedPool(),getMinDecimal:()=>minLegDecimal,
   getPriceLabel:()=>$('points-price-filter').selectedOptions[0].textContent,onBook:options.onBook,notify:options.notify,scanAll:()=>scanTonight(CORE_METRICS),

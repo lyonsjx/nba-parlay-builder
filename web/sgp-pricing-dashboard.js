@@ -15,4 +15,4 @@ export function renderPricing(r){
  $('pricing-model').innerHTML=`<h3>${r.model.trained?'Experimental results':'Model training deferred'}</h3><p class="pricing-note">${esc(r.model.note)}</p><ul>${r.model.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul><p>No pricing model is used by production optimization. Nothing here reprices a ticket or places a wager.</p>`;
 }
 async function load(){const button=$('pricing-refresh');button.disabled=true;try{const response=await fetch('/api/parlay/pricing-intelligence',{cache:'no-store'}),r=await response.json();if(!response.ok)throw Error(r.error||'Research unavailable');renderPricing(r);}catch(e){$('pricing-status').textContent=e.message;}finally{button.disabled=false;}}
-$('pricing-refresh').addEventListener('click',load);load();
+$('pricing-refresh').addEventListener('click',load);let loaded=false;$('legacy-pricing').addEventListener('toggle',()=>{if($('legacy-pricing').open&&!loaded){loaded=true;void load();}});

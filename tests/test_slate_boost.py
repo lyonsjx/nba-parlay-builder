@@ -141,4 +141,5 @@ class HttpAndProtectionTests(unittest.TestCase):
    h=json.loads((root/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/data-quality-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/parlay-lab-redesign-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
+   h=json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    if rel not in allowed:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),h,rel)

@@ -34,11 +34,11 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "b9cd04cfb7d06acdcc52293b4a7cc1e78fbf88400405606484a777457f8bb7d2",
+        "server.py": "dec3f656fd343db22c8b400c8c173043ebb7a4705776744b2deaff6a55ae8391",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
     {
       "id": "independence",
@@ -103,10 +103,10 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "f04d40d6e052174189877ed4e6d9dc6693a59034f23598f04aed395b34647726",
+        "web/points.js": "91e0764b549f397aa261cc340d363f4c10ccae8ee6dba14676bc85e5b29b125d",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
     {
       "id": "automatic",
@@ -230,11 +230,11 @@
         "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
       },
       "sourceHashes": {
-        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+        "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
         "web/sgp-compatibility.mjs": "bca901c17806aa1118c21a4ca4cb848f21edd8a38e5cdbbfa615f6fcf9f48951",
         "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
     {
       "id": "prices",
@@ -894,7 +894,7 @@
         "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
       },
       "sourceHashes": {
-        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da",
+        "sgp_pricing_intelligence.py": "6f0f992c9655ac9527344e655d236367da58eaaf6d1443959da408aa76f584c6",
         "sgp_pricing_intelligence.mjs": "0ca78af25ef251f81e17b47e2756edc70a420a6066ecb3ee144835562a90c9e6",
         "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
       },
@@ -1109,10 +1109,10 @@
         "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da"
       },
       "sourceHashes": {
-        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
-        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da"
+        "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
+        "sgp_pricing_intelligence.py": "6f0f992c9655ac9527344e655d236367da58eaaf6d1443959da408aa76f584c6"
       },
-      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
     {
       "id": "historical-tests",
@@ -1315,9 +1315,47 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "b9cd04cfb7d06acdcc52293b4a7cc1e78fbf88400405606484a777457f8bb7d2",
+        "server.py": "dec3f656fd343db22c8b400c8c173043ebb7a4705776744b2deaff6a55ae8391",
         "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173"
-      }
+      },
+      "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
+    },
+    {
+      "id": "adaptive-pricing",
+      "name": "Adaptive exact-quote pricing evidence",
+      "classification": "DATA COLLECTION",
+      "purpose": "Append real quote versions and assess evidence readiness",
+      "sourceFiles": [
+        "pricing_dataset.py",
+        "pricing_store.py",
+        "pricing_archive.py",
+        "adaptive_pricing_http.py"
+      ],
+      "inputs": "Timestamped exact quotes and original individual prices; no outcomes",
+      "outputs": "Append-only research ledger and cached collection/readiness report",
+      "executionTrigger": "Successful quote saves and existing idle maintenance",
+      "downstreamConsumers": [
+        "SGP pricing research dashboard",
+        "manually invoked offline pricing research"
+      ],
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "evidence": "No production pricing/prediction activation endpoint; separate ledger and registry; minimum independent evidence required.",
+      "sourceHashes": {
+        "pricing_dataset.py": "3e5db7b32f15f7d59361037c69f12a75f847499118f0fb8a15dd7215d50c258b",
+        "pricing_store.py": "6599f97f14861455776c32e15cdcdc50b6090c56877e5797aea6f9b74e7567fd",
+        "pricing_archive.py": "3ed7159889906dea14f11527f90a41b1da7a2f969bb9eb441a4fa529185a1269",
+        "adaptive_pricing_http.py": "157f51c07a2bfbe567f2233715594663e44e5b8207df8353bcd6afb3c415b291"
+      },
+      "disconnected": {
+        "remainIsolated": true
+      },
+      "executionEvidence": "reports/adaptive-sgp-pricing/verification.json"
     }
   ],
   "protectedRuntime": {

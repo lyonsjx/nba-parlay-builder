@@ -681,3 +681,46 @@ Run the complete isolated source-bound regression with
 `.venv/bin/python tools/courtside_release.py test` before a reviewed deployment.
 The production Bayesian estimator, frozen shadow models, hybrid policy, existing
 wagers and forecasts, feeds, research scheduler and settlement are preserved.
+
+
+## Adaptive SGP pricing evidence and research
+
+The private [SGP pricing page](/sgp-pricing.html) now shows append-only quote
+collection, correction history, book coverage and offline training readiness.
+Save a checked pre-boost quote in Parlay Lab or beside the slip quote field;
+subsequent checked-quote edits for that confirmed slip append corrections. Cash
+and bonus-bet quotes are supported. No wager is placed. Existing legacy quote
+saves are recovered automatically with missing metadata preserved as unknown.
+
+The separate `data/sgp_pricing_research.sqlite3` schema v1 retains all source
+observations and correction versions. A derived comparison index excludes
+invalid, stale, conflicting or unverified training inputs and deduplicates exact
+references. Quotes from the same game/date remain grouped. The pricing target is
+`log(actual pre-boost decimal) - sum(log(individual decimal))`; promotions stay
+separate. The dashboard does not treat multiplied odds or model estimates as
+executable quotes. Lightweight recovery reuses the existing idle maintenance
+worker, reads at most 25 rows per source per pass with a 250ms work budget, and
+keeps other source failures isolated. No new provider requests are introduced.
+
+Training is deliberately deferred on the current evidence. Initial readiness
+requires 120 qualified quotes, 40 games and 20 dates, with separate book floors
+and additional chronological evaluation support. These are operating safeguards,
+not proof of accuracy. Black-Box-only `pricing_research.py` compares independence,
+book means, book/leg-count means, ridge regression and (only with enough evidence)
+a small constrained tree. Immutable versioned artifacts register in a separate
+pricing registry. No automatic retraining, promotion, or live pricing hook exists.
+The initial untouched pricing period starts 2026-11-25; changing that policy needs
+a new version before inspecting its labels. The probability shadow pilot is not
+used as pricing-model training data.
+
+See [completion](reports/adaptive-sgp-pricing/completion.md),
+[schema](reports/adaptive-sgp-pricing/dataset-schema.md),
+[features](reports/adaptive-sgp-pricing/feature-engineering.md),
+[validation](reports/adaptive-sgp-pricing/validation-methodology.md), and
+[readiness/reproduction](reports/adaptive-sgp-pricing/training-readiness.md).
+Run `.venv/bin/python -m unittest discover -s tests -p test_adaptive_pricing.py`,
+then the complete source-bound `.venv/bin/python tools/courtside_release.py test`.
+The offline pricing-shadow harness requires explicit model-version/hash approval;
+it is not wired to live recommendations or the existing frozen probability pilot.
+Production optimizer, Advisor, Slate Boost, probability models, forecasts, wagers
+and settlement remain unchanged.

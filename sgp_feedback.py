@@ -37,7 +37,7 @@ class CompatibilityStore:
         if len(indices)<2:raise ValueError('Record at least two SGP selections')
         selected=[copy.deepcopy(legs[i]) for i in indices]
         if len({l['book'] for l in selected})!=1 or len({l['gameId'] for l in selected})!=1:raise ValueError('Compatibility feedback must identify one sportsbook and game')
-        selected=[{k:l[k] for k in ('id','book','gameId','playerId','name','metric','threshold','american','decimal','startsAt','checkedAt','gameStatus','priceStale','offerUnavailable') if k in l} for l in selected]
+        selected=[{k:l[k] for k in ('id','book','gameId','playerId','name','metric','threshold','american','decimal','startsAt','checkedAt','updatedAt','gameStatus','priceStale','offerUnavailable','team','teamId','identityStatus','identityVersion','identityMethod','sourceProvider','sourceFixtureId','sourceMarketId','sourceSelectionId') if k in l} for l in selected]
         now=self.clock();observed=instant(data.get('observedAt'))
         if observed.tzinfo is None or not now-timedelta(days=30)<=observed<=now+timedelta(seconds=120):raise ValueError('Choose a timestamp within the last 30 days, not in the future')
         notes=data.get('notes','')

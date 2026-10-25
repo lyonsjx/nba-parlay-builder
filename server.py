@@ -525,6 +525,8 @@ from pregame_http import attach_pregame
 Handler=attach_pregame(Handler,ROOT,PARLAY,RESEARCH,fetch_game_roster,read_shadow_log)
 from quality_http import attach_quality
 Handler=attach_quality(Handler,ROOT,PARLAY,RESEARCH)
+from adaptive_pricing_http import attach_pricing
+Handler=attach_pricing(Handler,ROOT,RESEARCH)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

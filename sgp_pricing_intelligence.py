@@ -51,7 +51,7 @@ def safe_context(store,record,ticket,observed_now=False):
     except (ValueError,sqlite3.Error,OSError):return 'Quote saved; research context unavailable. The exact observation is preserved.'
 
 def quick_quote(data,store,service,clock=utc):
-    allowed={'jobId','ticketId','requestId','american','allLegsAccepted'}
+    allowed={'jobId','ticketId','requestId','american','allLegsAccepted','supersedes'}
     if not isinstance(data,dict) or set(data)-allowed or data.get('allLegsAccepted') is not True:raise ValueError('Confirm the displayed pre-boost quote includes every listed selection')
     value=str(data.get('american','')).strip().replace(',','')
     if not re.fullmatch(r'[+-]?\d{3,8}',value) or not 100<=abs(int(value))<=10000000:raise ValueError('Enter whole pre-boost American odds, such as +775 or -150')
@@ -62,7 +62,7 @@ def quick_quote(data,store,service,clock=utc):
         with store.connect() as db:old=db.execute('SELECT payload FROM observations WHERE request_id=?',(request,)).fetchone()
         observed=json.loads(old[0])['observedAt'] if old else clock().isoformat()
         record=store.record({'jobId':data.get('jobId'),'ticketId':data.get('ticketId'),'requestId':request,'status':'accepted','scope':'ticket',
-           'american':value,'allLegsAccepted':True,'observedAt':observed},ticket['legs'],terms)
+           'american':value,'allLegsAccepted':True,'observedAt':observed,'supersedes':data.get('supersedes')},ticket['legs'],terms)
         warning=safe_context(store,record,ticket,observed_now=True)
     return {'observation':record,'evidence':store.list(record['book'],record['gameId']),'researchWarning':warning}
 
