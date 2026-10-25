@@ -11,9 +11,10 @@ export function pregameMarkup(input,now=Date.now()){
  const row=withPregame(input),p=row?.pregame,a=p?.availability,role=p?.role;
  const stale=a?.evidence?.length&&!a.current||a?.validUntil&&Date.parse(a.validUntil)<=now||p?.assessedAt&&now-Date.parse(p.assessedAt)>1200000;
  const status=stale?'Stale availability':a?.conflict?'Availability conflict':a?.status||'Unknown availability';
- const warnings=[...(a?.warnings||[]),...(role?.warnings||[]),...(p?.lineup?.warnings||[])];
+ const warnings=[...(a?.warnings||[]),...(role?.warnings||[]),...(p?.rotation?.warnings||[]),...(p?.lineup?.warnings||[])];
  const tag=availabilityBlocked(row,now)?'Confirmed Out':status;
- const label=[tag,p?.lineup?.changed?'Lineup changed':null,role?.warnings?.length?'Role uncertainty':p?.lineup?.confirmed?'Confirmed starter':p?.lineup?.status==='Projected starter'?'Projected starter':null].filter(Boolean).join(' · ');
+ const rotation=['possible','sustained'].includes(p?.rotation?.state)?p.rotation.label+' (statistical)':null;
+ const label=[tag,p?.lineup?.changed?'Lineup changed':null,rotation|| (role?.warnings?.length?'Role uncertainty':p?.lineup?.confirmed?'Confirmed starter':p?.lineup?.status==='Projected starter'?'Projected starter':null)].filter(Boolean).join(' · ');
  const date=x=>x?new Date(x).toLocaleString('en-CA',{timeZone:'America/Toronto'})+' ET':'Not retrieved';
  return `<details class="pregame-context ${availabilityBlocked(row,now)?'pregame-out':a?.conflict?'pregame-conflict':''}" data-pregame-player="${esc(row?.playerId||'unknown')}"><summary>${esc(label)}</summary><div><p>${esc([...new Set(warnings)].join(' · ')||'No additional role flag detected.')} Milestone probabilities are unchanged.</p><p>Checked ${esc(date(p?.assessedAt))} · Retrieved ${esc(date(p?.retrievedAt))} · ${a?.current?'Current at that check':'No current verified designation'}</p>${(a?.evidence||[]).map(e=>`<p>${esc(e.source)}: ${esc(e.status)} · Reported ${esc(date(e.reportedAt))}</p>`).join('')}<p>Lineup: ${esc(p?.lineup?.status||'Unknown')}. ${esc(p?.lineup?.reason||'')}</p>${role?.sample?`<p>Earlier ${role.sample} appearances: mean ${role.last10Mean?.toFixed(1)} min; SD ${role.last10SD?.toFixed(1)}; observed 10–90% range ${role.p10?.toFixed(1)}–${role.p90?.toFixed(1)}. ${role.teamRestDays==null?'Team rest unknown':role.teamRestDays+' team rest days'}. Descriptive, not a minutes prediction.</p>`:''}</div></details>`;
 }

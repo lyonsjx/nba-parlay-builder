@@ -29,6 +29,7 @@ from model_health import ModelHealth
 from shadow_diagnostics import diagnostic_csv
 from live_stats import LiveStats
 from shadow_models import auxiliary
+from role_detection import auxiliary as role_auxiliary
 from shadow_service import ShadowService
 
 ROOT = Path(__file__).resolve().parent
@@ -179,7 +180,7 @@ def fetch_log(player_id, season, kind, refresh=False):
                 data = response.get_normalized_dict()
             if 'PlayerGameLog' not in data:
                 raise ValueError('Unexpected NBA response')
-            result = {'player':PLAYER_MAP[player_id], 'season':season, 'seasonType':kind, 'source':'nba_api / NBA Stats', 'fetchedAt':datetime.now(timezone.utc).isoformat(), 'cachedAt':time.time(), 'games':normalize(data['PlayerGameLog']), 'auxiliary':auxiliary(data['PlayerGameLog'])}
+            result = {'player':PLAYER_MAP[player_id], 'season':season, 'seasonType':kind, 'source':'nba_api / NBA Stats', 'fetchedAt':datetime.now(timezone.utc).isoformat(), 'cachedAt':time.time(), 'games':normalize(data['PlayerGameLog']), 'auxiliary':auxiliary(data['PlayerGameLog']), 'roleAuxiliary':role_auxiliary(data['PlayerGameLog'])}
             temp = path.with_suffix('.tmp')
             temp.write_text(json.dumps(result, allow_nan=False))
             temp.replace(path)

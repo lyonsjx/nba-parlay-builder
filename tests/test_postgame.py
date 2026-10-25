@@ -166,6 +166,10 @@ class ScoringAndGuardTests(unittest.TestCase):
   # New HTTP routes are additive. Strip only the exact, reviewed adapter hook;
   # all prior server wiring must still match the original historical hash.
   server=(root/'server.py').read_text()
+  role_import='from role_detection import auxiliary as role_auxiliary\n'
+  role_field=", 'roleAuxiliary':role_auxiliary(data['PlayerGameLog'])"
+  self.assertEqual(server.count(role_import),1);self.assertEqual(server.count(role_field),1)
+  server=server.replace(role_import,'').replace(role_field,'')
   extra="from pregame_http import attach_pregame\nHandler=attach_pregame(Handler,ROOT,PARLAY,RESEARCH,fetch_game_roster,read_shadow_log)\n"
   self.assertEqual(server.count(extra),1);server=server.replace(extra,'')
   route="        if url.path == '/api/version':\n            return AppAssetHandler.do_GET(self)\n"

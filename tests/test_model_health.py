@@ -217,5 +217,6 @@ class OperationTests(unittest.TestCase):
   ingestion['parlay_service.py']=json.loads((ROOT/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())['parlay_service.py']
   ingestion['web_assets.py']=json.loads((ROOT/'reports/deployment-sync/approved-source-hashes.json').read_text())['web_assets.py']
   ingestion.update(json.loads((ROOT/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'])
+  ingestion.update(json.loads((ROOT/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
    if p not in allowed:self.assertEqual(digest(ROOT/p),ingestion.get(p,want),p)

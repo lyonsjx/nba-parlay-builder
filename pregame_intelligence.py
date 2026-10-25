@@ -6,6 +6,7 @@ import copy,hashlib,json,math,statistics,threading,time
 from points import canonical_name
 from player_identity import VERIFIED_NAME_ALIASES
 from recommendations import role_context,model_context
+from role_detection import detect as detect_rotation,monitored_games,POLICY_SHA as ROTATION_POLICY,VERSION as ROTATION_VERSION
 from pregame_sources import PublicSources,instant
 VERSION='pregame-availability-role-v1'
 ET=ZoneInfo('America/Toronto')
@@ -72,6 +73,7 @@ class PregameService:
  def __init__(self,root,roster_loader,log_reader,sources=None,clock=utc):
   self.root=Path(root);self.path=self.root/'data/pregame-intelligence';self.roster=roster_loader;self.logs=log_reader;self.sources=sources or PublicSources();self.clock=clock
   self.lock=threading.RLock();self.active=False;self.next_at=0;self.snapshot={};self.games={};self.rosters={};self.last_error=None;self.annotations={}
+  self.rotation_error=None;self.rotation_status={'lastRecordedAt':None,'observedPlayers':0,'newRevisions':0}
   try:self.snapshot=json.loads((self.path/'latest.json').read_text())
   except (OSError,ValueError):pass
  def request(self,schedule):
@@ -98,6 +100,8 @@ class PregameService:
    if not archive.exists():archive.write_text(json.dumps(snapshot,allow_nan=False))
    tmp=self.path/'latest.tmp';tmp.write_text(json.dumps(snapshot,allow_nan=False));tmp.replace(self.path/'latest.json')
    with self.lock:self.snapshot=snapshot;self.last_error=None
+   try:self.record_rotations(games);self.rotation_error=None
+   except Exception as e:self.rotation_error=type(e).__name__
   except Exception as e:
    with self.lock:self.last_error=type(e).__name__
   finally:
@@ -128,8 +132,17 @@ class PregameService:
    cur=self.logs(str(row.get('playerId')),ctx['currentSeason'],ctx['seasonType']) or {};prior=self.logs(str(row.get('playerId')),ctx['priorSeason'],ctx['seasonType']) or {}
    sched_current=bool(snapshot.get('scheduleRetrievedAt') and 0<=(now-instant(snapshot['scheduleRetrievedAt'])).total_seconds()<21600)
    role=role_summary(cur.get('games',[]),prior.get('games',[]),day,row.get('team'),snapshot.get('teamSchedule',[]),(side or {}).get('team',{}).get('id'),sched_current)
+   rotation=detect_rotation(monitored_games(cur),monitored_games(prior),day,row.get('team'),identity_verified=verified)
+   provenance=[{'season':d.get('season'),'fetchedAt':d.get('fetchedAt'),'stale':bool(d.get('stale')),'sha256':hashlib.sha256(json.dumps(d,sort_keys=True,allow_nan=False).encode()).hexdigest()} for d in (cur,prior)]
+   try:history_current=bool(cur and prior and not cur.get('stale') and not prior.get('stale') and 0<=(now-instant(cur['fetchedAt'])).total_seconds()<=21600 and instant(prior['fetchedAt'])<=now)
+   except (KeyError,ValueError,TypeError):history_current=False
+   rotation.update(historySources=provenance,historyCurrent=history_current,pregameCurrent=game.get('status')==1 and now<instant(game['startsAt']))
+   if not history_current:rotation.update(state='insufficient',label='Insufficient evidence',signals=[],warnings=rotation['warnings']+['Minutes/attempt cache missing or stale; monitor does not fetch additional history.'])
+   if not rotation['pregameCurrent']:rotation.update(state='insufficient',label='Insufficient evidence',signals=[],warnings=rotation['warnings']+['Game started; this is not a new pregame role observation.'])
    if cur.get('stale') or prior.get('stale'):role['warnings'].append('Saved minutes history may be stale')
-  except (ValueError,KeyError,TypeError):role={'warnings':['Minutes context unavailable'],'sample':0}
+  except (ValueError,KeyError,TypeError):
+   role={'warnings':['Minutes context unavailable'],'sample':0}
+   rotation={'state':'insufficient','label':'Insufficient evidence','version':ROTATION_VERSION,'policySha256':ROTATION_POLICY,'warnings':['Rotation context unavailable'],'probabilitiesAdjusted':False,'eligibilityAdjusted':False,'historyCurrent':False,'pregameCurrent':False}
   lineup={'status':'Unknown','confirmed':False,'reason':'No current verified pre-tip lineup announcement','warnings':[]}
   for lg in snapshot.get('lineups',{}).get('games',[]):
    if str(lg.get('gameId'))!=str(game['id']) or lg.get('gameStatus')!=1 or not verified:continue
@@ -148,15 +161,51 @@ class PregameService:
   if availability.get('validUntil'):deadlines.append(instant(availability['validUntil']))
   if verified:deadlines.append(instant(side['fetchedAt'])+timedelta(seconds=3600))
   if lineup.get('retrievedAt'):deadlines.append(instant(lineup['retrievedAt'])+timedelta(seconds=1200))
-  row['pregame']={'nextCheckAt':min(deadlines).isoformat(),'version':VERSION,'snapshotId':snapshot.get('snapshotId'),'assessedAt':now.isoformat(),'retrievedAt':snapshot.get('retrievedAt'),'identityVerified':verified,'availability':availability,'role':role,'lineup':lineup,'probabilitiesAdjusted':False}
+  rotation['verifiedContext']={'availability':availability['status'],'availabilityCurrent':availability['current'],'lineup':lineup['status'],'lineupConfirmed':lineup['confirmed'],'evidenceSnapshotId':snapshot.get('snapshotId')}
+  row['pregame']={'nextCheckAt':min(deadlines).isoformat(),'version':VERSION,'snapshotId':snapshot.get('snapshotId'),'assessedAt':now.isoformat(),'retrievedAt':snapshot.get('retrievedAt'),'identityVerified':verified,'availability':availability,'role':role,'rotation':rotation,'lineup':lineup,'probabilitiesAdjusted':False}
   with self.lock:
    if len(self.annotations)>4096:self.annotations.clear()
    self.annotations[cachekey]=row['pregame']
   return row
+ def record_rotations(self,games):
+  """Immutable pre-tip monitoring, in the existing single-flight refresh worker.
+
+  Only cached logs. No new provider requests, daemon, probabilities or DB schema.
+  A content identity keeps repeated refreshes of identical evidence idempotent.
+  """
+  rows=[];now=self.clock();created=0
+  for game in games:
+   if game.get('status')!=1 or instant(game['startsAt'])<=now:continue
+   for side in self.snapshot.get('rosters',{}).get(game['id'],{}).get('teams',[]):
+    for m in side.get('players',[]):
+     row=self.annotate({'playerId':str(m['id']),'name':m['name'],'team':side['team']['abbreviation'],'teamId':side['team']['id'],'gameId':game['id'],'startsAt':game['startsAt'],'gameStatus':game['status']},game)
+     p=row['pregame'];r=p['rotation'];finished=self.clock()
+     if finished>=instant(game['startsAt']):continue
+     entry={'gameId':game['id'],'playerId':row['playerId'],'team':row['team'],'startsAt':game['startsAt'],'assessedAt':p['assessedAt'],'recordedAt':finished.isoformat(),'rotation':r}
+     identity={k:v for k,v in entry.items() if k not in ('assessedAt','recordedAt')}
+     # Report IDs change every poll even if status does not. The actual context
+     # classifications and history provenance, not poll times, define revisions.
+     identity=copy.deepcopy(identity);identity['rotation'].get('verifiedContext',{}).pop('evidenceSnapshotId',None)
+     key=hashlib.sha256(json.dumps(identity,sort_keys=True,allow_nan=False).encode()).hexdigest()
+     folder=self.path/'rotations';folder.mkdir(parents=True,exist_ok=True)
+     stored=False
+     try:
+      with (folder/(key+'.json')).open('x') as f:json.dump(entry,f,allow_nan=False)
+      stored=True;created+=1
+     except FileExistsError:pass
+     committed=self.clock()
+     if stored and committed<instant(game['startsAt']):
+      # Missing/post-tip receipt is an excluded prospective record, never
+      # repaired with a fabricated historical commit time.
+      receipt={'recordId':key,'committedAt':committed.isoformat(),'eligible':True,'earliestTipoff':game['startsAt']}
+      with (folder/(key+'.receipt.json')).open('x') as f:json.dump(receipt,f,allow_nan=False)
+     rows.append({'gameId':game['id'],'playerId':row['playerId'],'state':r['state'],'recordId':key})
+  self.rotation_status={'lastRecordedAt':self.clock().isoformat(),'observedPlayers':len(rows),'newRevisions':created}
+  return rows
  def report(self):
   rows=[]
   with self.lock:games=list(self.games.values());snap=self.snapshot
   for game in games:
    for side in snap.get('rosters',{}).get(game['id'],{}).get('teams',[]):
     for m in side.get('players',[]):rows.append(self.annotate({'playerId':str(m['id']),'name':m['name'],'team':side['team']['abbreviation'],'teamId':side['team']['id'],'gameId':game['id'],'startsAt':game['startsAt'],'gameStatus':game['status']},game))
-  return {'version':VERSION,'assessedAt':self.clock().isoformat(),'snapshotId':snap.get('snapshotId'),'retrievedAt':snap.get('retrievedAt'),'refreshing':self.active,'error':self.last_error,'sourceErrors':snap.get('errors',[]),'players':rows,'probabilitiesAdjusted':False,'lineupCoverage':'NBA public daily lineups; explicit Confirmed only, observed before tipoff'}
+  return {'version':VERSION,'assessedAt':self.clock().isoformat(),'snapshotId':snap.get('snapshotId'),'retrievedAt':snap.get('retrievedAt'),'refreshing':self.active,'error':self.last_error,'sourceErrors':snap.get('errors',[]),'players':rows,'probabilitiesAdjusted':False,'rotationMonitoring':{'version':ROTATION_VERSION,'policySha256':ROTATION_POLICY,'recorderError':self.rotation_error,**self.rotation_status},'lineupCoverage':'NBA public daily lineups; explicit Confirmed only, observed before tipoff'}

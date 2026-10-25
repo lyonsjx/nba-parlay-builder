@@ -34,7 +34,7 @@
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "f24c00ee217e8f1647a11e9666b7105d0a83b8063af9aef390270c4770c5056a",
+        "server.py": "c85dce979e9e6f05b8c2acc9b6a8987285d76a82c6cd8926ebc39e4163791e57",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
@@ -1198,6 +1198,36 @@
         "web/parlay-lab.js": "1dc3875f4fb0e51bbf7f64b37748076c2b01406efb56310bcd52397d516315cc"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "rotation-monitor",
+      "name": "Pregame role and rotation monitor",
+      "purpose": "Descriptive changes in earlier minutes and shooting-attempt rates",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "role_detection.py",
+        "pregame_intelligence.py",
+        "web/rotation-monitor.mjs",
+        "web/rotation-monitor.css"
+      ],
+      "sourceHashes": {
+        "role_detection.py": "324eb6cd8a42537bb402a76bb32bd08cd4ef8b6111ab45ac26306d39b00f2520",
+        "pregame_intelligence.py": "a647c3eaf60f7bc0e288e2b94435062614b214812818a4b8b79c49d3f39d2cfa",
+        "web/rotation-monitor.mjs": "9e2aa8c25e31ba058ba74cbf8633eb769cc441190473a2e1a6e3115f2ab73b2e",
+        "web/rotation-monitor.css": "b406ab2cb7601970a837d62bee3de608356eeadce5098bf609724cd7903b866f"
+      },
+      "inputs": "Verified NBA identity, already-cached pregame logs, current availability and lineup context",
+      "outputs": "Stable / possible / sustained / insufficient classifications, coverage and immutable pre-tip receipts",
+      "executionTrigger": "Existing pregame single-flight refresh; cached annotations on market/read routes",
+      "downstreamConsumers": "Pregame Intelligence dashboard and existing pregame details",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "evidence": "reports/role-change-detection/; standalone research using earlier-date information and independent simulated trajectories",
+      "deployment": "Monitoring only. No probability-model activation or eligibility change.",
+      "executionEvidence": "pregame_intelligence.PregameService.refresh -> record_rotations; annotate -> role_detection.detect"
     }
   ],
   "protectedRuntime": {
