@@ -77,7 +77,6 @@ class QualityMonitor:
         return value
     def archival_checks(self,at):
         result=[];path=self.root/'data/shadow_forecasts.sqlite3'
-        if not path.exists():return [check('research-archive','research.archive','unknown','Research archive is unavailable.')]
         try:
             with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=.1) as db:
                 db.set_progress_handler(lambda:int(time.monotonic()-start>.15),1000);start=time.monotonic()
@@ -103,13 +102,14 @@ class QualityMonitor:
         try:
             with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=.1) as db:
                 start=time.monotonic();db.set_progress_handler(lambda:int(time.monotonic()-start>.15),1000)
-                profiles=db.execute('SELECT s.profile FROM latest l JOIN snapshots s ON s.id=l.snapshot_id WHERE s.source_epoch>=? LIMIT 128',(at-86400,)).fetchall()
-            for (raw,) in profiles:
+                profiles=db.execute('SELECT s.id,s.profile FROM latest l JOIN snapshots s ON s.id=l.snapshot_id WHERE s.source_epoch>=? LIMIT 128',(at-86400,)).fetchall()
+                anomalies={sid:json.loads(raw) for sid,raw in db.execute('SELECT current_id,payload FROM anomalies WHERE at>=? ORDER BY at LIMIT 128',(at-900,))}
+            for snapshot_id,raw in profiles:
                 p=json.loads(raw);g=p.get('game') or {};tip=epoch(g.get('startsAt'));source=epoch(p.get('sourceAt'));live=g.get('status')==2 or tip is not None and tip<=at
                 if g.get('status')==3 or tip is not None and at-tip>6*3600:continue
                 stale=source is None or not -120<=at-source<=(120 if live else 900)
-                counts=p.get('counts',{});state='incomplete' if stale or p.get('status') in ('partial','unavailable') or counts.get('unmatchedPlayers',0)>0 else 'healthy' if p.get('providerCompletenessVerified') else 'unknown'
-                result.append(check(':'.join(str(p.get(k)) for k in ('book','gameId','metric')),'market.coverage',state,'Saved coverage is stale or incomplete; a disappearance may be a legitimate sportsbook change.' if state=='incomplete' else 'Saved coverage observation; provider completeness is not inferred from a successful response.',book=p.get('book'),gameId=p.get('gameId'),metric=p.get('metric'),sourceAt=p.get('sourceAt'),sourceHash=p.get('sourceHash'),counts=counts))
+                counts=p.get('counts',{});anomaly=anomalies.get(snapshot_id);state='degraded' if anomaly and not stale else 'incomplete' if stale or p.get('status') in ('partial','unavailable') or counts.get('unmatchedPlayers',0)>0 else 'healthy' if p.get('providerCompletenessVerified') else 'unknown'
+                result.append(check(':'.join(str(p.get(k)) for k in ('book','gameId','metric')),'market.coverage',state,'Player count/coverage changed; withdrawal or a provider change is possible, not a confirmed software defect.' if anomaly and not stale else 'Saved coverage is stale or incomplete; a disappearance may be a legitimate sportsbook change.' if state=='incomplete' else 'Saved coverage observation; provider completeness is not inferred from a successful response.',book=p.get('book'),gameId=p.get('gameId'),metric=p.get('metric'),sourceAt=p.get('sourceAt'),sourceHash=p.get('sourceHash'),counts=counts,anomaly=anomaly))
         except (OSError,ValueError,sqlite3.Error):result.append(check('coverage-archive','market.coverage-archive','unknown','Coverage archive metadata is unavailable.'))
         return result
     def tick(self):

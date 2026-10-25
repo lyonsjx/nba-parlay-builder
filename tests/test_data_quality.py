@@ -87,6 +87,13 @@ class OperationalTests(unittest.TestCase):
   m=QualityMonitor(self.root,boards=lambda:[board()],backup_root=self.root/'backups',offhost_path=self.root/'off.json');self.assertEqual(m.report()['status'],'unknown')
   r=m.tick();files={p:p.read_bytes() for p in self.root.rglob('*') if p.is_file()};self.assertFalse(r['probabilitiesChanged']);self.assertFalse(r['repairsPerformed']);m.report();m.report();self.assertEqual(files,{p:p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
   m.cached['generatedAt']=(AT-timedelta(minutes=10)).isoformat();self.assertEqual(m.report()['status'],'unknown')
+ def test_archived_count_drop_survives_missing_research_store_and_worker_restart(self):
+  from market_coverage import CoverageStore,source_coverage
+  store=CoverageStore(self.root/'data/market_coverage.sqlite3')
+  def observe(n,stamp):
+   rows=[{**row(),'name':f'Player {i}','playerId':str(100+i)} for i in range(n)];raw=[{'name':r['name'],'threshold':20,'validIdentity':True,'validPrice':True} for r in rows];source=source_coverage('fixture','fanduel',GAME,'PTS','event',raw,rows,stamp.isoformat());return store.observe(source,rows,GAME,stamp)
+  observe(8,AT);_,anomaly=observe(2,AT+timedelta(seconds=1));self.assertTrue(anomaly)
+  checks=QualityMonitor(self.root).archival_checks(AT.timestamp()+2);market=next(c for c in checks if c['stage']=='market.coverage');self.assertEqual(market['status'],'degraded');self.assertFalse(market['anomaly']['offersRestoredFromHistory']);self.assertIn('not a confirmed software defect',market['message'])
  def test_bounded_database_work_is_not_repeated_by_http_or_busy_collection(self):
   for name in ('a','b'):
    with sqlite3.connect(self.root/'data'/f'{name}.sqlite3') as db:db.execute('CREATE TABLE a(x)')

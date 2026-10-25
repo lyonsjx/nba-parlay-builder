@@ -6,7 +6,7 @@
     "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
     "web_assets.py": "c9de7084a583749569e15d3b628679f1236da2ddf4b082b2ce319c4254a19173",
     "data_quality.py": "e7a4f67e56612e9e1b80d82ca98f75dfb4bd47da1549272e094cb2bedabb5605",
-    "quality_monitor.py": "a0f0e2aeb294cfe73ae46fa888618fe7a2e30573c69349a3862d5bbe1c416e44",
+    "quality_monitor.py": "08ac4b44b017f168e989c3df42c99d5ac73b642078a38bb3477db9fa1d716c0c",
     "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
     "web/data-quality.js": "551237ce61b086ae36809ccba7dc800db4c118a8f2cf958850f43da837c3f450",
     "web/data-quality.mjs": "2b47202543db570852f8dac3a6c8714605c844137de367c32b276e6f5bf08a3a",
@@ -20,7 +20,7 @@
     "tests/test_slate_boost.py": "c01080bfc19e04cbae15019297844d11ec96d3da852cffcc1f11968549ebe67e",
     "tests/test_recommendations.py": "bda2a01196b286d55344b5a22ddb49302aa9d1f91e5173a61bf95092085dea6e",
     "tests/test_automated_research.py": "1e86200df026d8f120eb25faea70c139c7371e058454b2a3bfa54c747ed8b316",
-    "docs/courtside-influence-map.json": "bcecd3e1d54ec686cc36a7e5ef5ddb7d765f295e875c8f77d63dc262d5343cd3"
+    "docs/courtside-influence-map.json": "62a907f312ac7cea0d9e1b4428fd29dea73d3aff79904d90469309fee367549a"
   },
   "priorServerSha256": "c85dce979e9e6f05b8c2acc9b6a8987285d76a82c6cd8926ebc39e4163791e57",
   "serverReversals": [
