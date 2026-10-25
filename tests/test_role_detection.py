@@ -106,7 +106,7 @@ class PregameRotationTests(unittest.TestCase):
  def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
  def tearDown(self):self.tmp.cleanup()
  def service(self,stale=False):
-  def logs(pid,season,kind):return {'season':season,'fetchedAt':NOW.isoformat(),'stale':stale,'games':games([40]*10+[30]*30) if season=='2025-26' else []}
+  def logs(pid,season,kind):return {'player':{'id':pid},'season':season,'fetchedAt':NOW.isoformat(),'stale':stale,'games':games([40]*10+[30]*30) if season=='2025-26' else []}
   s=PregameService(self.root,None,logs,clock=lambda:NOW)
   s.snapshot={'snapshotId':'one','retrievedAt':NOW.isoformat(),'sources':[],'rosters':{GAME['id']:{'teams':[{'team':GAME['away'],'players':[{'id':'100','name':'Player'}],'fetchedAt':NOW.isoformat()}]}}};s.games={GAME['id']:GAME};return s
  def test_descriptive_flags_never_edit_probability_or_eligibility(self):
@@ -117,6 +117,10 @@ class PregameRotationTests(unittest.TestCase):
  def test_missing_or_future_retrieval_does_not_claim_supported_role(self):
   s=self.service();s.logs=lambda *a:{'games':games([40]*10+[30]*30),'fetchedAt':'2026-02-21T20:00:00Z'}
   self.assertEqual(s.annotate(ROW,GAME)['pregame']['rotation']['state'],'insufficient')
+ def test_missing_or_wrong_cached_player_id_cannot_establish_a_role(self):
+  for player in (None,{}, {'id':None},{'id':'999'}):
+   s=self.service();s.logs=lambda *a:{'player':player,'games':games([40]*10+[30]*30),'fetchedAt':NOW.isoformat()}
+   r=s.annotate(ROW,GAME)['pregame']['rotation'];self.assertFalse(r['historyIdentityVerified']);self.assertEqual(r['state'],'insufficient')
  def test_posttip_is_not_new_pregame_observation(self):
   s=self.service();s.clock=lambda:NOW+timedelta(hours=5);d=s.annotate(ROW,{**GAME,'status':2})['pregame']['rotation'];self.assertFalse(d['pregameCurrent']);self.assertEqual(d['state'],'insufficient')
  def test_automated_refresh_journal_is_immutable_and_idempotent(self):

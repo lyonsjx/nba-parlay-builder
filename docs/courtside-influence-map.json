@@ -1212,7 +1212,7 @@
       ],
       "sourceHashes": {
         "role_detection.py": "324eb6cd8a42537bb402a76bb32bd08cd4ef8b6111ab45ac26306d39b00f2520",
-        "pregame_intelligence.py": "a647c3eaf60f7bc0e288e2b94435062614b214812818a4b8b79c49d3f39d2cfa",
+        "pregame_intelligence.py": "da3f45b283991b4d2aa536c6a98d14dc34033c5e74dc75cfdcce1333676b3702",
         "web/rotation-monitor.mjs": "9e2aa8c25e31ba058ba74cbf8633eb769cc441190473a2e1a6e3115f2ab73b2e",
         "web/rotation-monitor.css": "b406ab2cb7601970a837d62bee3de608356eeadce5098bf609724cd7903b866f"
       },

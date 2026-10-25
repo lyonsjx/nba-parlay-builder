@@ -134,10 +134,11 @@ class PregameService:
    role=role_summary(cur.get('games',[]),prior.get('games',[]),day,row.get('team'),snapshot.get('teamSchedule',[]),(side or {}).get('team',{}).get('id'),sched_current)
    rotation=detect_rotation(monitored_games(cur),monitored_games(prior),day,row.get('team'),identity_verified=verified)
    provenance=[{'season':d.get('season'),'fetchedAt':d.get('fetchedAt'),'stale':bool(d.get('stale')),'sha256':hashlib.sha256(json.dumps(d,sort_keys=True,allow_nan=False).encode()).hexdigest()} for d in (cur,prior)]
-   try:history_current=bool(cur and prior and not cur.get('stale') and not prior.get('stale') and 0<=(now-instant(cur['fetchedAt'])).total_seconds()<=21600 and instant(prior['fetchedAt'])<=now)
+   history_identity=verified and all(isinstance(d.get('player'),dict) and str(d['player'].get('id'))==str(row.get('playerId')) for d in (cur,prior))
+   try:history_current=bool(cur and prior and history_identity and not cur.get('stale') and not prior.get('stale') and 0<=(now-instant(cur['fetchedAt'])).total_seconds()<=21600 and instant(prior['fetchedAt'])<=now)
    except (KeyError,ValueError,TypeError):history_current=False
-   rotation.update(historySources=provenance,historyCurrent=history_current,pregameCurrent=game.get('status')==1 and now<instant(game['startsAt']))
-   if not history_current:rotation.update(state='insufficient',label='Insufficient evidence',signals=[],warnings=rotation['warnings']+['Minutes/attempt cache missing or stale; monitor does not fetch additional history.'])
+   rotation.update(historySources=provenance,historyIdentityVerified=history_identity,historyCurrent=history_current,pregameCurrent=game.get('status')==1 and now<instant(game['startsAt']))
+   if not history_current:rotation.update(state='insufficient',label='Insufficient evidence',signals=[],warnings=rotation['warnings']+['Minutes/attempt cache missing, stale or player identity unverified; monitor does not fetch additional history.'])
    if not rotation['pregameCurrent']:rotation.update(state='insufficient',label='Insufficient evidence',signals=[],warnings=rotation['warnings']+['Game started; this is not a new pregame role observation.'])
    if cur.get('stale') or prior.get('stale'):role['warnings'].append('Saved minutes history may be stale')
   except (ValueError,KeyError,TypeError):
