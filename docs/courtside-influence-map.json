@@ -1,0 +1,1307 @@
+{
+  "version": "courtside-influence-audit-v1",
+  "auditedAt": "2026-10-24T23:47:52.413288+00:00",
+  "deploymentEvidence": "hoxbox PID 2209182, active, NRestarts 0; 204 source hashes matched; registry 8/8 integrity ok; scheduler owns lease; running/degraded for market coverage, no execution error",
+  "components": [
+    {
+      "id": "bayesian",
+      "name": "Bayesian season blend",
+      "purpose": "Smoothed marginal probabilities and evidence intervals",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "server.py",
+        "recommendations.py",
+        "points_feed.py"
+      ],
+      "inputs": "Prior/current NBA logs before slate date; metric and threshold",
+      "outputs": "Smoothed marginal probabilities and evidence intervals",
+      "executionTrigger": "Market board generation",
+      "downstreamConsumers": "candidate-pool; suggested legs; automatic and exact optimizers; forecast archive",
+      "recommendations": true,
+      "individualProbabilities": true,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": true,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "points_feed calls model_context/estimate; candidate-pool and automatic-optimizer read recommendation.estimatedHit. Role/team change caps prior at 5, otherwise 20 equivalent games; current appearances gain weight.",
+      "disconnected": null,
+      "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
+      "repositorySourceHashes": {
+        "server.py": "2b4213f9053bcc51d6e1aa8bb09b9615ac3645f6dbb1df7c3d7b34ab3e2802af",
+        "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
+      },
+      "sourceHashes": {
+        "server.py": "2b4213f9053bcc51d6e1aa8bb09b9615ac3645f6dbb1df7c3d7b34ab3e2802af",
+        "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "independence",
+      "name": "Independence ticket probability",
+      "purpose": "Product of marginal probabilities",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "web/automatic-optimizer.mjs",
+        "web/exact-optimizer.mjs"
+      ],
+      "inputs": "Unchanged Bayesian marginals",
+      "outputs": "Product of marginal probabilities",
+      "executionTrigger": "Ticket search",
+      "downstreamConsumers": "Automatic Lab, legacy exact, Advisor, Slate Boost",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": true,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": true,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Automatic log probability sums and exact independentProbability drive objective; no dependency-model imports.",
+      "disconnected": null,
+      "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
+      "repositorySourceHashes": {
+        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
+      },
+      "sourceHashes": {
+        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "ranking",
+      "name": "Suggested milestone ranking",
+      "purpose": "Selected-game ranked milestone cards",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "web/points.js",
+        "web/interactive-evidence.mjs"
+      ],
+      "inputs": "Marginal estimates and lower estimates, actual individual prices, slip goal and filters",
+      "outputs": "Selected-game ranked milestone cards",
+      "executionTrigger": "Game/book/stat/filter changes",
+      "downstreamConsumers": "Builder suggested legs",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "points.js uses ranking and current-game boards; conservative lower estimate and capped payout credit. Distinct from automatic soft-score policy.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "web/points.js": "9699985f83d3d6926a88be71a2b028f04049d2c0ce180d545634fc2ef068ab50",
+        "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
+      },
+      "sourceHashes": {
+        "web/points.js": "9699985f83d3d6926a88be71a2b028f04049d2c0ce180d545634fc2ef068ab50",
+        "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "automatic",
+      "name": "Automatic SGP preference optimizer",
+      "purpose": "Cached 3\u20138-leg same-game preference-ranked tickets",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "advisor_http.py",
+        "automatic_http.py",
+        "automatic_parlay.py",
+        "web/automatic-optimizer.mjs",
+        "automatic_optimizer.mjs"
+      ],
+      "inputs": "Received current pregame 4-stat offers, Bayesian probabilities, saved preferences, scoped evidence",
+      "outputs": "Cached 3\u20138-leg same-game preference-ranked tickets",
+      "executionTrigger": "Existing scheduler idle maintenance",
+      "downstreamConsumers": "Automatic Lab; explicit copy re-verifies",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": true,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "automatic_http attaches IdleMaintenance; automatic_parlay prior reads research/UI/boost snapshots; no provider calls or dependency model inference. Soft hit/payout preferences; optional hard floor. Exact admissible bounds certify only received eligible pools.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
+        "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
+        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
+        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
+      },
+      "sourceHashes": {
+        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
+        "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
+        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
+        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "exact",
+      "name": "Legacy exact-count SGP optimizer",
+      "purpose": "Highest independence probability among target-hitting exact-count tickets",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "parlay_service.py",
+        "web/exact-optimizer.mjs"
+      ],
+      "inputs": "Same-game candidate pool; hard target and configured floors",
+      "outputs": "Highest independence probability among target-hitting exact-count tickets",
+      "executionTrigger": "Interactive legacy consumers",
+      "downstreamConsumers": "Advisor, Slate Boost; exact shadow on_ready",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": true,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "ParlayService invokes exact_optimizer.mjs; default 70%/1.2 decimal/positive mean edge/10 effective appearances; differs from automatic soft preferences.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
+        "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
+      },
+      "sourceHashes": {
+        "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
+        "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "compatibility",
+      "name": "Logical and scoped sportsbook compatibility",
+      "purpose": "Exclude implied, rejected or observed zero-contribution tickets within scoped validity",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "sgp_feedback.py",
+        "web/sgp-compatibility.mjs",
+        "web/sgp-pricing.mjs"
+      ],
+      "inputs": "Exact ticket or explicitly identified pair observations; current contracts, prices, timestamps",
+      "outputs": "Exclude implied, rejected or observed zero-contribution tickets within scoped validity",
+      "executionTrigger": "Optimization and verification",
+      "downstreamConsumers": "Both optimizers, Advisor, Boost, slip quote checks",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": true,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "compileCompatibility/evaluateCompatibility consume current observations. Exact rejection is not generalized. Acceptance is reported user evidence unless source is sportsbook response. Comparable actual base/full quotes can reject an exact zero-contribution ticket; not a learned pricing model.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+        "web/sgp-compatibility.mjs": "bca901c17806aa1118c21a4ca4cb848f21edd8a38e5cdbbfa615f6fcf9f48951",
+        "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
+      },
+      "sourceHashes": {
+        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+        "web/sgp-compatibility.mjs": "bca901c17806aa1118c21a4ca4cb848f21edd8a38e5cdbbfa615f6fcf9f48951",
+        "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "prices",
+      "name": "Individual market adapters and coverage",
+      "purpose": "Book-specific milestones/prices, freshness, identity and coverage checks",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "points_feed.py",
+        "fanline_feed.py",
+        "moviodds_feed.py",
+        "player_identity.py",
+        "market_coverage.py"
+      ],
+      "inputs": "Authorized FanLine Wire / MoviOdds responses and verified player identity",
+      "outputs": "Book-specific milestones/prices, freshness, identity and coverage checks",
+      "executionTrigger": "Budgeted scans or user refresh",
+      "downstreamConsumers": "Boards; candidate eligibility; raw coverage journal",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "FanDuel uses FanLine; bet365 MoviOdds. No exact SGP quote endpoint wired. Coverage unknown, raw response counts are not complete-market proof.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848",
+        "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
+        "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
+        "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
+        "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
+      },
+      "sourceHashes": {
+        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848",
+        "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
+        "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
+        "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
+        "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "payout",
+      "name": "Hypothetical prices, exact quotes and boost arithmetic",
+      "purpose": "Separate multiplied price, actual quote, profit-boosted potential return",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "web/points-math.mjs",
+        "web/ticket-funding.mjs",
+        "web/sgp-pricing.mjs"
+      ],
+      "inputs": "Individual American prices, exact matching quote if available, funding/stake/confirmed promotion",
+      "outputs": "Separate multiplied price, actual quote, profit-boosted potential return",
+      "executionTrigger": "Display; optimizer hypothetical objective; copy/log verification",
+      "downstreamConsumers": "Slip, Lab, Advisor, Boost",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": true,
+      "sportsbookPricing": true,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Decimal products remain hypothetical. Actual quote does not rerank automatic candidates; valid exact quote gates configured boosted copy. It overrides slip display and logging. Profit boost applies to profit; bonus stake return is explicit.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "web/points-math.mjs": "599fa5675f14d91e53bb8e8c3f2986e8989c7f221b1a716134a358c884ffc238",
+        "web/ticket-funding.mjs": "f8f4084ae1ccbf3016964d8fef30b8a71b8b6e29ca59df35462ef10516b1f446",
+        "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
+      },
+      "sourceHashes": {
+        "web/points-math.mjs": "599fa5675f14d91e53bb8e8c3f2986e8989c7f221b1a716134a358c884ffc238",
+        "web/ticket-funding.mjs": "f8f4084ae1ccbf3016964d8fef30b8a71b8b6e29ca59df35462ef10516b1f446",
+        "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "advisor",
+      "name": "BetSlip Advisor",
+      "purpose": "Analysis and optional replacement proposals",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "betslip_advisor.py",
+        "advisor_http.py",
+        "web/betslip-advisor.js"
+      ],
+      "inputs": "Explicit current slip snapshot and current candidates",
+      "outputs": "Analysis and optional replacement proposals",
+      "executionTrigger": "User analyzes slip",
+      "downstreamConsumers": "My Slip; explicit proposal copy",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": true,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Uses unchanged legacy exact engine and compatibility. Feedback interactions are stored separately; no learning or automatic mutation.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "betslip_advisor.py": "5dcc70df8c0f2452e809f8cc273750edf59e1018c961366c83bdd1afcf8e38f1",
+        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
+        "web/betslip-advisor.js": "70916b4f62505fcb6a8347ecece7860ce422f2bc9ded17a94a33bf746524a81c"
+      },
+      "sourceHashes": {
+        "betslip_advisor.py": "5dcc70df8c0f2452e809f8cc273750edf59e1018c961366c83bdd1afcf8e38f1",
+        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
+        "web/betslip-advisor.js": "70916b4f62505fcb6a8347ecece7860ce422f2bc9ded17a94a33bf746524a81c"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "boost",
+      "name": "Slate Boost Intelligence",
+      "purpose": "Eligible boosted hypothetical tickets per book",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "slate_boost.py",
+        "slate_boost_optimizer.mjs",
+        "boost_store.py"
+      ],
+      "inputs": "User-confirmed promotion terms and current received markets",
+      "outputs": "Eligible boosted hypothetical tickets per book",
+      "executionTrigger": "Existing guarded boost worker",
+      "downstreamConsumers": "Tonight boost panel; verified copy",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": true,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Existing guarded tick, ranking and promo validation only. No estimated executable quote is manufactured.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "slate_boost.py": "96c0865d4473c469ae5b2233720992bcd45f52df47f0b1feb316647440365691",
+        "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
+        "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
+      },
+      "sourceHashes": {
+        "slate_boost.py": "96c0865d4473c469ae5b2233720992bcd45f52df47f0b1feb316647440365691",
+        "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
+        "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "original",
+      "name": "Original historical dependency",
+      "purpose": "Immutable paired prospective predictions",
+      "classification": "SHADOW",
+      "sourceFiles": [
+        "shadow_models.py",
+        "joint_models.py",
+        "shadow_pilot.py"
+      ],
+      "inputs": "Frozen artifact and pregame archived context",
+      "outputs": "Immutable paired prospective predictions",
+      "executionTrigger": "Research capture before tipoff",
+      "downstreamConsumers": "Shadow evaluation and Model Health",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "B in frozen pilot; support-limited historical pair evidence. ShadowService.archive \u2192 ShadowStore.archive \u2192 pilot.predictions; no live ranking reads predictions.",
+      "disconnected": {
+        "finding": "Historical dependence research; see frozen study and prospective paired reports",
+        "sufficient": "No prospective superiority established by only two settled dates in audited snapshot",
+        "used": "Frozen pilot only",
+        "whyIsolated": "Prospective support/calibration and stable identical cohorts required",
+        "nextValidation": "More independent overlap blocks; predeclared paired Brier/log loss/calibration and subgroup support review",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+        "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+        "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d"
+      },
+      "sourceHashes": {
+        "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+        "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+        "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "expanded",
+      "name": "Expanded historical dependency",
+      "purpose": "Immutable paired prospective predictions",
+      "classification": "SHADOW",
+      "sourceFiles": [
+        "expanded_model.py",
+        "expanded_features.py",
+        "shadow_pilot.py"
+      ],
+      "inputs": "Frozen artifact and pregame archived context",
+      "outputs": "Immutable paired prospective predictions",
+      "executionTrigger": "Research capture before tipoff",
+      "downstreamConsumers": "Shadow evaluation and Model Health",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "C in frozen pilot; expanded feature/support domain. ShadowService.archive \u2192 ShadowStore.archive \u2192 pilot.predictions; no live ranking reads predictions.",
+      "disconnected": {
+        "finding": "Historical dependence research; see frozen study and prospective paired reports",
+        "sufficient": "No prospective superiority established by only two settled dates in audited snapshot",
+        "used": "Frozen pilot only",
+        "whyIsolated": "Prospective support/calibration and stable identical cohorts required",
+        "nextValidation": "More independent overlap blocks; predeclared paired Brier/log loss/calibration and subgroup support review",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+        "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+        "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d"
+      },
+      "sourceHashes": {
+        "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+        "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+        "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "hybrid",
+      "name": "Frozen support-first hybrid",
+      "purpose": "Immutable paired prospective predictions",
+      "classification": "SHADOW",
+      "sourceFiles": [
+        "shadow_pilot.py",
+        "reports/shadow-validation/three-model-pilot/hybrid-policy.json"
+      ],
+      "inputs": "Frozen artifact and pregame archived context",
+      "outputs": "Immutable paired prospective predictions",
+      "executionTrigger": "Research capture before tipoff",
+      "downstreamConsumers": "Shadow evaluation and Model Health",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "H selects supported B then C then A via fixed policy, not live optimizer choice. ShadowService.archive \u2192 ShadowStore.archive \u2192 pilot.predictions; no live ranking reads predictions.",
+      "disconnected": {
+        "finding": "Historical dependence research; see frozen study and prospective paired reports",
+        "sufficient": "No prospective superiority established by only two settled dates in audited snapshot",
+        "used": "Frozen pilot only",
+        "whyIsolated": "Prospective support/calibration and stable identical cohorts required",
+        "nextValidation": "More independent overlap blocks; predeclared paired Brier/log loss/calibration and subgroup support review",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+        "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50"
+      },
+      "sourceHashes": {
+        "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+        "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "minutes-shadow",
+      "name": "Minutes-role challenger for manual exact tickets",
+      "purpose": "Separate baseline/minutes forecast pair",
+      "classification": "SHADOW",
+      "sourceFiles": [
+        "minutes_challenger.py",
+        "exact_shadow.py"
+      ],
+      "inputs": "Frozen minutes artifact and only pregame cached logs",
+      "outputs": "Separate baseline/minutes forecast pair",
+      "executionTrigger": "Legacy ParlayService on_ready; not new automatic Lab",
+      "downstreamConsumers": "Exact archive; Model Health manualExact; postgame",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "ExactShadow.capture runs after selection; cannot change ticket. This is a separate cohort, not a fifth member of A/B/C/H.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+        "exact_shadow.py": "c47c42daabb12266256db11c029c48b087fa787783a0c9c0ad3be54a591ff2b5"
+      },
+      "sourceHashes": {
+        "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+        "exact_shadow.py": "c47c42daabb12266256db11c029c48b087fa787783a0c9c0ad3be54a591ff2b5"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "contextual",
+      "name": "Matchup-adjusted milestone study",
+      "purpose": "Historical model comparisons and standalone artifacts",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "contextual_research.py",
+        "contextual_evaluation.py",
+        "contextual_model.py"
+      ],
+      "inputs": "Chronological opponent/game context and Bayesian baseline",
+      "outputs": "Historical model comparisons and standalone artifacts",
+      "executionTrigger": "Explicit offline research CLI",
+      "downstreamConsumers": "Saved reports and new explanatory summaries",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": true,
+      "deployment": "Local research code only; not installed or scheduled on hoxbox. A compact source-hashed historical summary is deployed for explanation; the frozen minutes-role runtime challenger is separately audited.",
+      "evidence": "Only AST promising; PTS intervals cross zero; REB development gate failed; FG3M worsens. No production or pilot imports of contextual models.",
+      "disconnected": {
+        "finding": "AST promising; other categories mixed/inconclusive/worse",
+        "sufficient": "Previously inspected 2025\u201326, not confirmatory",
+        "used": "Reports only",
+        "whyIsolated": "No approved prospective activation",
+        "nextValidation": "Lock category selection; fresh prospective paired calibration and proper scores; validate availability and missingness",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
+      "repositorySourceHashes": {
+        "contextual_research.py": "24dc729a5a38eb672356843c6dd51561754535bace7c6d1e524ece22af992ccc",
+        "contextual_evaluation.py": "3532ca2cfccb0272248911cfdbb213d9e5b894cc94c9ab597e0b069e4293b9d9",
+        "contextual_model.py": "1d62b67d2635f5dc2af9436cbaa0478dd233a27c07d6a69933ac4f6466f1de8d"
+      },
+      "sourceHashes": {},
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "minutes",
+      "name": "Expected-minutes historical study",
+      "purpose": "Historical minutes and milestone comparisons",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "expected_minutes_research.py",
+        "expected_minutes_model.py"
+      ],
+      "inputs": "Pregame prior/current/recent minutes, role/rest features; uncertainty",
+      "outputs": "Historical minutes and milestone comparisons",
+      "executionTrigger": "Explicit offline research CLI",
+      "downstreamConsumers": "Research report; separately approved frozen minutes artifact consumed by exact shadow",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Local research code only; not installed or scheduled on hoxbox. A compact source-hashed historical summary is deployed for explanation; the frozen minutes-role runtime challenger is separately audited.",
+      "evidence": "PTS/REB/AST historical signal with uncertainty-aware minutes; FG3M inconclusive. ewma10 selected. No direct production probability reader; current production role-change heuristic is older and distinct.",
+      "disconnected": {
+        "finding": "Uncertainty-aware minutes improves historical PTS/REB/AST proper scores; no FG3M consistency",
+        "sufficient": "Historical reused evaluation conditional on appearance; prospective evidence pending",
+        "used": "Historical summary; distinct frozen exact-shadow challenger only",
+        "whyIsolated": "Participation/injury availability and calibration unresolved",
+        "nextValidation": "Fresh immutable minutes and milestone forecasts before tip; role-group calibration and grouped paired intervals",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "expected_minutes_research.py": "678b698eadd9b363d775175cde0eab63b3891f4153e57145727d19a7ba8fdf4b",
+        "expected_minutes_model.py": "1dd489e0b0575bb8361afc2789dc75586e92938be317e96d619e1951137699b8"
+      },
+      "sourceHashes": {},
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "calibrated",
+      "name": "Calibrated-independence historical candidate",
+      "purpose": "Registered historical candidate",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "joint_models.py"
+      ],
+      "inputs": "Historical retained study population",
+      "outputs": "Registered historical candidate",
+      "executionTrigger": "Offline study",
+      "downstreamConsumers": "Registry and historical reports",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Registry status research-candidate; no selection or active four-model pilot path.",
+      "disconnected": {
+        "finding": "Historical comparison only",
+        "sufficient": "No compatible prospective cohort",
+        "used": "Stored registry metadata only",
+        "whyIsolated": "Not approved for prospective inference",
+        "nextValidation": "Lock artifact, integrity/support checks, explicit shadow approval and fresh paired cohort",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6"
+      },
+      "sourceHashes": {
+        "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "simulation",
+      "name": "Game-simulation historical candidate",
+      "purpose": "Registered historical candidate",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "joint_models.py"
+      ],
+      "inputs": "Historical retained study population",
+      "outputs": "Registered historical candidate",
+      "executionTrigger": "Offline study",
+      "downstreamConsumers": "Registry and historical reports",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Registry status research-candidate; no selection or active four-model pilot path.",
+      "disconnected": {
+        "finding": "Historical comparison only",
+        "sufficient": "No compatible prospective cohort",
+        "used": "Stored registry metadata only",
+        "whyIsolated": "Not approved for prospective inference",
+        "nextValidation": "Lock artifact, integrity/support checks, explicit shadow approval and fresh paired cohort",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6"
+      },
+      "sourceHashes": {
+        "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "challengers",
+      "name": "Controlled challenger pipeline",
+      "purpose": "5 research registrations; zero candidates recommended for shadow",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "challenger_pipeline.py",
+        "challenger_data.py",
+        "challenger_evaluation.py"
+      ],
+      "inputs": "Allowlisted historical windows; reserved prospective dates excluded",
+      "outputs": "5 research registrations; zero candidates recommended for shadow",
+      "executionTrigger": "Explicit resource-limited manual CLI, no periodic job installed",
+      "downstreamConsumers": "Separate research registry and reports",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": true,
+      "deployment": "Local research code only; not installed or scheduled on hoxbox. A compact source-hashed historical summary is deployed for explanation; the frozen minutes-role runtime challenger is separately audited.",
+      "evidence": "completion.json and comparison records; no production registry writes, no active-pilot additions.",
+      "disconnected": {
+        "finding": "Reproducible pipeline, 5 trained/registered, 0 recommended",
+        "sufficient": "Readiness gate did not recommend promotion",
+        "used": "Research registry only",
+        "whyIsolated": "Evidence and deployment readiness gates",
+        "nextValidation": "Meet predeclared floors, grouped matched comparisons, artifact audit, explicit manual shadow approval",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
+      "repositorySourceHashes": {
+        "challenger_pipeline.py": "98152bb94893977284b39fab54c2f669d5dad2db9e3c32acad874916bcdb1834",
+        "challenger_data.py": "b056c35838f845a3279d515357346ccbcef679ec70f6d32ffaeb3e8e3986aa5e",
+        "challenger_evaluation.py": "cdb18b85362b7cd298ce3b3365f56ce0627ef9d8a3aa59e27c81cda4f64206e9"
+      },
+      "sourceHashes": {},
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "registry",
+      "name": "Append-only model registry",
+      "purpose": "Integrity-checked metadata",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "model_registry.py",
+        "docs/model-health-models.json"
+      ],
+      "inputs": "Explicit version/hash/status definitions",
+      "outputs": "Integrity-checked metadata",
+      "executionTrigger": "Model Health initialization/read",
+      "downstreamConsumers": "Model Health; readiness; Insights",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Metadata seed does not load a model into live inference. records checks frozen integrity files. Registry itself never promotes.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "model_registry.py": "fca8cae6e7f888f35aff6aea898eb9c5d22b0c5f12ed616f8d87f2f4ed25e13d",
+        "docs/model-health-models.json": "77a4dff29d4702201671f4c02e7764d90385cf9fe7500495a85a542a710c04fe"
+      },
+      "sourceHashes": {
+        "model_registry.py": "fca8cae6e7f888f35aff6aea898eb9c5d22b0c5f12ed616f8d87f2f4ed25e13d",
+        "docs/model-health-models.json": "77a4dff29d4702201671f4c02e7764d90385cf9fe7500495a85a542a710c04fe"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "health",
+      "name": "Model Learning & Health",
+      "purpose": "Deduplicated proper scores, calibration, grouped comparisons",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "model_health.py",
+        "model_health_metrics.py"
+      ],
+      "inputs": "Immutable archived individual and joint forecasts plus settlements",
+      "outputs": "Deduplicated proper scores, calibration, grouped comparisons",
+      "executionTrigger": "Existing idle research maintenance, cached ~15min evaluation",
+      "downstreamConsumers": "Intelligence; saved daily/weekly reports",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "ModelHealth.cached is read-only; evaluate output has no live candidate consumer. Source integrity and data completeness remain separate from predictive performance.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "model_health.py": "8415191a793f06f396bf79b051227f882db14a8a048a3ac5839e16f369bb7cbd",
+        "model_health_metrics.py": "76a243f8fa531c39e235589738ed21d123f8c1a9ef3c2018e1a26f5ab4130e79"
+      },
+      "sourceHashes": {
+        "model_health.py": "8415191a793f06f396bf79b051227f882db14a8a048a3ac5839e16f369bb7cbd",
+        "model_health_metrics.py": "76a243f8fa531c39e235589738ed21d123f8c1a9ef3c2018e1a26f5ab4130e79"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "drift",
+      "name": "Drift and retraining readiness",
+      "purpose": "Alerts and readiness reasons",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "model_drift.py",
+        "retraining_readiness.py"
+      ],
+      "inputs": "Deduplicated settled forecasts and overlap blocks",
+      "outputs": "Alerts and readiness reasons",
+      "executionTrigger": "Model Health evaluation",
+      "downstreamConsumers": "Health dashboard/research reviewer",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "assess cannot fit/promote; grouped windows with evidence floors. No drift with sparse data is not health proof.",
+      "disconnected": {
+        "finding": "Current small prospective cohort withholds strong conclusions",
+        "sufficient": "Only two dates/one effective individual block at audit",
+        "used": "Monitoring only",
+        "whyIsolated": "No automatic retraining interface",
+        "nextValidation": "Enough independent windows, material grouped deterioration, reviewed challenger study",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "model_drift.py": "289c60f6ab0f8a1b9eb0a2ff0ece2eae948954f80ca950d5e94fa7e0e7ffb6a4",
+        "retraining_readiness.py": "e293fb4435929f0ded952f55f8d7a8f4e4d6d28a4d4c3061b163abb69937bb40"
+      },
+      "sourceHashes": {
+        "model_drift.py": "289c60f6ab0f8a1b9eb0a2ff0ece2eae948954f80ca950d5e94fa7e0e7ffb6a4",
+        "retraining_readiness.py": "e293fb4435929f0ded952f55f8d7a8f4e4d6d28a4d4c3061b163abb69937bb40"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "pricing-research",
+      "name": "SGP pricing discrepancy analysis",
+      "purpose": "Ratios, coverage and scoped redundancy evidence",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "sgp_pricing_intelligence.py",
+        "sgp_pricing_intelligence.mjs",
+        "model_health_pricing.py"
+      ],
+      "inputs": "Real exact quotes and contemporaneous individual prices",
+      "outputs": "Ratios, coverage and scoped redundancy evidence",
+      "executionTrigger": "Read-only pricing dashboard / health evaluation",
+      "downstreamConsumers": "Pricing report, Intelligence",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "No pricing estimator trained or imported by ticket ranking. Individual observations separately can affect scoped compatibility; aggregate pricing report cannot.",
+      "disconnected": {
+        "finding": "11 valid historical matched quotes in audited health snapshot; heterogeneous ratios",
+        "sufficient": "Sparse/nonrandom/overlapping; cannot learn universal adjustment",
+        "used": "Coverage/report only",
+        "whyIsolated": "Insufficient real matched independent coverage",
+        "nextValidation": "More fresh exact quotes across books/leg counts/player pairs; out-of-time grouped validation; separate approval",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da",
+        "sgp_pricing_intelligence.mjs": "0ca78af25ef251f81e17b47e2756edc70a420a6066ecb3ee144835562a90c9e6",
+        "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
+      },
+      "sourceHashes": {
+        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da",
+        "sgp_pricing_intelligence.mjs": "0ca78af25ef251f81e17b47e2756edc70a420a6066ecb3ee144835562a90c9e6",
+        "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "postgame",
+      "name": "Postgame diagnostics",
+      "purpose": "Revisioned near misses, exposure and calibration diagnostics",
+      "classification": "MONITORING",
+      "sourceFiles": [
+        "postgame_diagnostics.py",
+        "postgame_runner.py"
+      ],
+      "inputs": "Actual wager and two separate research archives, retained final NBA cache",
+      "outputs": "Revisioned near misses, exposure and calibration diagnostics",
+      "executionTrigger": "Existing guarded postgame timer; cached export",
+      "downstreamConsumers": "Results; technical report; Insights",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Postgame outputs are not read by production estimation/selection. No causal minutes/injury inference; missing appearances ungradable.",
+      "disconnected": {
+        "finding": "Retrospective outcomes/exposure, not causes or optimizer error",
+        "sufficient": "Ticket dependence and missing pregame evidence limit inference",
+        "used": "Results monitoring only",
+        "whyIsolated": "No learning feedback implemented or authorized",
+        "nextValidation": "Predeclared repeatable hypotheses, immutable pregame evidence, fresh paired challenger study",
+        "remainIsolated": true
+      },
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
+        "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83"
+      },
+      "sourceHashes": {
+        "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
+        "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "collection",
+      "name": "Automated market scanning",
+      "purpose": "Stored market snapshots, attempts and coverage",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "research_markets.py",
+        "research_scheduler.py"
+      ],
+      "inputs": "Schedule + bounded budgeted sportsbook scans + NBA history",
+      "outputs": "Stored market snapshots, attempts and coverage",
+      "executionTrigger": "Sole leased research scheduler collection windows",
+      "downstreamConsumers": "Frozen research generation AND automatic Lab prior()",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Collector outputs do reach automatic production selection through current priors; ACTIVE reflects that verified live reader; research ticket outputs do not.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
+        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e"
+      },
+      "sourceHashes": {
+        "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
+        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "research-generation",
+      "name": "Frozen research ticket generation",
+      "purpose": "6/7-leg objective/diversity/sample research cohort",
+      "classification": "SHADOW",
+      "sourceFiles": [
+        "research_pipeline.py",
+        "research_optimizer.mjs",
+        "web/parlay-optimizer.mjs"
+      ],
+      "inputs": "Recorded collection context and frozen beam policy",
+      "outputs": "6/7-leg objective/diversity/sample research cohort",
+      "executionTrigger": "Scheduled scans complete",
+      "downstreamConsumers": "Shadow archives, not live automatic Lab selection",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": true,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Frozen research optimizer remains separate; automatic Lab consumes boards, not its selected tickets.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "research_pipeline.py": "3051d50eb3e5ae371b5efc05b1f236961943b3a82bfe75c8d5e587baf47bf40f",
+        "research_optimizer.mjs": "9fd3a56a6d08fa8a30910a398cec726b6e535244c7f52a4de54f54036e6b2be6",
+        "web/parlay-optimizer.mjs": "e3bc1ea7c0ad960dca032bb72ebc502d3fe3975eae36fdc44feb404152a3b06c"
+      },
+      "sourceHashes": {
+        "research_pipeline.py": "3051d50eb3e5ae371b5efc05b1f236961943b3a82bfe75c8d5e587baf47bf40f",
+        "research_optimizer.mjs": "9fd3a56a6d08fa8a30910a398cec726b6e535244c7f52a4de54f54036e6b2be6",
+        "web/parlay-optimizer.mjs": "e3bc1ea7c0ad960dca032bb72ebc502d3fe3975eae36fdc44feb404152a3b06c"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "archive",
+      "name": "Immutable individual forecast archiving",
+      "purpose": "Append-only immutable predictions, receipts and model hashes",
+      "classification": "DATA COLLECTION",
+      "sourceFiles": [
+        "forecast_log.py",
+        "shadow_forecasts.py"
+      ],
+      "inputs": "Verified pregame contract snapshots",
+      "outputs": "Append-only immutable predictions, receipts and model hashes",
+      "executionTrigger": "Board/interactive research capture",
+      "downstreamConsumers": "Health and shadow evaluation",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Archiving is evidence gathering, not retraining. Repeated snapshots deduplicated by evaluation policy.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "forecast_log.py": "ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144",
+        "shadow_forecasts.py": "0da902a1a3cfd27535d0856eefd67341e8e91bd3fe8462255fffe45c8efc6afb"
+      },
+      "sourceHashes": {
+        "forecast_log.py": "ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144",
+        "shadow_forecasts.py": "0da902a1a3cfd27535d0856eefd67341e8e91bd3fe8462255fffe45c8efc6afb"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "settlement",
+      "name": "Actual and research settlement",
+      "purpose": "Separate mutable settlement state and immutable snapshots",
+      "classification": "DATA COLLECTION",
+      "sourceFiles": [
+        "betlog.py",
+        "shadow_settlement.py"
+      ],
+      "inputs": "NBA final-game cache; original contracts",
+      "outputs": "Separate mutable settlement state and immutable snapshots",
+      "executionTrigger": "Existing wager checker / shadow settle cycle",
+      "downstreamConsumers": "Bet log, postgame, health",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "DNP/missing appearances not losses. No production probabilities are fitted from settlement output.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "betlog.py": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
+        "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0"
+      },
+      "sourceHashes": {
+        "betlog.py": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
+        "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "quote-collection",
+      "name": "Exact-ticket quote collection",
+      "purpose": "Scoped quote observations and separate contextual metadata",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "sgp_feedback.py",
+        "sgp_pricing_intelligence.py"
+      ],
+      "inputs": "Explicit manual exact book/game/contracts/price/timestamp",
+      "outputs": "Scoped quote observations and separate contextual metadata",
+      "executionTrigger": "User confirms quote",
+      "downstreamConsumers": "Slip, compatibility, promo-copy gate, pricing analysis",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": true,
+      "optimization": false,
+      "sportsbookPricing": true,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Manual collection retained. No authorized exact-ticket SGP endpoint is configured; no quote inferred from individual odds.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da"
+      },
+      "sourceHashes": {
+        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "historical-tests",
+      "name": "Historical backtests",
+      "purpose": "Frozen validation reports and comparisons",
+      "classification": "RESEARCH",
+      "sourceFiles": [
+        "backtest.py",
+        "joint_backtest.py"
+      ],
+      "inputs": "Chronological historical datasets",
+      "outputs": "Frozen validation reports and comparisons",
+      "executionTrigger": "Explicit offline CLI",
+      "downstreamConsumers": "Reports, registry historical context",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": true,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "No automatic calibration or probability update from saved backtest files.",
+      "disconnected": null,
+      "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
+      "repositorySourceHashes": {
+        "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
+        "joint_backtest.py": "32061d48d7b86f33a58619730d0398479a7c4c357e1a78a9103b742a9b2fc0d9"
+      },
+      "sourceHashes": {
+        "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
+        "joint_backtest.py": "32061d48d7b86f33a58619730d0398479a7c4c357e1a78a9103b742a9b2fc0d9"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "scheduler",
+      "name": "Background orchestration",
+      "purpose": "Scheduled collection and bounded maintenance",
+      "classification": "ACTIVE",
+      "sourceFiles": [
+        "research_scheduler.py",
+        "automatic_parlay.py"
+      ],
+      "inputs": "Lease, planned runs, priority/idle guards",
+      "outputs": "Scheduled collection and bounded maintenance",
+      "executionTrigger": "Existing single research scheduler",
+      "downstreamConsumers": "Collector; health; automatic Lab maintenance",
+      "recommendations": true,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "Automatic maintenance appended after health; no new scheduler for insights. Existing separate Boost and postgame services preserved.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e",
+        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4"
+      },
+      "sourceHashes": {
+        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e",
+        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    },
+    {
+      "id": "old-lab-ui",
+      "name": "Legacy manual Lab entry form",
+      "purpose": "Unused old presentation module",
+      "classification": "INACTIVE",
+      "sourceFiles": [
+        "web/parlay-lab.js"
+      ],
+      "inputs": "Legacy interactive form",
+      "outputs": "Unused old presentation module",
+      "executionTrigger": "Not mounted by current points.js",
+      "downstreamConsumers": "Legacy backend retained for Advisor/Boost",
+      "recommendations": false,
+      "individualProbabilities": false,
+      "ticketEligibility": false,
+      "optimization": false,
+      "sportsbookPricing": false,
+      "shadowEvaluation": false,
+      "retraining": false,
+      "deployment": "Deployed source verified against hoxbox; see captured component hash check and final release verification.",
+      "evidence": "points.js imports automatic-lab setup; index automatic-lab root. Backend legacy exact optimizer is still active for its consumers.",
+      "disconnected": null,
+      "retrainingMeaning": "No verified fitting consumer of this component output.",
+      "repositorySourceHashes": {
+        "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
+      },
+      "sourceHashes": {
+        "web/parlay-lab.js": "f0756cd0499796dfed08743c152a5cb87d734cb99a66e6f99cd279e28106e792"
+      },
+      "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
+    }
+  ],
+  "protectedRuntime": {
+    "README.md": "1017f642432550ebc57c567f62e4a24edce53ffec3aa685442f95edf2e33fa8b",
+    "access_policy.py": "d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
+    "bet_funding.py": "c858b671c1bb30fe851d8f0394e4f299bc5cd07d41383e125e5c50c966caab1a",
+    "betlog.py": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
+    "docs/model-health-models.json": "77a4dff29d4702201671f4c02e7764d90385cf9fe7500495a85a542a710c04fe",
+    "duplicate_bets.py": "c2934a2d76f9f542789641c196bd18e6e6d3a137801ebd40108673acbd9b67f3",
+    "exact_shadow.py": "c47c42daabb12266256db11c029c48b087fa787783a0c9c0ad3be54a591ff2b5",
+    "expanded_data.py": "3ca8fed2f85186e72c87c4aeea90824785fd3053a451f5c2ba2bda1b7ce89d2c",
+    "expanded_evaluation.py": "d9eaeaf0bb10dd6d3d5990c3f8c58d0f4be191853b279d512d9861b1f7ed8f53",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_report.py": "ae924bbb085cfed3d6ecc9b880b6b5de0a185f41cbcadb62d5451369a6d56338",
+    "expanded_research.py": "20c1006e1c4ded79632ed284473b37054abd867151b56577a9517d82838d1d60",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
+    "forecast_log.py": "ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144",
+    "historical_bets.py": "1e88d568f7efcfd2797382fa1c0bb4d6f1c62f3dc159800254f1892ef0901a0d",
+    "install_research_service.py": "9a796e16c2b8a7d367999cbbb5cb6dc8a4633abdaf4d1bb02fe6215c750541b9",
+    "interactive_optimizer.mjs": "cc9a38272c3809abaf45f05eb8dd43847769d000a97c2ccca71c49c5f73224bb",
+    "joint_backtest.py": "32061d48d7b86f33a58619730d0398479a7c4c357e1a78a9103b742a9b2fc0d9",
+    "joint_data.py": "55d75725ec0561843a14340707bb20ddd369cafadd99618468c020a6eb2d6353",
+    "joint_evaluation.py": "c18e9748492f166079364ed67d49638228c88bc1dd76e7d910651747867f8a10",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "joint_report.py": "57d96aa45bb38c307ca9dd1bc47ea1139de1f438c94c6b307db806736dbeb723",
+    "live_stats.py": "444b1965bc220f401c9e9408ba2f9ff63e253dc8749e41fe6f39899f74d5a4e7",
+    "matchups.py": "b7e3f0c7e688b059b378e6664668028963e8f3f45927917b3811570ea9d79ab6",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "minutes_experiment.py": "7a84847eba2cfc302106a2f653aeea011a50ebaac4e8de9529e7f18c30e771ee",
+    "model_drift.py": "289c60f6ab0f8a1b9eb0a2ff0ece2eae948954f80ca950d5e94fa7e0e7ffb6a4",
+    "model_health.py": "8415191a793f06f396bf79b051227f882db14a8a048a3ac5839e16f369bb7cbd",
+    "model_health_metrics.py": "76a243f8fa531c39e235589738ed21d123f8c1a9ef3c2018e1a26f5ab4130e79",
+    "model_health_pricing.mjs": "129bbc85529f19afdf41933c207d8da69f1a43ac2cd555598b498b2fdafe36dd",
+    "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120",
+    "model_registry.py": "fca8cae6e7f888f35aff6aea898eb9c5d22b0c5f12ed616f8d87f2f4ed25e13d",
+    "models/minutes-role-v1-manifest.json": "5ad9de9c69180fb8849137dd76aae80274199eddb1c057167e0d066e345c2fe6",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
+    "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
+    "points.py": "d6468d4dbb01574a44d66e46ee4e2a9cb9d3ebae1dd7b924b3ac837b5416625d",
+    "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848",
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "reports/hoxbox-migration/backup.py": "feb7b9520e4ffe2030ea3dd831b3b8eaa078f93f1f1880a7eb40c76a3e04ebb5",
+    "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
+    "research_optimizer.mjs": "9fd3a56a6d08fa8a30910a398cec726b6e535244c7f52a4de54f54036e6b2be6",
+    "research_pipeline.py": "3051d50eb3e5ae371b5efc05b1f236961943b3a82bfe75c8d5e587baf47bf40f",
+    "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e",
+    "research_state.py": "c3273ac37d329c4d0b967d498ea9b39b8177f08e696f00d0e20e983be9f4693e",
+    "retraining_readiness.py": "e293fb4435929f0ded952f55f8d7a8f4e4d6d28a4d4c3061b163abb69937bb40",
+    "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+    "sgp_validation.py": "3c763548a1cd9e4d46e518683e2fb45391c367131c2343ad1d6eab64d1525674",
+    "shadow_audit.py": "c720f08f96ecae08e6c9be892a2d60cbb784e9f3d93cd05e0bcab71581c2ef40",
+    "shadow_diagnostics.py": "287886d15404bf4bd2cf802dc1111f2172ed4f460b8316cdb4a019c5c1278a31",
+    "shadow_evaluation.py": "910fcaebda0c167a2e5ee7335e23d2c232fe4c6694ddaf446ab35106c5e36fe5",
+    "shadow_forecasts.py": "0da902a1a3cfd27535d0856eefd67341e8e91bd3fe8462255fffe45c8efc6afb",
+    "shadow_history.py": "360717d8f05cab2fe6a6261684d0d066b4703d6a7be0549fdc0f146ba36e73fe",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "shadow_pilot_evaluation.py": "bc99e9e3d363cb504c5da4f9e9773bf94ff61a36ba526e2ac3dfa39fd1c4308a",
+    "shadow_recommendation_audit.py": "0ec59942320ef0c9e38b91502b845362f3cad811d0fdfc61680060cb79ec5075",
+    "shadow_service.py": "01ab8e03fa1f1de6724d173a9374926b6b50b96a36435289f6ed7d1a65274bdd",
+    "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "verify_automated_research.py": "643415c99c8816898640382cc6fb83f276f89765aa4594deefa12f6566d21ef7",
+    "verify_expanded_research.py": "ac7d904e0236d84dd2bc5e96d125771055512bf51d7da79a35c87a67564ebdcb",
+    "verify_individual_backtest.py": "69ee6c5215ae3812a1963cd049500aa8aa5dc540f6fe7f28fad2efdff2016b47",
+    "verify_shadow_pilot.py": "c310c11611b3518690cede93ebdcf9c73ecb7fe72994910cc1d5e008b4874588",
+    "web_assets.py": "cacc76c89de5f23097b1244f9a70184ae46f7289a6bf101fce4d03f9738758a0",
+    "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
+    "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83",
+    "ops/courtside-postgame.service": "f93f603a54ee34f526b0910d0b5e49d19e0e7b672ba9633629e85a58e049f475",
+    "ops/courtside-postgame.timer": "56b18e6e3b5734aba817b835e93f9ba7025a0481f273b5e3a2e6bdeb9b009e1f",
+    "betslip_advisor.py": "5dcc70df8c0f2452e809f8cc273750edf59e1018c961366c83bdd1afcf8e38f1",
+    "advisor_optimizer.mjs": "36cb82b6fec797beaac554acf6bb6619f24e152f06ebd76ee09144f416a5a292",
+    "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee",
+    "slate_boost.py": "96c0865d4473c469ae5b2233720992bcd45f52df47f0b1feb316647440365691",
+    "boost_http.py": "904e6bb80771f1d7a053b2cc377236380e5a06ad7433200b73998f82d5fb8b9f",
+    "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
+    "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
+    "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4",
+    "coverage_http.py": "89247eda75cb1fd4af55de871aedabcaf9f5e0bc78fb2d7e45344ef87e7fbb75",
+    "tests/test_market_coverage.py": "571733ebd2f57f306e47f6bbe3653b4f7acb978b87edcfe263f76f20d0edf4e8",
+    "tests/test_market_coverage.mjs": "b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e",
+    "tests/test_shadow.py": "29bff89723088f1a4905ece9af203727a64f65117168081636c6d69c57c6b42f",
+    "tests/test_model_health.py": "9ccb88d19323bbda36e9f51ea2713864b1541eceac7f2f1d1fa6c41bbbdbc85c",
+    "tests/test_expanded_research.py": "c9aec42dbc2088d763837b0e8084a64b52800ec9678c0fbe81f4a6a5528e0343",
+    "tests/test_slate_boost.py": "66e400097a1e536167c72aec1f50e205615f139e5a3468103a79dcdaada9ff7b",
+    "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
+    "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
+    "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
+    "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
+    "tests/test_automatic_parlay.py": "4e107fabcfc9953e2727870b7749db820b1817ae33512ba31b8c5f759f519610",
+    "tests/test_automatic_optimizer.mjs": "2a1e7c0d4d82127b830f077be766addb2822312de98f3b814f46a6b44fb19f76",
+    "tests/test_postgame.py": "ca61d0e8098f4e2224b51271286feef9b267dfa96a9b7e1de7852b054c1e5369",
+    "reports/sgp-optimization-v2/approved-interactive-hashes.json": "8ac019adc590eafe5207ad15fc81bfa8218dd45c7ead56b17fbb845d1cf373d5"
+  },
+  "interpretation": "ACTIVE requires a verified live reader chain into probabilities, eligibility, optimization or pricing; effect flags distinguish those paths. DATA COLLECTION without a live consumer remains evidence gathering. Registration/storage alone never establishes inference.",
+  "refreshAudit": {
+    "scope": "Automatic boost data refresh and status only; solver, probability, payout and frozen model sources unchanged.",
+    "evidence": "reports/automatic-boost-refresh/",
+    "reviewedAt": "2026-10-25T00:46:30.950312+00:00"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "collectionStartedAt": "2026-10-22T23:11:15.312692+00:00",
+  "pilotId": "three-model-prospective-v1",
+  "policySha256": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+  "policyVersion": "support-first-v1",
+  "productionModel": "independence-baseline-v1",
+  "researchOnly": true
+}

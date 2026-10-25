@@ -1,0 +1,1434 @@
+{
+  "version": "courtside-insights-v1",
+  "historicalWarning": "2025\u201326 has already been inspected. These are retrospective comparisons conditional on positive-minute appearances, not a fresh prospective holdout. Calendar dates share players; grouped intervals retain dependence.",
+  "studies": {
+    "contextual-milestones": {
+      "source": "reports/contextual-milestones/results.json",
+      "sha256": "f9a7cb3a3f17fdbd380ccbdee7fe47223289f751797a36fdd16aeb4af2fb2f63",
+      "updatedAt": "2026-10-24T02:05:30.012595+00:00",
+      "modelVersion": "contextual-study-v1",
+      "period": "2025\u201326 regular season (reused evaluation)",
+      "population": "Original Bayesian 70\u201390% representative milestones; paired identical cohorts",
+      "categories": {
+        "AST": {
+          "model": "opponent_ridge",
+          "n": 7995,
+          "gameDates": 164,
+          "games": 1228,
+          "baseline": {
+            "brier": 0.1646477970519991,
+            "logLoss": 0.5104465426025834,
+            "ece": 0.005362240677315577
+          },
+          "candidate": {
+            "brier": 0.16395104580317296,
+            "logLoss": 0.5083377479763898,
+            "ece": 0.007002432898080783
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.0006967512488261712,
+                "lower": -0.0010888341212608916,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0003196757830635987,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.0006967512488261712,
+                "lower": -0.0010178816178436228,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0003808223318574374,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.0006967512488261712,
+              "playerCluster": {
+                "difference": -0.0006967512488261712,
+                "groups": 195,
+                "lower": -0.0010583579618503184,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.00033823193592013207
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.0021087946261935794,
+                "lower": -0.0033001628851528847,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0009336870487823539,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.0021087946261935794,
+                "lower": -0.003090430552020706,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0011143501928580245,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.0021087946261935794,
+              "playerCluster": {
+                "difference": -0.0021087946261935794,
+                "groups": 195,
+                "lower": -0.0031776776496127354,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0010129678544510293
+              }
+            }
+          },
+          "supportedImprovement": true,
+          "developmentGate": true,
+          "label": "Promising"
+        },
+        "FG3M": {
+          "model": "context_nonlinear",
+          "n": 8449,
+          "gameDates": 164,
+          "games": 1230,
+          "baseline": {
+            "brier": 0.16502188891020114,
+            "logLoss": 0.5105310840429934,
+            "ece": 0.012432345263354499
+          },
+          "candidate": {
+            "brier": 0.16545120470922908,
+            "logLoss": 0.5119504397120525,
+            "ece": 0.02864374755336345
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": 0.00042931579902796016,
+                "lower": 7.436882769498513e-05,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0007582678976813502,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": 0.00042931579902796016,
+                "lower": 0.00011646058094125796,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0007213543112169859,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": false,
+              "difference": 0.00042931579902796016,
+              "playerCluster": {
+                "difference": 0.00042931579902796016,
+                "groups": 239,
+                "lower": 5.7943976323043005e-05,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0008291990026876551
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": 0.0014193556690590998,
+                "lower": 0.0003388381503756005,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0024834919855417016,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": 0.0014193556690590998,
+                "lower": 0.0005086155208170236,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0022699099597388683,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": false,
+              "difference": 0.0014193556690590998,
+              "playerCluster": {
+                "difference": 0.0014193556690590998,
+                "groups": 239,
+                "lower": 0.00025516498854396966,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0026510364711897372
+              }
+            }
+          },
+          "supportedImprovement": false,
+          "developmentGate": true,
+          "label": "Insufficient evidence"
+        },
+        "PTS": {
+          "model": "context_ridge",
+          "n": 12123,
+          "gameDates": 164,
+          "games": 1230,
+          "baseline": {
+            "brier": 0.15459404576351843,
+            "logLoss": 0.48629404806192955,
+            "ece": 0.007771773238899643
+          },
+          "candidate": {
+            "brier": 0.15448739170437356,
+            "logLoss": 0.48584717208396355,
+            "ece": 0.011629979565188395
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.00010665405914486069,
+                "lower": -0.0006474216804941391,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0004247280085181704,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.00010665405914486069,
+                "lower": -0.000593932224622969,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.00038963469102763586,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": false,
+              "difference": -0.00010665405914486069,
+              "playerCluster": {
+                "difference": -0.00010665405914486069,
+                "groups": 309,
+                "lower": -0.0005648985635391322,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.00038411073927733716
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.000446875977965984,
+                "lower": -0.0020069846927942216,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0011733650453293399,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.000446875977965984,
+                "lower": -0.0019489546278084109,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0011340548998293868,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": false,
+              "difference": -0.000446875977965984,
+              "playerCluster": {
+                "difference": -0.000446875977965984,
+                "groups": 309,
+                "lower": -0.001891922242610191,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0010498484568418646
+              }
+            }
+          },
+          "supportedImprovement": false,
+          "developmentGate": true,
+          "label": "Insufficient evidence"
+        },
+        "REB": {
+          "model": "opponent_ridge",
+          "n": 13715,
+          "gameDates": 164,
+          "games": 1230,
+          "baseline": {
+            "brier": 0.1653887797602867,
+            "logLoss": 0.5124136023834478,
+            "ece": 0.00904453789545116
+          },
+          "candidate": {
+            "brier": 0.16499890239708298,
+            "logLoss": 0.5111615097159635,
+            "ece": 0.014509815901076419
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.00038987736320367835,
+                "lower": -0.0006749301619600831,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -5.803588024948531e-05,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.00038987736320367835,
+                "lower": -0.0006330211943756262,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.000160971263314497,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.00038987736320367835,
+              "playerCluster": {
+                "difference": -0.00038987736320367835,
+                "groups": 343,
+                "lower": -0.0007613173912970578,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -2.8332125289515497e-05
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.001252092667484407,
+                "lower": -0.0021035058432848797,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.00031357655616881677,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.001252092667484407,
+                "lower": -0.001965545545476403,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0005837918235404435,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.001252092667484407,
+              "playerCluster": {
+                "difference": -0.001252092667484407,
+                "groups": 343,
+                "lower": -0.0023975620898253587,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.00013561789127798228
+              }
+            }
+          },
+          "supportedImprovement": true,
+          "developmentGate": false,
+          "label": "Insufficient evidence"
+        }
+      }
+    },
+    "expected-minutes": {
+      "source": "reports/expected-minutes/results.json",
+      "sha256": "2ea6ed4a8c26b57d0d38c465eca70af7a61f97ac8f1d536c13cf493f486a49c5",
+      "updatedAt": "2026-10-24T02:25:07.487598+00:00",
+      "modelVersion": "expected-minutes-v1",
+      "period": "2025\u201326 regular season (reused evaluation)",
+      "population": "Original Bayesian 70\u201390% representative milestones; paired identical cohorts",
+      "categories": {
+        "AST": {
+          "model": "minutes_uncertainty",
+          "n": 7995,
+          "gameDates": 164,
+          "games": 1228,
+          "baseline": {
+            "brier": 0.1646477970519991,
+            "logLoss": 0.5104465426025834,
+            "ece": 0.005362240677315577
+          },
+          "candidate": {
+            "brier": 0.1629497480344369,
+            "logLoss": 0.5051299366003916,
+            "ece": 0.0052594277418330105
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.0016980490175622228,
+                "lower": -0.0022354157314939498,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0011495703850514206,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.0016980490175622228,
+                "lower": -0.002286850132750016,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0010318003178113452,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.0016980490175622228,
+              "playerCluster": {
+                "difference": -0.0016980490175622228,
+                "groups": 195,
+                "lower": -0.002372611458712629,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0010875576453159104
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.005316606002191727,
+                "lower": -0.006957278706779913,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0035937659578526254,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.005316606002191727,
+                "lower": -0.007073825229923892,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0032424988847416184,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.005316606002191727,
+              "playerCluster": {
+                "difference": -0.005316606002191727,
+                "groups": 195,
+                "lower": -0.007271878861074804,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0035192304180917187
+              }
+            }
+          },
+          "supportedImprovement": true,
+          "developmentGate": null,
+          "label": "Promising"
+        },
+        "FG3M": {
+          "model": "minutes_uncertainty",
+          "n": 8449,
+          "gameDates": 164,
+          "games": 1230,
+          "baseline": {
+            "brier": 0.16502188891020114,
+            "logLoss": 0.5105310840429934,
+            "ece": 0.012432345263354499
+          },
+          "candidate": {
+            "brier": 0.16476417317407277,
+            "logLoss": 0.5096178030571751,
+            "ece": 0.021920604782728115
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.00025771573612837857,
+                "lower": -0.0007332097643462872,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.00018200482372760448,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.00025771573612837857,
+                "lower": -0.0008378397234432873,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.00024174249904456444,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": false,
+              "difference": -0.00025771573612837857,
+              "playerCluster": {
+                "difference": -0.00025771573612837857,
+                "groups": 239,
+                "lower": -0.0006915649713407801,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.00015934547138380387
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.0009132809858183745,
+                "lower": -0.002225359552812396,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0002802696618741535,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.0009132809858183745,
+                "lower": -0.0025150553966068233,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0004646619717591019,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": false,
+              "difference": -0.0009132809858183745,
+              "playerCluster": {
+                "difference": -0.0009132809858183745,
+                "groups": 239,
+                "lower": -0.002175298198873339,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": 0.0003113520733877855
+              }
+            }
+          },
+          "supportedImprovement": false,
+          "developmentGate": null,
+          "label": "Insufficient evidence"
+        },
+        "PTS": {
+          "model": "minutes_uncertainty",
+          "n": 12123,
+          "gameDates": 164,
+          "games": 1230,
+          "baseline": {
+            "brier": 0.15459404576351843,
+            "logLoss": 0.48629404806192955,
+            "ece": 0.007771773238899643
+          },
+          "candidate": {
+            "brier": 0.1528899818381689,
+            "logLoss": 0.48073048967615123,
+            "ece": 0.009521005138358499
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.0017040639253494965,
+                "lower": -0.002470168257946015,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0010022610384465861,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.0017040639253494965,
+                "lower": -0.00240833791830436,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0010916936862137593,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.0017040639253494965,
+              "playerCluster": {
+                "difference": -0.0017040639253494965,
+                "groups": 309,
+                "lower": -0.0023903223006925232,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0010355968823841967
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.005563558385778327,
+                "lower": -0.008117012266439115,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0032470648523163616,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.005563558385778327,
+                "lower": -0.008049319462874916,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0034180312325472408,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.005563558385778327,
+              "playerCluster": {
+                "difference": -0.005563558385778327,
+                "groups": 309,
+                "lower": -0.007718696778844104,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.003437510481668969
+              }
+            }
+          },
+          "supportedImprovement": true,
+          "developmentGate": null,
+          "label": "Promising"
+        },
+        "REB": {
+          "model": "minutes_uncertainty",
+          "n": 13715,
+          "gameDates": 164,
+          "games": 1230,
+          "baseline": {
+            "brier": 0.1653887797602867,
+            "logLoss": 0.5124136023834478,
+            "ece": 0.00904453789545116
+          },
+          "candidate": {
+            "brier": 0.16349519077918429,
+            "logLoss": 0.5063935669891356,
+            "ece": 0.010631220355202312
+          },
+          "paired": {
+            "brier": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.0018935889811024034,
+                "lower": -0.002493627960000532,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0013501508417339723,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.0018935889811024034,
+                "lower": -0.0025326395481635715,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0012784430103007871,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.0018935889811024034,
+              "playerCluster": {
+                "difference": -0.0018935889811024034,
+                "groups": 343,
+                "lower": -0.002467582743231623,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.0013589089909902413
+              }
+            },
+            "logLoss": {
+              "2Week": {
+                "blockWeeks": 2,
+                "calendarWeeks": 25,
+                "difference": -0.006020035394312299,
+                "lower": -0.007911711698690201,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.004256265121753553,
+                "weeksWithObservations": 25
+              },
+              "4Week": {
+                "blockWeeks": 4,
+                "calendarWeeks": 25,
+                "difference": -0.006020035394312299,
+                "lower": -0.0080450430757237,
+                "method": "paired circular moving blocks of calendar weeks; all shared dates/games/tickets retained together",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.004001101873643317,
+                "weeksWithObservations": 25
+              },
+              "allApproximateUpperBoundsBelowZero": true,
+              "difference": -0.006020035394312299,
+              "playerCluster": {
+                "difference": -0.006020035394312299,
+                "groups": 343,
+                "lower": -0.007818392131221492,
+                "method": "paired player-cluster bootstrap sensitivity; retains all thresholds/dates for a resampled player; does not retain opponent/date dependence",
+                "repetitions": 2000,
+                "seed": 20261024,
+                "upper": -0.004363092700851426
+              }
+            }
+          },
+          "supportedImprovement": true,
+          "developmentGate": null,
+          "label": "Promising"
+        }
+      },
+      "minutes": {
+        "selected": "ewma10",
+        "scores": {
+          "all": {
+            "current_season": {
+              "bias": -0.4078602236425941,
+              "mae": 4.866408605637138,
+              "medianAbsoluteError": 3.81818181818182,
+              "n": 16269,
+              "rmse": 6.423029172269903
+            },
+            "ewma10": {
+              "bias": 0.4923432018008942,
+              "mae": 4.587420956936099,
+              "medianAbsoluteError": 3.6300643313410106,
+              "n": 16269,
+              "rmse": 6.043954653493478
+            },
+            "huber:0.01": {
+              "bias": 0.3390227217262439,
+              "mae": 4.481343372706466,
+              "medianAbsoluteError": 3.5606278305488637,
+              "n": 16269,
+              "rmse": 5.889352093450372
+            },
+            "huber:0.1": {
+              "bias": 0.31544734260444746,
+              "mae": 4.505430349537816,
+              "medianAbsoluteError": 3.577286324685815,
+              "n": 16269,
+              "rmse": 5.918791227580185
+            },
+            "huber:1.0": {
+              "bias": 0.359107496158513,
+              "mae": 4.606481716253582,
+              "medianAbsoluteError": 3.640022259951838,
+              "n": 16269,
+              "rmse": 6.05530439576543
+            },
+            "last10": {
+              "bias": 0.5218206404818981,
+              "mae": 4.7152437150408755,
+              "medianAbsoluteError": 3.6999999999999993,
+              "n": 16269,
+              "rmse": 6.210355957090919
+            },
+            "last5": {
+              "bias": 0.4785174257790891,
+              "mae": 4.685069764582949,
+              "medianAbsoluteError": 3.799999999999997,
+              "n": 16269,
+              "rmse": 6.1703752929430875
+            },
+            "previous_season": {
+              "bias": -1.3767323967369471,
+              "mae": 6.16567955389152,
+              "medianAbsoluteError": 4.724637681159422,
+              "n": 16269,
+              "rmse": 8.156753191117224
+            },
+            "ridge:0.01": {
+              "bias": 0.11296786647761377,
+              "mae": 4.486227126294193,
+              "medianAbsoluteError": 3.6068071032286078,
+              "n": 16269,
+              "rmse": 5.872510820111566
+            },
+            "ridge:0.1": {
+              "bias": 0.0877374871074135,
+              "mae": 4.505927470083097,
+              "medianAbsoluteError": 3.6117532352225226,
+              "n": 16269,
+              "rmse": 5.8933737740723515
+            },
+            "ridge:1.0": {
+              "bias": 0.11105795050605892,
+              "mae": 4.583640976638741,
+              "medianAbsoluteError": 3.650442253774777,
+              "n": 16269,
+              "rmse": 6.000902476179867
+            },
+            "season_blend": {
+              "bias": -0.5187686081329488,
+              "mae": 4.968411665923109,
+              "medianAbsoluteError": 3.9008746355685133,
+              "n": 16269,
+              "rmse": 6.532072411751856
+            },
+            "selected": {
+              "bias": 0.4923432018008942,
+              "mae": 4.587420956936099,
+              "medianAbsoluteError": 3.6300643313410106,
+              "n": 16269,
+              "rmse": 6.043954653493478
+            }
+          },
+          "minutes_down": {
+            "current_season": {
+              "bias": 1.2074669027582212,
+              "mae": 5.2825492205202815,
+              "medianAbsoluteError": 4.288888888888888,
+              "n": 957,
+              "rmse": 6.738722554154568
+            },
+            "ewma10": {
+              "bias": -0.3753906895032197,
+              "mae": 4.845681570237752,
+              "medianAbsoluteError": 3.943759382713946,
+              "n": 957,
+              "rmse": 6.236832390719087
+            },
+            "huber:0.01": {
+              "bias": 0.6255083618945512,
+              "mae": 4.832145675607848,
+              "medianAbsoluteError": 3.965940397632707,
+              "n": 957,
+              "rmse": 6.161586640236287
+            },
+            "huber:0.1": {
+              "bias": 0.41343232316912293,
+              "mae": 4.81736391190702,
+              "medianAbsoluteError": 3.9785758892577014,
+              "n": 957,
+              "rmse": 6.16901536565532
+            },
+            "huber:1.0": {
+              "bias": 0.3202238953852135,
+              "mae": 4.934402670402933,
+              "medianAbsoluteError": 3.8324132782488505,
+              "n": 957,
+              "rmse": 6.336124567782609
+            },
+            "last10": {
+              "bias": 0.6963427377220481,
+              "mae": 5.079414838035528,
+              "medianAbsoluteError": 4.100000000000001,
+              "n": 957,
+              "rmse": 6.518541996464057
+            },
+            "last5": {
+              "bias": -1.864576802507837,
+              "mae": 5.136468129571577,
+              "medianAbsoluteError": 4.199999999999999,
+              "n": 957,
+              "rmse": 6.572975927172179
+            },
+            "previous_season": {
+              "bias": 6.418904160281271,
+              "mae": 7.439975356690347,
+              "medianAbsoluteError": 6.602941176470587,
+              "n": 957,
+              "rmse": 9.066375167885267
+            },
+            "ridge:0.01": {
+              "bias": 0.4988588172338656,
+              "mae": 4.837994564675169,
+              "medianAbsoluteError": 3.9961382651705115,
+              "n": 957,
+              "rmse": 6.164133265295804
+            },
+            "ridge:0.1": {
+              "bias": 0.32709141245718076,
+              "mae": 4.82681403445758,
+              "medianAbsoluteError": 3.992134864313776,
+              "n": 957,
+              "rmse": 6.1692224289832405
+            },
+            "ridge:1.0": {
+              "bias": 0.14720689985393376,
+              "mae": 4.900551193880484,
+              "medianAbsoluteError": 3.868122292752993,
+              "n": 957,
+              "rmse": 6.2881873725297845
+            },
+            "season_blend": {
+              "bias": 2.5811224379591833,
+              "mae": 5.486451914883871,
+              "medianAbsoluteError": 4.561079545454547,
+              "n": 957,
+              "rmse": 6.979512947660479
+            },
+            "selected": {
+              "bias": -0.3753906895032197,
+              "mae": 4.845681570237752,
+              "medianAbsoluteError": 3.943759382713946,
+              "n": 957,
+              "rmse": 6.236832390719087
+            }
+          },
+          "minutes_up": {
+            "current_season": {
+              "bias": -2.176960195382909,
+              "mae": 5.640894031097257,
+              "medianAbsoluteError": 4.5,
+              "n": 3555,
+              "rmse": 7.335030451753195
+            },
+            "ewma10": {
+              "bias": 0.8703323950529558,
+              "mae": 4.892536559050352,
+              "medianAbsoluteError": 3.861516612283989,
+              "n": 3555,
+              "rmse": 6.418337718019685
+            },
+            "huber:0.01": {
+              "bias": -0.1495558952270753,
+              "mae": 4.8659265262385984,
+              "medianAbsoluteError": 3.858227287461961,
+              "n": 3555,
+              "rmse": 6.296631082350083
+            },
+            "huber:0.1": {
+              "bias": -0.0471135101652664,
+              "mae": 4.856756058537946,
+              "medianAbsoluteError": 3.8727574493374526,
+              "n": 3555,
+              "rmse": 6.295692964529561
+            },
+            "huber:1.0": {
+              "bias": 0.29985351870598553,
+              "mae": 4.920448222927366,
+              "medianAbsoluteError": 3.898538252629127,
+              "n": 3555,
+              "rmse": 6.406489124165869
+            },
+            "last10": {
+              "bias": 0.5056258790436006,
+              "mae": 5.026075949367089,
+              "medianAbsoluteError": 4.0,
+              "n": 3555,
+              "rmse": 6.566192876308834
+            },
+            "last5": {
+              "bias": 1.3941490857946557,
+              "mae": 5.050970464135021,
+              "medianAbsoluteError": 4.0,
+              "n": 3555,
+              "rmse": 6.6319306024847995
+            },
+            "previous_season": {
+              "bias": -9.331895719505674,
+              "mae": 10.194204635494984,
+              "medianAbsoluteError": 9.423076923076923,
+              "n": 3555,
+              "rmse": 12.16292505351887
+            },
+            "ridge:0.01": {
+              "bias": -0.33120435952115407,
+              "mae": 4.873258991581028,
+              "medianAbsoluteError": 3.8774276063742974,
+              "n": 3555,
+              "rmse": 6.293487960191136
+            },
+            "ridge:0.1": {
+              "bias": -0.26260182356822914,
+              "mae": 4.863080467156326,
+              "medianAbsoluteError": 3.894278161133215,
+              "n": 3555,
+              "rmse": 6.285824766833539
+            },
+            "ridge:1.0": {
+              "bias": 0.045196861833730666,
+              "mae": 4.8923085519679494,
+              "medianAbsoluteError": 3.9056001065077623,
+              "n": 3555,
+              "rmse": 6.351365485920007
+            },
+            "season_blend": {
+              "bias": -3.3329612151958057,
+              "mae": 5.978294738014015,
+              "medianAbsoluteError": 4.847857142857141,
+              "n": 3555,
+              "rmse": 7.676577267581892
+            },
+            "selected": {
+              "bias": 0.8703323950529558,
+              "mae": 4.892536559050352,
+              "medianAbsoluteError": 3.861516612283989,
+              "n": 3555,
+              "rmse": 6.418337718019685
+            }
+          },
+          "new_team": {
+            "current_season": {
+              "bias": 0.3995084673122512,
+              "mae": 5.078364962409235,
+              "medianAbsoluteError": 4.0,
+              "n": 730,
+              "rmse": 6.553956547604259
+            },
+            "ewma10": {
+              "bias": 1.710908387240027,
+              "mae": 5.4686308513887525,
+              "medianAbsoluteError": 4.264797817780238,
+              "n": 730,
+              "rmse": 7.200005842979598
+            },
+            "huber:0.01": {
+              "bias": 0.23744910659426108,
+              "mae": 4.726815732920583,
+              "medianAbsoluteError": 3.8730201000641546,
+              "n": 730,
+              "rmse": 6.041279296918737
+            },
+            "huber:0.1": {
+              "bias": 0.5377155143256125,
+              "mae": 4.9849168045483765,
+              "medianAbsoluteError": 4.13866889106721,
+              "n": 730,
+              "rmse": 6.37009266879838
+            },
+            "huber:1.0": {
+              "bias": 1.0120563411656218,
+              "mae": 5.351686916645197,
+              "medianAbsoluteError": 4.1841035058296505,
+              "n": 730,
+              "rmse": 6.94818290823172
+            },
+            "last10": {
+              "bias": 1.9704109589041097,
+              "mae": 5.7654794520547945,
+              "medianAbsoluteError": 4.5,
+              "n": 730,
+              "rmse": 7.569987604267732
+            },
+            "last5": {
+              "bias": 1.5002739726027394,
+              "mae": 5.4120547945205475,
+              "medianAbsoluteError": 4.199999999999999,
+              "n": 730,
+              "rmse": 7.228543118529373
+            },
+            "previous_season": {
+              "bias": 1.8832339814460155,
+              "mae": 6.892283938311208,
+              "medianAbsoluteError": 5.564271588661834,
+              "n": 730,
+              "rmse": 8.829175154488734
+            },
+            "ridge:0.01": {
+              "bias": 0.07234626896361378,
+              "mae": 4.661351217562658,
+              "medianAbsoluteError": 3.8473468277786687,
+              "n": 730,
+              "rmse": 5.968628605844843
+            },
+            "ridge:0.1": {
+              "bias": 0.27362808189458987,
+              "mae": 4.900857047738679,
+              "medianAbsoluteError": 4.147430065360908,
+              "n": 730,
+              "rmse": 6.237426130295782
+            },
+            "ridge:1.0": {
+              "bias": 0.634546515438877,
+              "mae": 5.232840727872179,
+              "medianAbsoluteError": 4.144333668730699,
+              "n": 730,
+              "rmse": 6.7558537551851
+            },
+            "season_blend": {
+              "bias": 1.271375011904198,
+              "mae": 5.659210945337982,
+              "medianAbsoluteError": 4.687330598490952,
+              "n": 730,
+              "rmse": 7.1349723228911595
+            },
+            "selected": {
+              "bias": 1.710908387240027,
+              "mae": 5.4686308513887525,
+              "medianAbsoluteError": 4.264797817780238,
+              "n": 730,
+              "rmse": 7.200005842979598
+            }
+          },
+          "role_change": {
+            "current_season": {
+              "bias": -1.2002873879261127,
+              "mae": 5.49713550308039,
+              "medianAbsoluteError": 4.391304347826086,
+              "n": 5242,
+              "rmse": 7.124591678713081
+            },
+            "ewma10": {
+              "bias": 0.7599667869599191,
+              "mae": 4.964209319278008,
+              "medianAbsoluteError": 3.9219920861593867,
+              "n": 5242,
+              "rmse": 6.500625939003152
+            },
+            "huber:0.01": {
+              "bias": 0.045837112288180784,
+              "mae": 4.840386817506095,
+              "medianAbsoluteError": 3.8772631911285735,
+              "n": 5242,
+              "rmse": 6.237120807862979
+            },
+            "huber:0.1": {
+              "bias": 0.11840872378729979,
+              "mae": 4.8674121173440925,
+              "medianAbsoluteError": 3.923730988143838,
+              "n": 5242,
+              "rmse": 6.283208609227445
+            },
+            "huber:1.0": {
+              "bias": 0.4027536543178809,
+              "mae": 4.983050026179586,
+              "medianAbsoluteError": 3.925179975965813,
+              "n": 5242,
+              "rmse": 6.4720040468394595
+            },
+            "last10": {
+              "bias": 0.7444296070202212,
+              "mae": 5.138782907287295,
+              "medianAbsoluteError": 4.0,
+              "n": 5242,
+              "rmse": 6.706499293502571
+            },
+            "last5": {
+              "bias": 0.8140022892025944,
+              "mae": 5.116863792445632,
+              "medianAbsoluteError": 4.0,
+              "n": 5242,
+              "rmse": 6.707605004686364
+            },
+            "previous_season": {
+              "bias": -4.89455116272375,
+              "mae": 9.23155688105771,
+              "medianAbsoluteError": 8.276363636363637,
+              "n": 5242,
+              "rmse": 11.233418745289265
+            },
+            "ridge:0.01": {
+              "bias": -0.12346639329672933,
+              "mae": 4.83731074061149,
+              "medianAbsoluteError": 3.889362084788935,
+              "n": 5242,
+              "rmse": 6.225677583529243
+            },
+            "ridge:0.1": {
+              "bias": -0.08026984000009198,
+              "mae": 4.861720285495207,
+              "medianAbsoluteError": 3.946174540811816,
+              "n": 5242,
+              "rmse": 6.257959025608675
+            },
+            "ridge:1.0": {
+              "bias": 0.14589294224523222,
+              "mae": 4.941235811929869,
+              "medianAbsoluteError": 3.9373422519241164,
+              "n": 5242,
+              "rmse": 6.397841392677475
+            },
+            "season_blend": {
+              "bias": -1.6120639428088686,
+              "mae": 5.844066437672724,
+              "medianAbsoluteError": 4.792558348401219,
+              "n": 5242,
+              "rmse": 7.479811415218473
+            },
+            "selected": {
+              "bias": 0.7599667869599191,
+              "mae": 4.964209319278008,
+              "medianAbsoluteError": 3.9219920861593867,
+              "n": 5242,
+              "rmse": 6.500625939003152
+            }
+          },
+          "stable": {
+            "current_season": {
+              "bias": 0.11704590501827242,
+              "mae": 4.237495080393739,
+              "medianAbsoluteError": 3.3174603174603163,
+              "n": 7750,
+              "rmse": 5.690719586959915
+            },
+            "ewma10": {
+              "bias": 0.4571168188845499,
+              "mae": 4.100485989747552,
+              "medianAbsoluteError": 3.2041281748630013,
+              "n": 7750,
+              "rmse": 5.495344615599073
+            },
+            "huber:0.01": {
+              "bias": 0.5439046388134481,
+              "mae": 4.033978960359362,
+              "medianAbsoluteError": 3.134264437126504,
+              "n": 7750,
+              "rmse": 5.4298049545607965
+            },
+            "huber:0.1": {
+              "bias": 0.46447149924379877,
+              "mae": 4.0424569470130844,
+              "medianAbsoluteError": 3.1646823690561323,
+              "n": 7750,
+              "rmse": 5.433987672797027
+            },
+            "huber:1.0": {
+              "bias": 0.4037475338258707,
+              "mae": 4.091603969431474,
+              "medianAbsoluteError": 3.2179448300451465,
+              "n": 7750,
+              "rmse": 5.483964098342345
+            },
+            "last10": {
+              "bias": 0.4885677419354838,
+              "mae": 4.140309677419355,
+              "medianAbsoluteError": 3.200000000000003,
+              "n": 7750,
+              "rmse": 5.543329615475383
+            },
+            "last5": {
+              "bias": 0.4266322580645162,
+              "mae": 4.183793548387096,
+              "medianAbsoluteError": 3.3999999999999986,
+              "n": 7750,
+              "rmse": 5.575304070978638
+            },
+            "previous_season": {
+              "bias": 0.25330132836072217,
+              "mae": 4.3901127089172265,
+              "medianAbsoluteError": 3.4468085106382986,
+              "n": 7750,
+              "rmse": 5.82153434748699
+            },
+            "ridge:0.01": {
+              "bias": 0.2598373125862046,
+              "mae": 4.0433851056089765,
+              "medianAbsoluteError": 3.1948090158019298,
+              "n": 7750,
+              "rmse": 5.403608115704616
+            },
+            "ridge:0.1": {
+              "bias": 0.1964333681909583,
+              "mae": 4.050999697873343,
+              "medianAbsoluteError": 3.1986250248992256,
+              "n": 7750,
+              "rmse": 5.408258621085755
+            },
+            "ridge:1.0": {
+              "bias": 0.13297608543766334,
+              "mae": 4.088415694789626,
+              "medianAbsoluteError": 3.2436941977967244,
+              "n": 7750,
+              "rmse": 5.450268180122302
+            },
+            "season_blend": {
+              "bias": 0.06985408051942207,
+              "mae": 4.228397668466932,
+              "medianAbsoluteError": 3.3170024786970362,
+              "n": 7750,
+              "rmse": 5.658705719081992
+            },
+            "selected": {
+              "bias": 0.4571168188845499,
+              "mae": 4.100485989747552,
+              "medianAbsoluteError": 3.2041281748630013,
+              "n": 7750,
+              "rmse": 5.495344615599073
+            }
+          },
+          "variable": {
+            "current_season": {
+              "bias": -0.38165311407515806,
+              "mae": 5.344836870586425,
+              "medianAbsoluteError": 4.363636363636363,
+              "n": 3277,
+              "rmse": 6.857932946174995
+            },
+            "ewma10": {
+              "bias": 0.1475527331399419,
+              "mae": 5.136283148060589,
+              "medianAbsoluteError": 4.359669846860342,
+              "n": 3277,
+              "rmse": 6.506696094449681
+            },
+            "huber:0.01": {
+              "bias": 0.32347316641605023,
+              "mae": 4.9650078396123,
+              "medianAbsoluteError": 4.126657846127745,
+              "n": 3277,
+              "rmse": 6.343524337973583
+            },
+            "huber:0.1": {
+              "bias": 0.2781996239241041,
+              "mae": 5.021309337247968,
+              "medianAbsoluteError": 4.1393926066291655,
+              "n": 3277,
+              "rmse": 6.398093076251654
+            },
+            "huber:1.0": {
+              "bias": 0.183717367079041,
+              "mae": 5.221779689167599,
+              "medianAbsoluteError": 4.362176367561528,
+              "n": 3277,
+              "rmse": 6.626333801264198
+            },
+            "last10": {
+              "bias": 0.24436985047299362,
+              "mae": 5.397436679890143,
+              "medianAbsoluteError": 4.5,
+              "n": 3277,
+              "rmse": 6.84532543546057
+            },
+            "last5": {
+              "bias": 0.06457125419591092,
+              "mae": 5.179859627708269,
+              "medianAbsoluteError": 4.200000000000003,
+              "n": 3277,
+              "rmse": 6.598223376344419
+            },
+            "previous_season": {
+              "bias": 0.3955119126301222,
+              "mae": 5.4605572162490486,
+              "medianAbsoluteError": 4.5,
+              "n": 3277,
+              "rmse": 6.949912690424172
+            },
+            "ridge:0.01": {
+              "bias": 0.1438345684597703,
+              "mae": 4.971929095796538,
+              "medianAbsoluteError": 4.153138141048792,
+              "n": 3277,
+              "rmse": 6.3368920581031185
+            },
+            "ridge:0.1": {
+              "bias": 0.09942541213032206,
+              "mae": 5.012678857399336,
+              "medianAbsoluteError": 4.220130556533341,
+              "n": 3277,
+              "rmse": 6.372701079295861
+            },
+            "ridge:1.0": {
+              "bias": 0.003499033076495096,
+              "mae": 5.182812111132041,
+              "medianAbsoluteError": 4.367930528558851,
+              "n": 3277,
+              "rmse": 6.561268827320802
+            },
+            "season_blend": {
+              "bias": -0.16197022323355956,
+              "mae": 5.317794078731741,
+              "medianAbsoluteError": 4.39248203427308,
+              "n": 3277,
+              "rmse": 6.8268088360053385
+            },
+            "selected": {
+              "bias": 0.1475527331399419,
+              "mae": 5.136283148060589,
+              "medianAbsoluteError": 4.359669846860342,
+              "n": 3277,
+              "rmse": 6.506696094449681
+            }
+          }
+        },
+        "participationWarning": "conditional on observed positive-minute appearance; no DNP, injury or lineup inference"
+      }
+    }
+  },
+  "challengers": {
+    "status": "complete-research-only",
+    "run": "controlled-v1-049cdd2a1d3b",
+    "researchCandidatesTrained": 5,
+    "researchCandidatesRegistered": 5,
+    "candidatesRecommendedForShadow": 0,
+    "candidatePredictionsExactlyReproduced": 97852,
+    "trainingData": "Allowlisted historical data only; final fit through 2025-02-14",
+    "prospectiveReservation": "From 2026-07-01 indefinitely; not read for modeling",
+    "productionRegistryChanged": false,
+    "productionProbabilitiesChanged": false,
+    "activeFourModelPilotChanged": false,
+    "hybridPolicyChanged": false,
+    "periodicAutomationInstalled": false,
+    "hoxboxJobStarted": false,
+    "hoxboxReadiness": "blocked by existing degraded collection, scope and load requirements",
+    "completeRegressionTests": 683,
+    "reportBrowserChecks": 2,
+    "manualApprovalInstructions": "manual-approval.md",
+    "offlineInputBundleVerified": true,
+    "source": "reports/model-challengers/completion.json",
+    "sha256": "2d4f79293edf238c3834ddafe805b5525136a0a04a46bf1859a187a5a3e01f6e"
+  }
+}

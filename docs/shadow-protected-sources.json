@@ -1,0 +1,15 @@
+{
+  "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+  "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+  "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
+  "points.py": "d6468d4dbb01574a44d66e46ee4e2a9cb9d3ebae1dd7b924b3ac837b5416625d",
+  "moviodds_feed.py": "e75dae5d1b629518bc05a85721f158b709a6d0b7eea0b8d1ae41894851857786",
+  "points_feed.py": "ec67a8f7114c9cd0b4b3cad2e00975974187d5a590025d225cc2a8a18b0832bc",
+  "betlog.py": "733b43f371d7d3d2981b13ebe7bc42cbf90d092bb8d7a8c039fbaffb9f3d1f46",
+  "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+  "web/parlay-optimizer.mjs": "e22b201ce9688f6555dfa515fb143504697d584741cdc97b41dea35178227d20",
+  "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+  "joint_data.py": "55d75725ec0561843a14340707bb20ddd369cafadd99618468c020a6eb2d6353",
+  "joint_evaluation.py": "c18e9748492f166079364ed67d49638228c88bc1dd76e7d910651747867f8a10",
+  "joint_backtest.py": "32061d48d7b86f33a58619730d0398479a7c4c357e1a78a9103b742a9b2fc0d9"
+}

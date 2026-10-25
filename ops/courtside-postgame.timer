@@ -1,0 +1,12 @@
+[Unit]
+Description=Check for settled Courtside tickets in idle research windows
+
+[Timer]
+OnBootSec=120
+OnUnitInactiveSec=120
+RandomizedDelaySec=10
+AccuracySec=5
+Unit=courtside-postgame.service
+
+[Install]
+WantedBy=timers.target

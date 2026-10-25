@@ -1,0 +1,29 @@
+# Runtime state and private configuration never belong in source control.
+.venv/
+.cache/
+.git/
+.openai/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+*.env
+.dev.vars*
+*.sqlite*
+*.db
+*-wal
+*-shm
+*.log
+logs/
+backups/
+data/
+.DS_Store
+.deploy-state/
+deploy/release.json
+# Research outputs and release receipts are separate, checksum-addressed artifacts.
+reports/
+web/postgame-data/
+web/model-health-data/
+web/shadow-data/

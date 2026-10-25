@@ -1,0 +1,156 @@
+/* Compact betting presentation; the desktop DOM/state and calculation modules are shared. */
+#mobile-markets,.mobile-builder-toolbar,.mobile-suggestion-options,.mobile-suggestion-more,.market-player-info,.market-cell-mark{display:none}
+.market-player-cell,.market-player-cell>div{display:contents}
+.points-grid td:first-child .market-player-cell>div>small{display:block;color:var(--muted);font-size:10px;margin-top:4px;letter-spacing:.5px}
+.points-grid td:first-child .market-player-cell>div>.player-current{color:#126144;font-size:11px;letter-spacing:0;font-weight:600}
+.points-grid td:first-child .market-player-cell>div>.player-current.is-stale{color:#80531d}
+@media(max-width:900px){
+ body.compact-betting main{padding:8px}
+ body.compact-betting .topbar{min-height:44px;padding:2px 12px;padding-top:max(2px,env(safe-area-inset-top))}
+ body.compact-betting .brand{font-size:22px;min-height:40px}
+ body.compact-betting .tonight-section{margin-bottom:8px}
+ body.compact-betting .slate-strip{gap:4px}
+ body.compact-betting .tonight-heading{gap:8px}
+ body.compact-betting .tonight-heading h2{font-size:14px}
+ body.compact-betting .tonight-game{min-width:174px;max-width:180px;min-height:64px;padding:6px 10px;gap:2px}
+ body.compact-betting .game-matchup{font-size:15px}
+ body.compact-betting .game-time{font-size:12px}
+ body.compact-betting .tonight-games{gap:6px;padding-bottom:4px}
+ body.compact-betting .slate-status:empty{display:none}
+ body.compact-betting .points-panel{border-radius:10px;overflow:visible}
+ body.compact-betting .points-panel>.panel-heading,body.compact-betting .points-panel>.market-context,body.compact-betting .prop-toolbar{display:none}
+ body.compact-betting .mobile-builder-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 10px}
+ body.compact-betting .mobile-builder-toolbar>.sportsbook-control{display:block;min-height:44px;min-width:0}
+ body.compact-betting .mobile-builder-toolbar>.sportsbook-control label{font-size:0;display:block}
+ body.compact-betting #points-book{font-size:16px;min-height:44px;width:100%;max-width:190px;padding:8px 24px 8px 10px}
+ body.compact-betting #points-book-source{display:block;font-size:12px;line-height:16px;letter-spacing:0;margin-top:3px;white-space:normal}
+ body.compact-betting .mobile-builder-toolbar>.points-actions{display:flex;align-items:center;flex-direction:row;gap:4px;max-width:none;width:auto}
+ body.compact-betting #points-scan{font-size:12px;padding:8px;min-height:44px;min-width:76px}
+ body.compact-betting #points-refresh{font-size:0;min-height:44px;min-width:44px;padding:8px}
+ body.compact-betting #points-refresh::after{content:'↻';font-size:20px}
+ body.compact-betting .mobile-builder-toolbar>#live-game{grid-column:1/-1;min-width:0;width:100%}
+ body.compact-betting #live-game:not([open]) #live-check{display:none}
+ body.compact-betting .live-game-summary{padding:5px 7px;min-height:40px;gap:4px 6px}
+ body.compact-betting .live-game-summary strong{font-size:13px}
+ body.compact-betting .live-game-summary .live-phase{font-size:12px;padding:2px 5px}
+ body.compact-betting .live-details-label{font-size:12px}
+ body.compact-betting #matchup-rosters{margin:10px 0 0;padding:0 8px}
+ body.compact-betting .points-alert{margin:0 10px 6px;padding:7px;font-size:12px}
+ /* Recommendations: progressive disclosure, with immediately reachable selection controls. */
+ body.compact-betting .points-signals{padding:10px;border-top:1px solid #e0e9e8}
+ body.compact-betting .points-signals>.signals-heading{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0;min-height:28px}
+ body.compact-betting .points-signals>.signals-heading h3{font-size:16px;margin:0}
+ body.compact-betting .mobile-suggestion-options{display:block;margin:0 0 7px;padding:0;border:0;background:transparent}
+ body.compact-betting .mobile-suggestion-options>summary{font-size:12px;font-weight:500;min-height:40px;line-height:16px;padding:9px 0;color:#345e57}
+ body.compact-betting .mobile-suggestion-options .points-suggestion-filters{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px;padding:8px;background:#f3f8f6;border:1px solid #d6e5e0;border-radius:7px}
+ body.compact-betting .mobile-suggestion-options .points-suggestion-filters>label:first-child{grid-column:1/-1}
+ body.compact-betting .mobile-suggestion-options select{font-size:16px;min-height:44px;max-width:100%;width:100%;padding:8px}
+ body.compact-betting .mobile-suggestion-method{border:0;padding:0;margin:4px 0 8px;background:transparent}
+ body.compact-betting .mobile-suggestion-method>summary{font-size:12px;min-height:44px}
+ body.compact-betting #points-ranking-note,body.compact-betting #points-scan-summary{font-size:12px;line-height:1.6;margin:6px 0}
+ body.compact-betting .points-suggestions .points-candidates{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-auto-columns:auto;max-height:none;gap:6px;overflow:visible;padding:0}
+ body.compact-betting #points-candidates:not([data-show-all=true])>.compact-candidate:nth-child(n+4){display:none}
+ body.compact-betting .point-candidate.compact-candidate{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:0 8px;width:100%;min-width:0;min-height:104px;padding:8px;border:1px solid #d6e3de;border-radius:7px;background:white;align-content:start}
+ body.compact-betting .compact-candidate>.compact-candidate-body{display:block;grid-column:1;min-width:0}
+ body.compact-betting .compact-candidate h4{display:block;margin:0 0 3px;font-size:14px;line-height:19px;min-height:20px;overflow-wrap:anywhere}
+ body.compact-betting .compact-candidate h4 .player-research-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;min-height:32px;padding:0;text-align:left;line-height:17px}
+ body.compact-betting .compact-candidate h4 b{display:inline;margin-left:2px;font-size:13px;line-height:19px;white-space:nowrap;color:#126d57}
+ body.compact-betting .compact-candidate .compact-candidate-context{display:block;margin:0 0 4px;font-size:12px;line-height:16px;color:#57727a}
+ body.compact-betting .compact-candidate .compact-candidate-numbers{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;font-size:12px;line-height:19px;margin:0;color:#34545e}
+ body.compact-betting .compact-candidate .candidate-odds{font-size:16px;line-height:20px;width:65px;min-width:65px;overflow:visible;white-space:nowrap;letter-spacing:0}
+ body.compact-betting .compact-candidate .candidate-odds>span{font-size:16px!important;letter-spacing:0}
+ body.compact-betting .compact-candidate>.compact-candidate-add{grid-column:2;grid-row:1;align-self:start;min-width:74px;width:74px;min-height:44px;margin:0;padding:7px;font-size:13px;text-align:center}
+ body.compact-betting .compact-candidate-add[aria-pressed=true]{background:#126d57;color:white;border-color:#126d57}
+ body.compact-betting .compact-candidate>.compact-candidate-details{grid-column:1/-1;position:static;margin:0;padding:0;min-height:0;width:100%;border:0;background:transparent}
+ body.compact-betting .compact-candidate-details>summary{position:absolute;right:8px;top:52px;width:74px;min-height:44px;font-size:12px;line-height:16px;list-style:none;display:flex;align-items:center;justify-content:center;padding:7px 2px;color:#345e57}
+ body.compact-betting .compact-candidate-details>summary::-webkit-details-marker{display:none}
+ body.compact-betting .compact-candidate-details>p:first-of-type{margin-top:12px;border-top:1px solid #e0e9e8;padding-top:10px}
+ body.compact-betting .compact-candidate-details p,body.compact-betting .compact-candidate-details span,body.compact-betting .compact-candidate-details b{font-size:12px;line-height:1.6;white-space:normal}
+ body.compact-betting .compact-candidate-details .candidate-evidence{margin:8px 0;font-size:12px;gap:7px}
+ body.compact-betting .mobile-suggestion-more{display:block;border:0;background:transparent;color:#126d57;min-height:44px;width:100%;font-size:13px;padding:8px;margin:0}
+ body.compact-betting #points-candidate-hint{display:none}
+ /* One expanded market owns the original table. Other sections contain no duplicate grids. */
+ body.compact-betting #mobile-markets{display:block;min-width:0;border-top:1px solid #d4e2df}
+ #mobile-markets .mobile-market{margin:0;padding:0;border-bottom:1px solid #d5e1e0;min-width:0;background:#fff}
+ #mobile-markets .mobile-market>h3{margin:0;padding:0;font-size:15px;background:#fff;z-index:5}
+ #mobile-markets .mobile-market.is-open>h3{position:sticky;top:0;box-shadow:0 1px 0 #d5e1e0}
+ #mobile-markets .mobile-market-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;min-height:56px;border:0;border-radius:0;background:#f6f9f8;color:#183b3b;padding:8px 12px;gap:8px;font-size:15px;line-height:20px;scroll-margin-top:0}
+ #mobile-markets .mobile-market-toggle[aria-expanded=true]{background:#eaf4ef;color:#0c654d}
+ #mobile-markets .mobile-market-count{display:block;color:#57747c;font-size:12px;font-weight:400;line-height:16px;margin-top:2px}
+ #mobile-markets .mobile-market-chevron{font-size:22px;line-height:24px;font-weight:400;transform:rotate(0)}
+ #mobile-markets [aria-expanded=true]>.mobile-market-chevron{transform:rotate(180deg)}
+ #mobile-markets .mobile-market-body{min-width:0;padding:0 0 4px}
+ #mobile-markets .mobile-market-options{padding:0;margin:0;border:0;border-radius:0;background:#fff}
+ #mobile-markets .mobile-market-options>summary{min-height:40px;font-size:12px;padding:9px 12px;color:#46636c}
+ #mobile-markets .points-board-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 12px 12px;border:0;width:100%}
+ #mobile-markets #points-history-label{grid-column:1/-1;min-height:40px;font-size:12px;padding:8px;width:100%;max-width:100%}
+ #mobile-markets .points-board-controls select{font-size:16px;width:100%;min-height:44px}
+ #mobile-markets #points-grid-wrap{display:block;max-width:100%;max-height:none;overflow:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:0;scrollbar-width:thin;position:relative;isolation:isolate;touch-action:pan-x pan-y}
+ #mobile-markets .points-grid{display:table;table-layout:fixed;width:max-content;min-width:100%;max-width:none;border-collapse:separate;border-spacing:0;text-align:center;white-space:normal}
+ #mobile-markets .points-grid thead{display:table-header-group}
+ #mobile-markets .points-grid tbody{display:table-row-group}
+ #mobile-markets .points-grid tr{display:table-row;border:0;background:#fff;padding:0}
+ #mobile-markets .points-grid th{display:table-cell;position:static;min-width:80px;width:80px;height:28px;max-width:none;padding:4px 3px;border:0;border-bottom:1px solid #d9e5e2;letter-spacing:0;text-align:center;font-size:12px;line-height:18px;background:#f5f8f7}
+ #mobile-markets .market-header-unit{display:none}
+ #mobile-markets .points-grid td,#mobile-markets .points-grid td:last-child{display:table-cell;padding:4px;min-width:80px;width:80px;max-width:none;height:56px;vertical-align:middle;border:0;border-bottom:1px solid #e5edeb;background:white}
+ #mobile-markets .points-grid td:first-child,#mobile-markets .points-grid th:first-child{position:sticky;left:0;z-index:2;min-width:176px;width:176px;max-width:176px;text-align:left;border-right:1px solid #d8e5e0;padding:4px 5px 4px 10px;background:white;box-shadow:3px 0 5px #142a3108}
+ #mobile-markets .points-grid th:first-child{z-index:3;background:#f5f8f7}
+ #mobile-markets .market-player-cell{display:flex;align-items:center;gap:4px;width:160px;min-width:0}
+ #mobile-markets .market-player-cell>div{display:block;flex:1;min-width:0;width:auto}
+ #mobile-markets .points-player-name{font-size:13px;font-weight:650;line-height:17px;min-height:32px;padding:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:block;width:100%;min-width:0}
+ #mobile-markets .points-grid td:first-child .market-player-cell>div>small{font-size:12px;line-height:15px;letter-spacing:0;margin:0;color:#5a747c}
+ #mobile-markets .mobile-stat-label{display:none}
+ #mobile-markets .points-grid td:first-child .market-player-cell>div>.player-current{font-size:12px;line-height:15px;color:#126144}
+ #mobile-markets .points-grid td:first-child .market-player-cell>div>.player-current+small{display:none}
+ #mobile-markets .market-player-info{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;min-height:44px;border:0;border-radius:5px;padding:0;font-size:18px;background:transparent;color:#537c73}
+ #mobile-markets .market-player-info[aria-expanded=true]{background:#e4f2ec;color:#0c654d}
+ #mobile-markets .point-price{position:relative;display:flex;align-items:center;justify-content:center;min-width:72px;width:72px;min-height:44px;height:44px;border-radius:5px;padding:4px 11px 4px 4px;gap:0;box-shadow:none;font-variant-numeric:tabular-nums}
+ #mobile-markets .point-price strong,#mobile-markets .point-price .price-value{display:inline;font-size:15px;line-height:20px;letter-spacing:-.25px;white-space:nowrap;font-weight:700}
+ #mobile-markets .point-price .price-check{position:absolute;right:3px;bottom:1px;font-size:12px;line-height:14px}
+ #mobile-markets .point-price>small,#mobile-markets .point-price>.mobile-target,#mobile-markets .point-price>.mobile-estimate{display:none}
+ #mobile-markets .market-cell-mark{display:block;position:absolute;top:1px;right:3px;font-size:12px;font-weight:500;line-height:13px;color:#5c756c}
+ #mobile-markets .point-price.review .market-cell-mark{color:#89551b}
+ #mobile-markets .point-price.shortlisted .market-cell-mark{color:#e3fff0}
+ #mobile-markets .points-grid td.no-price{display:table-cell;color:#80918f;font-size:14px;text-align:center}
+ #mobile-markets .points-grid tr.mobile-preview-hidden{display:none}
+ #mobile-markets .mobile-grid-hint{font-size:12px;line-height:17px;color:#527169;margin:6px 10px 0}
+ #mobile-markets .mobile-market-all{display:block;min-height:44px;width:100%;font-size:14px;border:0;border-radius:0;background:transparent;color:#126d57;padding:8px}
+ #mobile-markets .mobile-more-markets{padding:0;margin:0;border:0;background:transparent;border-radius:0}
+ #mobile-markets .mobile-more-markets>summary{min-height:52px;padding:12px;font-size:14px;font-weight:600;background:#f6f9f8}
+ #mobile-markets .mobile-evidence-row>td{padding:0!important;height:auto!important;background:#f1f7f4!important;text-align:left}
+ #mobile-markets .mobile-evidence-panel{position:sticky;left:0;width:var(--market-visible-width);max-width:var(--market-visible-width);box-sizing:border-box;padding:12px;background:#f1f7f4;white-space:normal;border:0}
+ #mobile-markets .mobile-evidence-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+ #mobile-markets .mobile-evidence-heading strong{font-size:14px;line-height:20px;white-space:normal}
+ #mobile-markets .mobile-evidence-heading button{font-size:24px;min-width:44px;min-height:44px;padding:4px;border:0;background:transparent;color:#46665f}
+ #mobile-markets .mobile-evidence-panel label{display:block;font-size:12px;line-height:18px}
+ #mobile-markets .mobile-evidence-panel select{display:block;font-size:16px;min-height:44px;width:100%;margin:5px 0 8px;padding:8px;border:1px solid #c7dbd1;border-radius:6px;background:white}
+ #mobile-markets .mobile-evidence-panel p,#mobile-markets .mobile-evidence-panel .candidate-evidence{font-size:12px;line-height:1.6;margin:8px 0}
+ #mobile-markets .mobile-evidence-panel .candidate-evidence{gap:7px}
+ #mobile-markets .mobile-evidence-price{font-weight:650;color:#126144}
+ body.compact-betting #builder-view #parlay-lab,body.compact-betting #points-timestamp,body.compact-betting .points-legend{display:none}
+ body.compact-betting .points-method{padding:4px 10px 8px}
+ body.compact-betting[data-mobile-section=lab] #builder-view #parlay-lab{display:block}
+ body.compact-betting[data-mobile-section=lab] #mobile-markets,body.compact-betting[data-mobile-section=lab] .mobile-builder-toolbar{display:none}
+ /* One coordinated bottom area, 100px before the device safe area. */
+ body .mobile-slip-summary{min-height:48px;padding:5px 12px;gap:7px}
+ body .mobile-slip-summary b{font-size:14px;line-height:17px}
+ body .mobile-slip-summary small{font-size:12px;line-height:15px}
+ body .mobile-slip-summary>strong{font-size:13px}
+ body .mobile-nav{height:52px}
+ body .mobile-nav>a>span{font-size:18px;line-height:20px}
+ body .mobile-nav>a>b{font-size:12px;line-height:16px}
+ body .mobile-shell{box-shadow:0 -2px 10px #142a3110}
+}
+@media(max-width:359px){
+ body.compact-betting .mobile-suggestion-options .points-suggestion-filters{grid-template-columns:1fr}
+ body.compact-betting .compact-candidate h4,body.compact-betting .compact-candidate h4 .player-research-link{font-size:13px;line-height:18px}
+ body.compact-betting .compact-candidate .compact-candidate-numbers{gap:0 5px}
+ body.compact-betting .compact-candidate .candidate-odds{min-width:59px;width:59px}
+}
+@media(prefers-reduced-motion:reduce){#mobile-markets *{scroll-behavior:auto!important}}
+@media(max-width:900px){
+ body.compact-betting .points-suggestions{padding:0;margin:0;border:0}
+ body.compact-betting #points-scan{min-width:88px;flex:none}
+ body.compact-betting .mobile-suggestions-empty{font-size:12px;line-height:18px;padding:4px 0;margin:0;color:#57727a}
+ #mobile-markets .mobile-market-key{font-size:12px;line-height:18px;margin:8px 12px}
+}

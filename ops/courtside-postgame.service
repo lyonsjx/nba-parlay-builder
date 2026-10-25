@@ -1,0 +1,26 @@
+[Unit]
+Description=Courtside incremental postgame diagnostics (research only)
+After=courtside.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/lyonsjx/apps/courtside
+ExecStart=/home/lyonsjx/apps/courtside/.venv/bin/python -u /home/lyonsjx/apps/courtside/postgame_runner.py --root /home/lyonsjx/apps/courtside --batch 64 --budget 12
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=LD_LIBRARY_PATH=/home/lyonsjx/.local/lib/courtside-build-deps/usr/lib/x86_64-linux-gnu/openblas-pthread
+Nice=19
+CPUQuota=15%
+MemoryHigh=384M
+MemoryMax=512M
+TasksMax=16
+IOSchedulingClass=idle
+TimeoutStartSec=90
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+

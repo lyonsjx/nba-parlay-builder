@@ -1,0 +1,38 @@
+{
+  "forbidden": [
+    "averaging",
+    "highest probability selection",
+    "selection using observed outcomes",
+    "retuning"
+  ],
+  "frozenAt": "2026-10-22T22:58:19.194845+00:00",
+  "immutability": "Freeze this policy and its pinned SHA-256 for the duration of this pilot; changes require a new pilot version.",
+  "modelId": "hybrid-dependency-v1",
+  "policyVersion": "support-first-v1",
+  "researchOnly": true,
+  "rules": [
+    {
+      "order": 1,
+      "requires": "original support == supported AND valid original prediction",
+      "select": "historical-dependency-v1"
+    },
+    {
+      "order": 2,
+      "requires": "otherwise expanded support == supported AND valid expanded prediction",
+      "select": "historical-dependency-expanded-v1"
+    },
+    {
+      "order": 3,
+      "requires": "otherwise valid unchanged independence baseline",
+      "select": "independence-baseline-v1"
+    }
+  ],
+  "samplingVersion": "deterministic-bottom-hash-complete-v1",
+  "uncertainty": {
+    "method": "paired bootstrap of two-week calendar blocks unioned by shared games, players and dates, including multi-date tickets",
+    "minimumBlocks": 6,
+    "minimumTickets": 30,
+    "repetitions": 1000,
+    "seed": 20261022
+  }
+}

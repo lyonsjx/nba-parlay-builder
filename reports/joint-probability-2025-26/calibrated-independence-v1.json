@@ -1,0 +1,26 @@
+{
+  "coefficients": [
+    0.014907204150885875,
+    -0.1634361542644948,
+    -0.19968760930889906
+  ],
+  "featureNames": [
+    "legs",
+    "baselineLogit"
+  ],
+  "iterations": 4,
+  "mean": [
+    4.436168193588439,
+    -0.4998368684422857
+  ],
+  "modelId": "calibrated-independence-v1",
+  "ridge": 0.0001,
+  "scale": [
+    1.8842910233185732,
+    0.9599297904023492
+  ],
+  "trainedThrough": "2025-04-13",
+  "trainingDates": 163,
+  "trainingTickets": 16050,
+  "validationStatus": "research-only; frozen before holdout"
+}
