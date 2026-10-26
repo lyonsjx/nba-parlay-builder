@@ -3,12 +3,14 @@
   "portable": [
     "test_access_policy",
     "test_analytics",
+    "test_automatic_pl_audit",
     "test_backup_verifier",
     "test_bet_accounting",
     "test_bet_log_request",
     "test_betlog",
     "test_betslip_advisor",
     "test_bonus_bets",
+    "test_compact_player_rows",
     "test_courtside_replay",
     "test_deployment",
     "test_duplicate_bets",
@@ -35,11 +37,10 @@
     "test_sgp_playground",
     "test_sgp_pricing_intelligence",
     "test_sgp_service",
-    "test_visual_refinement_audit",
-    "test_workflow_recovery",
+    "test_slate_rollover_audit",
     "test_ux_intelligence_audit",
-    "test_automatic_pl_audit",
-    "test_slate_rollover_audit"
+    "test_visual_refinement_audit",
+    "test_workflow_recovery"
   ],
   "localFullSuite": [
     "test_adaptive_pricing",

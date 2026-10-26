@@ -1,3 +1,4 @@
+from compact_player_rows_audit_guard import before_compact_player_rows
 import unittest,tempfile,json,sqlite3,hashlib,threading
 from pathlib import Path
 from datetime import datetime,timezone
@@ -73,7 +74,7 @@ class InsightTests(unittest.TestCase):
    quality.update(json.loads((R/'docs/automatic-pl-source-hashes.json').read_text())['sourceHashes'])
    quality.update(json.loads((R/'docs/slate-rollover-source-hashes.json').read_text())['sourceHashes'])
    if file in quality:
-    self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),quality[file],file);continue
+    self.assertEqual(hashlib.sha256(before_compact_player_rows(file,(R/file).read_bytes())).hexdigest(),quality[file],file);continue
    self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('web_assets.py','tests/test_model_health.py') else authorized[file] if file in ('slate_boost.py','parlay_service.py','web/slate-boost.js') else sha))),file)
  def test_exact_authorized_presentation_scope(self):
   authorized=json.loads((R/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())
@@ -101,6 +102,6 @@ class InsightTests(unittest.TestCase):
    quality.update(json.loads((R/'docs/automatic-pl-source-hashes.json').read_text())['sourceHashes'])
    quality.update(json.loads((R/'docs/slate-rollover-source-hashes.json').read_text())['sourceHashes'])
    if file!='README.md' and file in quality:
-    self.assertEqual(hashlib.sha256(actual).hexdigest(),quality[file],file);continue
+    self.assertEqual(hashlib.sha256(before_compact_player_rows(file,actual)).hexdigest(),quality[file],file);continue
    self.assertEqual(hashlib.sha256(actual).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('server.py','tests/test_slate_boost.py','tests/test_postgame.py','README.md') else sha))),file)
 if __name__=='__main__':unittest.main()

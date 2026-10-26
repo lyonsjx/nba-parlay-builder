@@ -11,9 +11,9 @@ export function setupMobileMarkets(config){
  const toolbar=document.createElement('div');toolbar.className='mobile-builder-toolbar';document.querySelector('.points-panel').prepend(toolbar);
  const parking=document.createElement('div');parking.hidden=true;host.append(parking);
  const more=document.createElement('details');more.className='mobile-more-markets';more.innerHTML='<summary>Additional markets</summary>';host.append(more);
- const tools=document.createElement('details');tools.className='mobile-market-options';tools.innerHTML='<summary>Market filters &amp; odds format</summary><p class="mobile-market-key">Cell markers: E model edge · R review · H historical reference · S saved price. Tap ⓘ beside a player for estimates and evidence.</p>';
+ const tools=document.createElement('details');tools.className='mobile-market-options';tools.innerHTML='<summary>Market filters &amp; odds format</summary><p class="mobile-market-key">Cell markers: E model edge · R review · H historical reference · S saved price. Tap a player for estimates, availability and research.</p>';
  const reveal=document.createElement('button');reveal.type='button';reveal.className='mobile-market-all';
- const hint=document.createElement('p');hint.className='mobile-grid-hint';hint.textContent='Swipe odds ↔ · ⓘ player evidence';
+ const hint=document.createElement('p');hint.className='mobile-grid-hint';hint.textContent='Swipe odds ↔ · Tap player for details';
  const origin=new Map();
  const bookmark=el=>{const mark=document.createComment('mobile presentation position');el.before(mark);origin.set(el,mark);return el;};
  [grid,controls,document.querySelector('.sportsbook-control'),document.querySelector('.points-actions'),$('live-game'),$('matchup-rosters')].forEach(bookmark);

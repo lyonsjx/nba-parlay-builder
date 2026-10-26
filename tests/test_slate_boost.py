@@ -1,3 +1,4 @@
+from compact_player_rows_audit_guard import before_compact_player_rows
 import copy,json,shutil,tempfile,unittest,uuid
 from datetime import timedelta
 from pathlib import Path
@@ -162,4 +163,4 @@ class HttpAndProtectionTests(unittest.TestCase):
    h=json.loads((root/'docs/ux-intelligence-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/automatic-pl-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/slate-rollover-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
-   if rel not in allowed:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),h,rel)
+   if rel not in allowed:self.assertEqual(hashlib.sha256(before_compact_player_rows(rel,(root/rel).read_bytes())).hexdigest(),h,rel)

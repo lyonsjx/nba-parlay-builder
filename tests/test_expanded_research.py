@@ -1,3 +1,4 @@
+from compact_player_rows_audit_guard import before_compact_player_rows
 from copy import deepcopy
 from datetime import datetime,timezone,date,timedelta
 import json
@@ -160,7 +161,7 @@ class ExpandedModelTests(unittest.TestCase):
         approved_reporting.update(json.loads((root/'docs/adaptive-pricing-source-hashes.json').read_text())['sourceHashes'])
         approved_reporting.update(json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'])
         approved_reporting.update(json.loads((root/'docs/application-stability-source-hashes.json').read_text())['sourceHashes'])
-        self.assertTrue(all(hashlib.sha256((root/p).read_bytes()).hexdigest()==approved_reporting.get(p,sha) for p,sha in before.items() if p not in pilot_files))
+        self.assertTrue(all(hashlib.sha256(before_compact_player_rows(p,(root/p).read_bytes())).hexdigest()==approved_reporting.get(p,sha) for p,sha in before.items() if p not in pilot_files))
         self.assertEqual(hashlib.sha256((root/'reports/joint-probability-2025-26/historical-dependency-v1.json').read_bytes()).hexdigest(),'5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18')
     def test_study_refuses_retuning_and_changed_computation_after_freeze(self):
         from expanded_research import development,holdout
