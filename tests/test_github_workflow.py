@@ -1,6 +1,6 @@
 import unittest
 from tools.repository_guard import inspect
-from tools.github_release import verify,REPOSITORY
+from tools.github_release import verify,version_record,REPOSITORY
 class RepositorySafetyTests(unittest.TestCase):
  def test_private_data_and_templates(self):
   for path in ('data/bets.sqlite3','cookies.json','.env','config.env','id.key','state.db-wal','backups/history.json','notes.log','foo/pretend.txt'):
@@ -15,3 +15,9 @@ class RepositorySafetyTests(unittest.TestCase):
   self.assertTrue(verify(repo,commit,[run],remote)['private'])
   for bad,sha,runs,url in [({**repo,'private':False},commit,[run],remote),({**repo,'has_pages':True},commit,[run],remote),(repo,'b'*40,[run],remote),(repo,commit,[{**run,'conclusion':'failure'}],remote),(repo,commit,[run],'https://example.com/wrong.git')]:
    with self.assertRaises(RuntimeError):verify(bad,sha,runs,url)
+
+ def test_production_version_includes_recorded_timestamp_without_writes(self):
+  installed={'releaseId':'r-test','commit':'a'*40,'createdAt':'2026-10-26T00:00:00+00:00','completedAt':'2026-10-26T00:01:00+00:00'}
+  version={'complete':True,'installed':{'releaseId':'r-test','sourceMatches':True},'frontend':{'assetRevision':'assets'},'backend':{'sourceHash':'backend'}}
+  result=version_record(version,installed);self.assertEqual(result['deployedAt'],installed['completedAt']);self.assertTrue(result['readOnly'])
+  with self.assertRaises(RuntimeError):version_record({**version,'complete':False},installed)

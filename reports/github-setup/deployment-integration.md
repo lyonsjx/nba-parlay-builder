@@ -1,7 +1,9 @@
 # Manual, traceable production deployment
 
-The existing `/api/version` already reports installed Git commit, release ID,
-deployment timestamp, frontend asset revision and loaded backend revision/hash.
+The existing `/api/version` reports installed Git commit, release ID, frontend
+asset revision and loaded backend revision/hash. The installed release manifest
+records the deployment timestamp. `python tools/github_release.py version` reads
+both and returns one compact version record without modifying production.
 It detects incomplete/mismatched installations. Production remains non-Git; do
 not replace its databases, credentials or native dependencies with a clone.
 

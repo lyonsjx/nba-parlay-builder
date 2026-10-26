@@ -1,6 +1,6 @@
 """Manual GitHub verification gate around the existing guarded release helper."""
 from pathlib import Path
-import argparse,json,subprocess,sys
+import argparse,json,shlex,subprocess,sys
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from tools import courtside_release as release
 REPOSITORY='lyonsjx/nba-parlay-builder'
@@ -23,9 +23,16 @@ def preflight():
  remote_main=gh('api','repos/'+REPOSITORY+'/git/ref/heads/main')
  if remote_main['object']['sha']!=commit:raise RuntimeError('Local main differs from GitHub main')
  return verify(repo,commit,runs,remote)
+def version_record(version,installed):
+ if not version.get('complete') or not version['installed'].get('sourceMatches') or version['installed']['releaseId']!=installed['releaseId']:raise RuntimeError('Incomplete or mismatched production version')
+ return {'releaseId':installed['releaseId'],'sourceCommit':installed['commit'],'deployedAt':installed.get('completedAt') or installed['createdAt'],'frontend':version['frontend'],'backend':version['backend'],'readOnly':True}
+def production_version():
+ code="import json,urllib.request; from pathlib import Path; print(json.dumps({'version':json.load(urllib.request.urlopen('http://127.0.0.1:8766/api/version',timeout=10)),'installed':json.loads(Path('/home/lyonsjx/apps/courtside/deploy/release.json').read_text())}))"
+ result=json.loads(subprocess.check_output(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10',release.HOST,'python3 -c '+shlex.quote(code)],text=True,timeout=30))
+ return version_record(result['version'],result['installed'])
 def main():
- p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True);sub.add_parser('preflight');a=sub.add_parser('prepare');a.add_argument('--files',nargs='+',required=True);a.add_argument('--backup-manifest');a=p.parse_args()
- checked=preflight()
+ p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True);sub.add_parser('preflight');sub.add_parser('version');a=sub.add_parser('prepare');a.add_argument('--files',nargs='+',required=True);a.add_argument('--backup-manifest');a=p.parse_args()
+ checked=production_version() if a.command=='version' else preflight()
  if a.command=='prepare':checked['release']=release.prepare(a.files,a.backup_manifest)
  print(json.dumps(checked,indent=2))
 if __name__=='__main__':main()
