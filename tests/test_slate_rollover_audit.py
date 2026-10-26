@@ -12,4 +12,4 @@ class SlateRolloverAuditTests(unittest.TestCase):
   a=json.loads((ROOT/'docs/slate-rollover-source-hashes.json').read_text())
   self.assertFalse(any('/' not in p and p.endswith('.py') for p in a['sourceHashes']))
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  self.assertEqual({p for p in a['sourceHashes'] if p.startswith('web/')},{'web/app.js','web/points.js','web/automatic-lab.js','web/market-session.mjs','web/ux-workspace.mjs','web/ux-intelligence.css','web/market-coverage.js','web/mobile-markets.js'})
+  self.assertEqual({p for p in a['sourceHashes'] if p.startswith('web/')},{'web/app.js','web/md-shell.js','web/points.js','web/automatic-lab.js','web/market-session.mjs','web/ux-workspace.mjs','web/ux-intelligence.css','web/market-coverage.js','web/mobile-markets.js'})
