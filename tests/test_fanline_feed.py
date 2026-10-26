@@ -1,4 +1,5 @@
-import copy,json,os,threading,time,unittest
+import copy,hashlib,json,os,threading,time,unittest
+from datetime import datetime,timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch,Mock
@@ -72,3 +73,94 @@ class FanlineTests(unittest.TestCase):
  def test_recorded_board_covers_twelve_games_and_four_exact_stat_markets(self):
   x=json.loads((Path(__file__).resolve().parents[1]/'reports/fanduel-source-recovery/all-board-recorded.json').read_text());self.assertEqual(len({m['event_id'] for m in x['markets']}),12)
   for metric in f.CORE:self.assertGreater(len(f.normalize(x['markets'],GAME,metric,'2026-10-23T19:34:00Z')[0]),0)
+
+def stamp(seconds):return datetime.fromtimestamp(EPOCH+seconds,timezone.utc).isoformat()
+
+class SequenceRecoveryTests(unittest.TestCase):
+ def setUp(self):
+  self.folder=TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+  self.cache=Path(self.folder.name)
+  for p in [patch.object(f,'CACHE',self.cache),patch.dict(os.environ,{'FANLINEWIRE_API_KEY':'synthetic-recovery-key'})]:p.start();self.addCleanup(p.stop)
+  self.old=payload([market(),market(market_id='734.124',status='SUSPENDED')])
+  self.fetch(self.old,0);self.saved=(self.cache/'board.json').read_bytes()
+ def fetch(self,data,seconds,refresh=False):
+  with patch.object(f.time,'time',return_value=EPOCH+seconds),patch.object(f.requests,'get',return_value=response(data)) as get:
+   result=f.snapshot(refresh);self.assertLessEqual(get.call_count,1);return result
+ def candidate(self,sequence=3):
+  return {**payload([market(updated_at=stamp(3500)),market(market_id='734.125',updated_at=stamp(3510),status='SUSPENDED',selections=[{'selection_id':'13','name':'Synthetic Player','american':-150,'status':'ACTIVE'}])]),'sequence':sequence}
+ def assert_rejected(self,data,seconds=3600):
+  before=(self.cache/'board.json').read_bytes()
+  with self.assertRaises(f.FeedError) as caught:self.fetch(data,seconds)
+  self.assertEqual(caught.exception.code,'FANLINE_OUT_OF_ORDER')
+  self.assertEqual((self.cache/'board.json').read_bytes(),before)
+ def test_reset_with_newer_clocks_recovers_all_categories_and_preserves_original(self):
+  candidate=self.candidate();candidate['markets'] += [market(code,label,market_id='734.'+metric,updated_at=stamp(3520)) for metric,code,label in [('REB','TO_RECORD_6+_REBOUNDS','To Record 6+ Rebounds'),('AST','TO_RECORD_4+_ASSISTS','To Record 4+ Assists'),('FG3M','1+_MADE_THREES','1+ Made Threes')]]
+  board,meter=self.fetch(candidate,3600)
+  self.assertEqual(board['data'],candidate);self.assertEqual(board['sourceEpochAfter'],EPOCH)
+  self.assertEqual(board['sequenceRecovery']['sharedMarkets'],1)
+  digest=hashlib.sha256(self.saved).hexdigest()
+  self.assertEqual((self.cache/'resync'/f'{digest}.json').read_bytes(),self.saved)
+  self.assertEqual(board['sequenceRecovery']['previousSnapshotSha256'],digest)
+  self.assertEqual(meter['appRequestsToday'],2)
+  with patch.object(f.time,'time',return_value=EPOCH+3601),patch.object(f.requests,'get') as get:
+   for metric in f.CORE:
+    result=f.load_prices(GAME,'2026-10-23',metric);self.assertTrue(result['rows']);self.assertEqual(result['fetchedAt'],stamp(3600));self.assertFalse(result.get('stale',False))
+   get.assert_not_called()
+  rows=f.normalize(candidate['markets'],GAME,'PTS',stamp(3600))[0]
+  # Withdrawn markets are not merged back from the old board; suspensions survive.
+  self.assertNotIn('734.124',[m['market_id'] for m in board['data']['markets']])
+  self.assertTrue(any(r['offerUnavailable'] for r in rows))
+ def test_lower_counter_with_old_clocks_is_rejected(self):
+  self.assert_rejected({**self.old,'sequence':3})
+  self.assertFalse((self.cache/'resync').exists())
+ def test_mixed_old_and_new_clocks_cannot_resync(self):
+  data=self.candidate();data['markets'].append(market(market_id='734.126',updated_at=NOW));self.assert_rejected(data)
+ def test_no_shared_identity_cannot_prove_a_reset(self):
+  data=self.candidate();data['markets']=[market(market_id='734.999',updated_at=stamp(3500))];self.assert_rejected(data)
+ def test_future_clocks_cannot_prove_a_reset(self):
+  data=self.candidate();data['markets'][0]['updated_at']=stamp(3800);self.assert_rejected(data)
+ def test_stale_candidate_cannot_prove_a_reset(self):
+  data=self.candidate();self.assert_rejected(data,seconds=5000)
+ def test_recent_saved_snapshot_is_not_reset_on_a_quick_refresh(self):
+  data=self.candidate();data['markets']=[market(updated_at=stamp(61))]
+  with self.assertRaises(f.FeedError):self.fetch(data,62,refresh=True)
+  self.assertEqual((self.cache/'board.json').read_bytes(),self.saved)
+ def test_invalid_and_duplicate_market_clocks_are_rejected(self):
+  for change in ['missing','naive','duplicate','missing-identity']:
+   with self.subTest(change=change):
+    data=self.candidate()
+    if change=='missing':data['markets'][0].pop('updated_at')
+    elif change=='naive':data['markets'][0]['updated_at']='2026-10-23T20:30:00'
+    elif change=='duplicate':data['markets'].append(copy.deepcopy(data['markets'][0]))
+    else:data['markets'][0].pop('market_id')
+    self.assert_rejected(data)
+    state=f.read(self.cache/'usage.json');state['retryAt']=0;f.write(self.cache/'usage.json',state)
+ def test_delayed_old_high_sequence_is_rejected_after_resync_and_cache_reload(self):
+  self.fetch(self.candidate(),3600);accepted=(self.cache/'board.json').read_bytes()
+  self.assert_rejected({**self.old,'sequence':100000},seconds=4201)
+  self.assertEqual((self.cache/'board.json').read_bytes(),accepted)
+ def test_new_epoch_advances_and_same_epoch_market_regression_is_rejected(self):
+  candidate=self.candidate();self.fetch(candidate,3600)
+  candidate=copy.deepcopy(candidate);candidate['sequence']=4;candidate['markets'][0]['updated_at']=stamp(4100)
+  board,_=self.fetch(candidate,4201);self.assertEqual(board['sourceEpochAfter'],EPOCH)
+  candidate['sequence']=5;candidate['markets'][0]['updated_at']=stamp(4000)
+  self.assert_rejected(candidate,seconds=4802)
+ def test_failed_archive_write_does_not_publish_reset(self):
+  with patch.object(f,'preserve_before_resync',side_effect=OSError('synthetic failure')):
+   with self.assertRaises(f.FeedError):self.fetch(self.candidate(),3600)
+  self.assertEqual((self.cache/'board.json').read_bytes(),self.saved)
+ def test_resync_failure_keeps_normal_backoff_and_request_budget(self):
+  self.assert_rejected({**self.old,'sequence':3})
+  state=f.read(self.cache/'usage.json');self.assertEqual(state['requests'],2)
+  with patch.object(f.time,'time',return_value=EPOCH+3601),patch.object(f.requests,'get') as get:
+   with self.assertRaises(f.FeedError):f.snapshot(True)
+   get.assert_not_called()
+  self.assertEqual(f.read(self.cache/'usage.json')['requests'],2)
+
+class FeedRecoveryAuditTests(unittest.TestCase):
+ def test_scope_preserves_exact_previous_source_and_frozen_models(self):
+  from feed_recovery_audit_guard import before_feed_recovery
+  root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/feed-recovery-source-hashes.json').read_text())
+  for path,want in {**audit['sourceHashes'],**audit['preservedFrozen']}.items():self.assertEqual(hashlib.sha256((root/path).read_bytes()).hexdigest(),want,path)
+  for path,want in audit['priorHashes'].items():self.assertEqual(hashlib.sha256(before_feed_recovery(path,(root/path).read_bytes())).hexdigest(),want,path)
+  with self.assertRaises(AssertionError):before_feed_recovery('fanline_feed.py',(root/'fanline_feed.py').read_bytes()+b'\n# unreviewed drift')

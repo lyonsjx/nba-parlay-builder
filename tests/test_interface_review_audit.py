@@ -2,12 +2,13 @@
 import hashlib,json,unittest
 from pathlib import Path
 from interface_review_audit_guard import before_interface_review
+from feed_recovery_audit_guard import before_feed_recovery
 ROOT=Path(__file__).resolve().parents[1]
 class InterfaceReviewTests(unittest.TestCase):
  def test_exact_scope_and_frozen_authorities(self):
   a=json.loads((ROOT/'docs/interface-review-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAuthority']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAuthority']}.items():self.assertEqual(hashlib.sha256(before_feed_recovery(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_interface_review(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
  def test_unrelated_source_drift_is_rejected(self):
   p='web/md-shell.js'

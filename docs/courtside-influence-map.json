@@ -272,7 +272,7 @@
       },
       "sourceHashes": {
         "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
-        "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
+        "fanline_feed.py": "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd",
         "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
@@ -1573,7 +1573,7 @@
     "expanded_report.py": "ae924bbb085cfed3d6ecc9b880b6b5de0a185f41cbcadb62d5451369a6d56338",
     "expanded_research.py": "20c1006e1c4ded79632ed284473b37054abd867151b56577a9517d82838d1d60",
     "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
-    "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
+    "fanline_feed.py": "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd",
     "forecast_log.py": "ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144",
     "historical_bets.py": "1e88d568f7efcfd2797382fa1c0bb4d6f1c62f3dc159800254f1892ef0901a0d",
     "install_research_service.py": "9a796e16c2b8a7d367999cbbb5cb6dc8a4633abdaf4d1bb02fe6215c750541b9",

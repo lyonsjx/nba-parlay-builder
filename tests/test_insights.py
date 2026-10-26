@@ -75,7 +75,8 @@ class InsightTests(unittest.TestCase):
    quality.update(json.loads((R/'docs/slate-rollover-source-hashes.json').read_text())['sourceHashes'])
    if file in quality:
     self.assertEqual(hashlib.sha256(before_compact_player_rows(file,(R/file).read_bytes())).hexdigest(),quality[file],file);continue
-   self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('web_assets.py','tests/test_model_health.py') else authorized[file] if file in ('slate_boost.py','parlay_service.py','web/slate-boost.js') else sha))),file)
+   from feed_recovery_audit_guard import before_feed_recovery
+   self.assertEqual(hashlib.sha256(before_feed_recovery(file,(R/file).read_bytes())).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('web_assets.py','tests/test_model_health.py') else authorized[file] if file in ('slate_boost.py','parlay_service.py','web/slate-boost.js') else sha))),file)
  def test_exact_authorized_presentation_scope(self):
   authorized=json.loads((R/'reports/automatic-boost-refresh/approved-refresh-hashes.json').read_text())
   release=json.loads((R/'reports/deployment-sync/approved-source-hashes.json').read_text())
