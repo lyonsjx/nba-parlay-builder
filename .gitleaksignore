@@ -70,3 +70,6 @@ a934ccbc7db89a7e85632a45fc749d7788abb397:docs/automatic-pl-source-hashes.json:so
 
 # Verified Git baseline SHA in slate rollover audit; not a credential.
 b14a994966ee8b7acbb10bc0b81d77d39e78ffd9:docs/slate-rollover-source-hashes.json:sourcegraph-access-token:2
+
+# Verified baseline Git commit ID in compact player-row audit; not a credential.
+4ba047185dec9f019321452d27c06c950bc9b3da:docs/compact-player-rows-source-hashes.json:sourcegraph-access-token:2
