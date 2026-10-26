@@ -420,8 +420,10 @@ class Handler(AppAssetHandler):
             if not allowed_request(self.headers.get('Host','')):return self.send_json({'error':'Open feedback from Courtside'},403)
             if one('book') not in BOOKS or not re.fullmatch(r'\d{10}',one('game')):return self.send_json({'error':'Choose a sportsbook and game'},400)
             return self.send_json({'evidence':COMPATIBILITY.list(one('book'),one('game')),'patterns':COMPATIBILITY.patterns()})
-        if url.path == '/api/players':
-            return self.send_json({'players':PLAYER_LIST,'teams':TEAM_LIST,'propCategories':[{'metric':metric,**category} for metric,category in PROP_CATEGORIES.items()],'sportsbooks':[{'key':book,**info,'source':fanduel_source() if book=='fanduel' else info['source'],'categories':[{'metric':metric,**category} for metric,category in categories_for_book(book).items()]} for book,info in BOOKS.items()],'currentSeason':current_season(),'source':'nba_api static player directory'})
+        if url.path in ('/api/players','/api/bootstrap'):
+            metadata={'teams':TEAM_LIST,'propCategories':[{'metric':metric,**category} for metric,category in PROP_CATEGORIES.items()],'sportsbooks':[{'key':book,**info,'source':fanduel_source() if book=='fanduel' else info['source'],'categories':[{'metric':metric,**category} for metric,category in categories_for_book(book).items()]} for book,info in BOOKS.items()],'currentSeason':current_season(),'source':'nba_api static player directory'}
+            if url.path=='/api/players':metadata['players']=PLAYER_LIST
+            return self.send_json(metadata)
         if url.path == '/api/model-health/report':
             if not allowed_request(self.headers.get('Host','')):return self.send_json({'error':'Open model health from the private app.'},403)
             if not MODEL_HEALTH:return self.send_json({'error':'Model health unavailable'},503)
@@ -557,7 +559,7 @@ if __name__ == '__main__':
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:
-        if getattr(Handler,'automatic',None):Handler.automatic.selection=None
+        if getattr(Handler,'automatic',None):Handler.automatic.stop()
         if getattr(Handler,'automatic_executor',None):Handler.automatic_executor.shutdown(wait=False,cancel_futures=True)
         Handler.live_tracker.stop()
         Handler.quality.stop()

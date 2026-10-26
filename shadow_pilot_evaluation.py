@@ -1,5 +1,6 @@
 """Read-only paired evaluation of genuine, durably committed pilot forecasts."""
 from collections import Counter,defaultdict
+from copy import deepcopy
 from datetime import date
 from zoneinfo import ZoneInfo
 import hashlib
@@ -108,7 +109,15 @@ def cohort(rows,labels):
 def origin(row):return row.get('collection',{}).get('origin','unrecorded')
 
 
-def summary(records,_split=True,_labels=None):
+def summary(records,_split=True,_labels=None,_cohorts=None):
+    # All slices in one report use these same immutable row objects and global
+    # overlap labels. Preserve row order (including floating-point summation),
+    # reuse identical populations, and discard the cache after this report.
+    cache={} if _cohorts is None else _cohorts
+    def scored(rows):
+        key=tuple(id(row) for row in rows)
+        if key in cache:return deepcopy(cache[key])
+        value=cohort(rows,labels);cache[key]=value;return value
     captures=[r for r in records if r.get('pilot',{}).get('pilotId')==PILOT_ID]
     forward=[r for r in captures if prospective(r)];primary=[r for r in forward if r['primary']]
     graded=[r for r in primary if r['state'] in ('won','lost') and r.get('settlement',{}).get('outcome') in (0,1)
@@ -160,8 +169,8 @@ def summary(records,_split=True,_labels=None):
         'collection':{'snapshots':len(captures),'durablePregameSnapshots':len(forward),'primary':len(primary),'settledGradable':len(graded),
             'legacySnapshotsExcluded':sum(not r.get('pilot') for r in records),'missingOrLateCommitReceipts':sum(not prospective(r) for r in captures)},
         'coverage':coverage,'hybridSelections':{k:selections[k] for k in ('B','C','A')},'exclusions':exclusions,
-        'cohorts':{key:cohort(rows,labels) for key,rows in groups.items()},'quotedEstimates':quoted,
+        'cohorts':{key:scored(rows) for key,rows in groups.items()},'quotedEstimates':quoted,
         'uncertainty':'Shared players, games, dates and multi-date tickets merge two-week blocks transitively across the full gradable pilot population. At least 30 tickets and six effective blocks; otherwise no interval. This conservative rule may leave an entire season as one block.',
         'note':'Research only. Production still uses independence. Compare automated/manual/unrecorded origins separately; the combined cohort is descriptive. No retrospective predictions, later replacement primaries, automatic promotion or profitability claim.'}
-    if _split:result['sources']={key:summary([r for r in records if origin(r)==key],False,labels) for key in ('automated','manual','unrecorded')}
+    if _split:result['sources']={key:summary([r for r in records if origin(r)==key],False,labels,cache) for key in ('automated','manual','unrecorded')}
     return result

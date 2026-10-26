@@ -21,6 +21,7 @@
     "test_historical_bets",
     "test_intelligence_integration_audit",
     "test_interface_review_audit",
+    "test_lab_queue",
     "test_live_stats",
     "test_live_tracker",
     "test_matchups",
@@ -43,6 +44,7 @@
     "test_sgp_pricing_intelligence",
     "test_sgp_service",
     "test_slate_rollover_audit",
+    "test_startup_loading",
     "test_ux_intelligence_audit",
     "test_visual_refinement_audit",
     "test_workflow_recovery"
@@ -74,6 +76,7 @@
     "test_quality_audit",
     "test_recommendation_replay",
     "test_recommendations",
+    "test_report_reuse",
     "test_role_detection",
     "test_selected_game_timeout_audit",
     "test_shadow",

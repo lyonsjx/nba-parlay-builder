@@ -29,12 +29,12 @@
       "disconnected": null,
       "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
       "repositorySourceHashes": {
-        "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
+        "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
       },
       "sourceHashes": {
-        "server.py": "cc534dd41209c1adee6a16fe71eeccdec6477c0df4f063f219cbb4c45d0c3d3d",
+        "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
         "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4"
       },
@@ -144,24 +144,24 @@
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
+        "automatic_http.py": "8194b7c88bc6c839f6902e36fbe04987fd2ed1a841490e6b91752efde6fedd7b",
         "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
         "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
       },
       "sourceHashes": {
         "advisor_http.py": "1cca0c0a1f5fa425d65e8f5456e1b16e5f2181db2d239c51e958996c562f3e0c",
-        "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
+        "automatic_http.py": "8194b7c88bc6c839f6902e36fbe04987fd2ed1a841490e6b91752efde6fedd7b",
         "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb",
         "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
-        "selected_game_lab.py": "0f4273effd3871e73ce644fb97432453693a7462090e97ea2af73eea119b33b1",
+        "selected_game_lab.py": "9998ab9e7b6b1cf82c89757250b390743f32ddd86e834cac6ccaba184bd48191",
         "selected_game_worker.py": "4c5a02fdb727442984a13a23a97ec86bf297b2de36df20baa17e9c921a41bfe1",
         "lab_optimizer.mjs": "9ff1a14c78d14fac941510dbe43936ef08de3862c2fa42defaf9cd8976f16ef6",
         "web/lab-frontier.mjs": "7645681697570321e6ee39f8e731e6bd52167602c303c0f7a14eb4ae2477e005",
         "web/lab-pricing.mjs": "2398fba91e4f9a1e85364c1d255104f34631bd7ca9163c1ce069244be9c747a3",
         "web/lab-scope.mjs": "028eeb5369d56940c09a313cd46b10e01f4e421b53eb32ca202040f0d47cd8bd",
-        "web/automatic-lab.js": "ce38259c14923c9751c7bfd1ff8eb43f1b4ab5ecf728f5ebeb826212f3c32fc0"
+        "web/automatic-lab.js": "0833e1230f5220968845a1c30ceb18f7972dfa77104ab71b1b71d57839fcc737"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1317,7 +1317,7 @@
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
         "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "server.py": "cc534dd41209c1adee6a16fe71eeccdec6477c0df4f063f219cbb4c45d0c3d3d",
+        "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "web_assets.py": "4d6daa6e7200cf1c5b6f39d0fd6167d8017e924541dbc501078350529f5ddab3"
       },
       "executionEvidence": "; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1532,7 +1532,7 @@
       "sourceHashes": {
         "web/points.js": "919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655",
         "web/index.html": "09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e",
-        "server.py": "cc534dd41209c1adee6a16fe71eeccdec6477c0df4f063f219cbb4c45d0c3d3d",
+        "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "web/betslip-advisor.mjs": "8fb05629b77e88b36fb076424fbbdebf9e7eab0ef94d2fd37cfe53f75df1992c",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
         "web/sgp-playground.mjs": "f039a5e1b7f54788fd90d235bc7a792080960ed2f4674b976c23f3b28ff19c1e",
@@ -1616,7 +1616,7 @@
     "shadow_history.py": "360717d8f05cab2fe6a6261684d0d066b4703d6a7be0549fdc0f146ba36e73fe",
     "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
     "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
-    "shadow_pilot_evaluation.py": "bc99e9e3d363cb504c5da4f9e9773bf94ff61a36ba526e2ac3dfa39fd1c4308a",
+    "shadow_pilot_evaluation.py": "623580af499c7b1cfd6ab19bf8f857701884530dc97d6198c8ebd9a2d2c2bbde",
     "shadow_recommendation_audit.py": "0ec59942320ef0c9e38b91502b845362f3cad811d0fdfc61680060cb79ec5075",
     "shadow_service.py": "01ab8e03fa1f1de6724d173a9374926b6b50b96a36435289f6ed7d1a65274bdd",
     "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0",
@@ -1647,7 +1647,7 @@
     "tests/test_slate_boost.py": "27481b6801349e4944c286cb9f6966e757136b1396a287238fe3227fb5ab40d8",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
     "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
-    "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
+    "automatic_http.py": "8194b7c88bc6c839f6902e36fbe04987fd2ed1a841490e6b91752efde6fedd7b",
     "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
     "tests/test_automatic_parlay.py": "4e107fabcfc9953e2727870b7749db820b1817ae33512ba31b8c5f759f519610",
     "tests/test_automatic_optimizer.mjs": "2a1e7c0d4d82127b830f077be766addb2822312de98f3b814f46a6b44fb19f76",

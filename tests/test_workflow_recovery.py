@@ -22,9 +22,9 @@ class LabRecovery(unittest.TestCase):
  def test_missing_markets_terminal_no_provider_calls(self):
   self.priors['fanduel']={};self.lab.cache_only=True;self.lab.select('fanduel',self.games[0]['id']);self.lab.maintain()
   r=self.lab.report('fanduel',self.games[0]['id']);self.assertEqual(r['progress']['outcome'],'incomplete-markets');self.assertTrue(r['progress']['terminal']);self.assertEqual(self.scans,[])
- def test_queue_deadline_and_periodic_recovery(self):
-  self.lab.select('fanduel',self.games[0]['id']);self.lab.queued_at=time.monotonic()-46;self.lab.maintain();self.assertEqual(self.lab.progress['status'],'timed-out')
-  self.lab.maintain();self.assertEqual(self.lab.progress['outcome'],'ready')
+ def test_queue_deadline_and_explicit_retry(self):
+  self.lab.select('fanduel',self.games[0]['id']);self.lab.requests[('fanduel',self.games[0]['id'])]['queuedAt']=time.monotonic()-46;self.lab.maintain();self.assertEqual(self.lab.progress['status'],'timed-out')
+  self.lab.select('fanduel',self.games[0]['id']);self.lab.maintain();self.assertEqual(self.lab.progress['outcome'],'ready')
  def test_worker_error_and_timeout_are_terminal(self):
   for error,status in [(RuntimeError('fixture worker failed'),'failed'),(TimeoutError('fixture time limit'),'timed-out')]:
    with self.subTest(error=error),patch('selected_game_worker.solve',side_effect=error):
