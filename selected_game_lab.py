@@ -15,6 +15,7 @@ from pregame_intelligence import blocked as availability_blocked
 
 VERSION='selected-game-frontier-v1'
 EXTRA={'minimumReturn':100,'higherPayoutMinProbability':10}
+DECISION_FIELDS=('id','book','gameId','playerId','team','metric','threshold','american','decimal','startsAt','gameStatus','priceStale','offerUnavailable','recommendation','dataQuality')
 def settings_config(data):
  if not isinstance(data,dict) or set(data)-set(DEFAULTS)-set(EXTRA):raise ValueError('Unknown strategy setting')
  c={**config({k:v for k,v in data.items() if k in DEFAULTS}),**EXTRA,**{k:v for k,v in data.items() if k in EXTRA}}
@@ -74,7 +75,7 @@ class SelectedGameLab(AutomaticParlay):
   for row in pool['rows']:
    try:fresh=-120<=(now-instant(row.get('checkedAt') or row.get('updatedAt'))).total_seconds()<=900
    except (ValueError,TypeError):fresh=False
-   stable.append({**{k:row.get(k) for k in ('id','book','gameId','playerId','team','metric','threshold','american','decimal','startsAt','gameStatus','priceStale','offerUnavailable','recommendation','dataQuality')},'current':fresh,'availabilityBlocked':availability_blocked(row,now)})
+   stable.append({**{k:row.get(k) for k in DECISION_FIELDS},'current':fresh,'availabilityBlocked':availability_blocked(row,now)})
   pool['fingerprint']=digest({'version':VERSION,'game':game,'rows':sorted(stable,key=encode),'coverage':pool['coverage'],'constraints':constraints})
   pool['marketSnapshot']=digest(sorted([{'id':r['id'],'checkedAt':r.get('checkedAt'),'updatedAt':r.get('updatedAt')} for r in pool['rows']],key=encode))
   return pool
@@ -127,7 +128,19 @@ class SelectedGameLab(AutomaticParlay):
    with self.db() as db:saved=db.execute('SELECT payload FROM game_cache WHERE key=?',(cache_key,)).fetchone()
    settings={**c,'book':book,'gameId':game,'now':self.clock().timestamp()*1000,'evidence':pool['evidence'],'boost':promo['boostPercent'] if promo else 0,'promotionVerified':bool(promo),'promotion':promo}
    self.progress.update(status='searching',legCounts=[c['minLegs'],c['maxLegs']],elapsedMs=(time.monotonic()-self.started)*1000)
-   if saved:result=json.loads(saved[0])
+   if saved:
+    result=json.loads(saved[0]);current_rows={r['id']:r for r in pool['rows']}
+    # A matching decision fingerprint can carry newer price observations and
+    # availability context. Rebind only unchanged contracts to those actual
+    # source rows, then apply the same full-snapshot validator as fresh solves.
+    for ticket in [result.get('primary'),*result.get('alternatives',[])]:
+     if not ticket:continue
+     refreshed=[]
+     for leg in ticket['legs']:
+      row=current_rows.get(leg['id'])
+      if row is None or any(row.get(k)!=leg.get(k) for k in DECISION_FIELDS):raise ValueError('Cached SGP differs from its discovered market snapshot')
+      refreshed.append(row)
+     ticket['legs']=refreshed
    else:
     # Same nice/taskset/192-MiB limits as the existing automatic optimizer.
     import selected_game_worker

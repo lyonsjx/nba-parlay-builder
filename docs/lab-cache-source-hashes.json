@@ -1,0 +1,117 @@
+{
+  "scope": "Rebind cached selected-game tickets to actual current observations only when decision fields match; preserve strict identity/snapshot validation, freshness and model/selection policy.",
+  "baseCommit": "057fc392f91a81abdb71a32fc8030ae4da4294bf",
+  "sourceHashes": {
+    "selected_game_lab.py": "0f4273effd3871e73ce644fb97432453693a7462090e97ea2af73eea119b33b1",
+    "tests/test_selected_game_lab.py": "80d0469d864c796c6edd59e4b8ee822941a0cbff0f1e1cdc4f6a0817487f7170",
+    "tests/lab_cache_audit_guard.py": "b491b47590dd36cf6a8e7d443270898c7f147bbdfb8b78698307a24c5b7ec75c",
+    "tests/lab_transfer_audit_guard.py": "32ffe0e73eeb7348c696050dcb427e05ad5e3137e1ab2952dd04a42427530173",
+    "tests/test_interface_review_audit.py": "f1ec091c1b8d642cecf51ca7a5fc34d77a1bc09c10d4b53cce1843522237270d",
+    "docs/lab-cache-repair.md": "f4d26d2b14e9482907ab129361449dde97f658ec6966865f91931a4c17b767c6",
+    "docs/courtside-influence-map.json": "af11a32bcdc3aa28c9947eed37fc07d34c4767f7c590908473bc8afccb6ba067"
+  },
+  "priorHashes": {
+    "selected_game_lab.py": "dbd1154488751c56cb13a14ed34175d6ffdbe5aa191eec3e452c0e48d96ba82c",
+    "tests/test_selected_game_lab.py": "197fb0871ac3b4b3789c5ed712cefdff37a67c83aa5b63c5da918a54f1623843",
+    "tests/lab_transfer_audit_guard.py": "704ff37cbb8837b4ed8e1f9a7fcfe8e4391f958186e420856314acd6c3d7b7e8",
+    "tests/test_interface_review_audit.py": "745c257b0313b6d9ca1f585d9e8b77c1a12e9fd5dcd589f5efa9879fc431d068",
+    "docs/courtside-influence-map.json": "fd315e2ffdde35f46327c1857196067fb21c608d7f9a3cd18dd9f869b8e3e5f6"
+  },
+  "sourceReversals": {
+    "selected_game_lab.py": [
+      {
+        "addedText": "\nVERSION='selected-game-frontier-v1'\nEXTRA={'minimumReturn':100,'higherPayoutMinProbability':10}\nDECISION_FIELDS=('id','book','gameId','playerId','team','metric','threshold','american','decimal','startsAt','gameStatus','priceStale','offerUnavailable','recommendation','dataQuality')\ndef settings_config(data):\n if not isinstance(data,dict) or set(data)-set(DEFAULTS)-set(EXTRA):raise ValueError('Unknown strategy setting')\n c={**config({k:v for k,v in data.items() if k in DEFAULTS}),**EXTRA,**{k:v for k,v in data.items() if k in EXTRA}}\n",
+        "priorText": "\nVERSION='selected-game-frontier-v1'\nEXTRA={'minimumReturn':100,'higherPayoutMinProbability':10}\ndef settings_config(data):\n if not isinstance(data,dict) or set(data)-set(DEFAULTS)-set(EXTRA):raise ValueError('Unknown strategy setting')\n c={**config({k:v for k,v in data.items() if k in DEFAULTS}),**EXTRA,**{k:v for k,v in data.items() if k in EXTRA}}\n"
+      },
+      {
+        "addedText": "  for row in pool['rows']:\n   try:fresh=-120<=(now-instant(row.get('checkedAt') or row.get('updatedAt'))).total_seconds()<=900\n   except (ValueError,TypeError):fresh=False\n   stable.append({**{k:row.get(k) for k in DECISION_FIELDS},'current':fresh,'availabilityBlocked':availability_blocked(row,now)})\n  pool['fingerprint']=digest({'version':VERSION,'game':game,'rows':sorted(stable,key=encode),'coverage':pool['coverage'],'constraints':constraints})\n  pool['marketSnapshot']=digest(sorted([{'id':r['id'],'checkedAt':r.get('checkedAt'),'updatedAt':r.get('updatedAt')} for r in pool['rows']],key=encode))\n  return pool\n",
+        "priorText": "  for row in pool['rows']:\n   try:fresh=-120<=(now-instant(row.get('checkedAt') or row.get('updatedAt'))).total_seconds()<=900\n   except (ValueError,TypeError):fresh=False\n   stable.append({**{k:row.get(k) for k in ('id','book','gameId','playerId','team','metric','threshold','american','decimal','startsAt','gameStatus','priceStale','offerUnavailable','recommendation','dataQuality')},'current':fresh,'availabilityBlocked':availability_blocked(row,now)})\n  pool['fingerprint']=digest({'version':VERSION,'game':game,'rows':sorted(stable,key=encode),'coverage':pool['coverage'],'constraints':constraints})\n  pool['marketSnapshot']=digest(sorted([{'id':r['id'],'checkedAt':r.get('checkedAt'),'updatedAt':r.get('updatedAt')} for r in pool['rows']],key=encode))\n  return pool\n"
+      },
+      {
+        "addedText": "   with self.db() as db:saved=db.execute('SELECT payload FROM game_cache WHERE key=?',(cache_key,)).fetchone()\n   settings={**c,'book':book,'gameId':game,'now':self.clock().timestamp()*1000,'evidence':pool['evidence'],'boost':promo['boostPercent'] if promo else 0,'promotionVerified':bool(promo),'promotion':promo}\n   self.progress.update(status='searching',legCounts=[c['minLegs'],c['maxLegs']],elapsedMs=(time.monotonic()-self.started)*1000)\n   if saved:\n    result=json.loads(saved[0]);current_rows={r['id']:r for r in pool['rows']}\n    # A matching decision fingerprint can carry newer price observations and\n    # availability context. Rebind only unchanged contracts to those actual\n    # source rows, then apply the same full-snapshot validator as fresh solves.\n    for ticket in [result.get('primary'),*result.get('alternatives',[])]:\n     if not ticket:continue\n     refreshed=[]\n     for leg in ticket['legs']:\n      row=current_rows.get(leg['id'])\n      if row is None or any(row.get(k)!=leg.get(k) for k in DECISION_FIELDS):raise ValueError('Cached SGP differs from its discovered market snapshot')\n      refreshed.append(row)\n     ticket['legs']=refreshed\n   else:\n    # Same nice/taskset/192-MiB limits as the existing automatic optimizer.\n    import selected_game_worker\n",
+        "priorText": "   with self.db() as db:saved=db.execute('SELECT payload FROM game_cache WHERE key=?',(cache_key,)).fetchone()\n   settings={**c,'book':book,'gameId':game,'now':self.clock().timestamp()*1000,'evidence':pool['evidence'],'boost':promo['boostPercent'] if promo else 0,'promotionVerified':bool(promo),'promotion':promo}\n   self.progress.update(status='searching',legCounts=[c['minLegs'],c['maxLegs']],elapsedMs=(time.monotonic()-self.started)*1000)\n   if saved:result=json.loads(saved[0])\n   else:\n    # Same nice/taskset/192-MiB limits as the existing automatic optimizer.\n    import selected_game_worker\n"
+      }
+    ],
+    "tests/test_selected_game_lab.py": [
+      {
+        "addedText": "  self.lab.maintain();run=self.lab.report('fanduel',game(1)['id'])['run'];self.assertTrue(all(l['playerId']!=pid for candidate in [run['primary'],*run['games'][0]['result']['alternatives']] if candidate for l in candidate['legs']));self.assertEqual(t['legs'][0]['recommendation']['estimatedHit'],original)\n def test_transport_context_checks_do_not_append_research_runs(self):\n  r=self.select();self.parlay.context=lambda row,game=None:{**row,'pregame':{'assessedAt':self.now.isoformat(),'availability':{'status':'Unknown'}}};self.now+=timedelta(seconds=1);self.lab.maintain()\n  self.assertIsNone(self.lab.last_error);self.assertEqual(self.lab.progress['outcome'],'ready');self.assertTrue(self.lab.progress['cached'])\n  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])\n  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['primary']['legs'][0]['pregame']['availability']['status'],'Unknown')\n def test_fresh_observation_reuses_search_after_old_price_stamp_ages(self):\n  from unittest.mock import patch\n  r=self.select();self.now+=timedelta(minutes=16);self.schedule['fetchedAt']=self.now.isoformat()\n  for boards in self.priors['fanduel'].values():\n   for b in boards:\n    b['pricesAt']=self.now.isoformat()\n    for row in b['rows']:row['checkedAt']=self.now.isoformat()\n  with patch('selected_game_worker.solve',side_effect=AssertionError('Unchanged decision inputs should reuse search')):self.lab.maintain()\n  current=self.lab.report('fanduel',game(1)['id']);self.assertIsNone(current['error']);self.assertFalse(current['stale']);self.assertTrue(self.lab.progress['cached'])\n  self.assertEqual(current['run']['primary']['id'],r['run']['primary']['id']);self.assertEqual(current['run']['primary']['probability'],r['run']['primary']['probability'])\n  self.assertNotEqual(current['run']['id'],r['run']['id']);self.assertTrue(all(l['checkedAt']==self.now.isoformat() for l in current['run']['primary']['legs']))\n  self.lab.verify(current['run']['id'],current['run']['primary']['id'])\n def test_cached_result_cannot_substitute_a_different_model_or_contract(self):\n  r=self.select()\n  with self.lab.db() as db:\n   key,payload=db.execute(\"SELECT key,payload FROM game_cache WHERE key LIKE 'frontier:%'\").fetchone()\n   altered=json.loads(payload);altered['primary']['legs'][0]['recommendation']['estimatedHit']=99\n   db.execute('UPDATE game_cache SET payload=? WHERE key=?',(json.dumps(altered),key))\n  self.lab.maintain();self.assertEqual(self.lab.progress['status'],'failed');self.assertIn('snapshot',self.lab.last_error)\n  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])\n def test_expired_prices_without_new_observation_cannot_reuse_ticket(self):\n  r=self.select();self.assertTrue(r['run']['primary']);self.now+=timedelta(minutes=16);self.schedule['fetchedAt']=self.now.isoformat()\n  self.lab.maintain();current=self.lab.report('fanduel',game(1)['id'])\n  self.assertIsNone(current['error']);self.assertIsNone(current['run']['primary']);self.assertFalse(self.lab.progress['cached'])\n  self.assertTrue(all(row['checkedAt']==NOW.isoformat() for boards in self.priors['fanduel'].values() for b in boards for row in b['rows']))\n def test_partial_incumbent_is_validated_and_published_with_bounded_startup_allowance(self):\n  import selected_game_worker\n  from unittest.mock import patch\n",
+        "priorText": "  self.lab.maintain();run=self.lab.report('fanduel',game(1)['id'])['run'];self.assertTrue(all(l['playerId']!=pid for candidate in [run['primary'],*run['games'][0]['result']['alternatives']] if candidate for l in candidate['legs']));self.assertEqual(t['legs'][0]['recommendation']['estimatedHit'],original)\n def test_transport_context_checks_do_not_append_research_runs(self):\n  r=self.select();self.parlay.context=lambda row,game=None:{**row,'pregame':{'assessedAt':self.now.isoformat(),'availability':{'status':'Unknown'}}};self.now+=timedelta(seconds=1);self.lab.maintain()\n  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])\n  self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['primary']['legs'][0]['pregame']['availability']['status'],'Unknown')\n def test_partial_incumbent_is_validated_and_published_with_bounded_startup_allowance(self):\n  import selected_game_worker\n  from unittest.mock import patch\n"
+      }
+    ],
+    "tests/lab_transfer_audit_guard.py": [
+      {
+        "addedText": "\"\"\"Reverse only the reviewed Lab transport and schedule-cache repair.\"\"\"\nimport hashlib,json\nfrom pathlib import Path\nfrom lab_cache_audit_guard import before_lab_cache\nROOT=Path(__file__).resolve().parents[1]\ndef before_lab_transfer(rel,raw):\n raw=before_lab_cache(rel,raw)\n audit=json.loads((ROOT/'docs/lab-transfer-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n binary=isinstance(raw,bytes);text=raw.decode() if binary else raw\n",
+        "priorText": "\"\"\"Reverse only the reviewed Lab transport and schedule-cache repair.\"\"\"\nimport hashlib,json\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parents[1]\ndef before_lab_transfer(rel,raw):\n audit=json.loads((ROOT/'docs/lab-transfer-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n binary=isinstance(raw,bytes);text=raw.decode() if binary else raw\n"
+      }
+    ],
+    "tests/test_interface_review_audit.py": [
+      {
+        "addedText": "class LabTransferTests(unittest.TestCase):\n def test_exact_delta_preserves_previous_source_and_frozen_authorities(self):\n  from lab_transfer_audit_guard import before_lab_transfer\n  from lab_cache_audit_guard import before_lab_cache\n  a=json.loads((ROOT/'docs/lab-transfer-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256(before_lab_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_transfer(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_lab_transfer('selected_game_worker.py',(ROOT/'selected_game_worker.py').read_bytes()+b'\\n# unrelated drift')\n\nclass LabCacheTests(unittest.TestCase):\n def test_exact_delta_preserves_source_and_rejects_unrelated_drift(self):\n  from lab_cache_audit_guard import before_lab_cache\n  a=json.loads((ROOT/'docs/lab-cache-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_lab_cache('selected_game_lab.py',(ROOT/'selected_game_lab.py').read_bytes()+b'\\n# unrelated drift')\n",
+        "priorText": "class LabTransferTests(unittest.TestCase):\n def test_exact_delta_preserves_previous_source_and_frozen_authorities(self):\n  from lab_transfer_audit_guard import before_lab_transfer\n  a=json.loads((ROOT/'docs/lab-transfer-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_transfer(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_lab_transfer('selected_game_worker.py',(ROOT/'selected_game_worker.py').read_bytes()+b'\\n# unrelated drift')\n"
+      }
+    ],
+    "docs/courtside-influence-map.json": [
+      {
+        "addedText": "        \"automatic_parlay.py\": \"cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb\",\n        \"web/automatic-optimizer.mjs\": \"66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad\",\n        \"automatic_optimizer.mjs\": \"2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6\",\n        \"selected_game_lab.py\": \"0f4273effd3871e73ce644fb97432453693a7462090e97ea2af73eea119b33b1\",\n        \"selected_game_worker.py\": \"4c5a02fdb727442984a13a23a97ec86bf297b2de36df20baa17e9c921a41bfe1\",\n        \"lab_optimizer.mjs\": \"9ff1a14c78d14fac941510dbe43936ef08de3862c2fa42defaf9cd8976f16ef6\",\n        \"web/lab-frontier.mjs\": \"7645681697570321e6ee39f8e731e6bd52167602c303c0f7a14eb4ae2477e005\",\n",
+        "priorText": "        \"automatic_parlay.py\": \"cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb\",\n        \"web/automatic-optimizer.mjs\": \"66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad\",\n        \"automatic_optimizer.mjs\": \"2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6\",\n        \"selected_game_lab.py\": \"dbd1154488751c56cb13a14ed34175d6ffdbe5aa191eec3e452c0e48d96ba82c\",\n        \"selected_game_worker.py\": \"4c5a02fdb727442984a13a23a97ec86bf297b2de36df20baa17e9c921a41bfe1\",\n        \"lab_optimizer.mjs\": \"9ff1a14c78d14fac941510dbe43936ef08de3862c2fa42defaf9cd8976f16ef6\",\n        \"web/lab-frontier.mjs\": \"7645681697570321e6ee39f8e731e6bd52167602c303c0f7a14eb4ae2477e005\",\n"
+      }
+    ]
+  },
+  "preservedFrozen": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "reports/joint-probability-2025-26/historical-dependency-v1.json": "5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18",
+    "reports/joint-probability-2025-26/calibrated-independence-v1.json": "3285e1f8bf57d03c8f6eb5ccfb09ab20487af13801c1d17ceb7760f3485b135d",
+    "reports/joint-probability-2025-26/game-simulation-v1.json": "16286a4a30c262d5fdfe65cdcfa6f953bcae78377361c831c4689a97b3f3a11c",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "reports/joint-probability-expanded/historical-dependency-expanded-v1.json": "3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "reports/shadow-validation/three-model-pilot/activation.json": "0554ca20c19d845f03e8f5ccd877e14038a3a3f70633cacfce352f03c487176b"
+  },
+  "preservedAudits": {
+    "docs/adaptive-pricing-source-hashes.json": "238035829e2958e99114a605811fa92cd114ab3874c6f8a04bb37f14362205fb",
+    "docs/advisor-context-source-hashes.json": "c5e1a6e8557577e6b1ebd1a920346b51c8c0466616032f062ad7cf4a0eaa387a",
+    "docs/application-stability-source-hashes.json": "8af441498e9071b8efb24cc0de79d5f44f768d7a2d417ac425483ccc93c2181a",
+    "docs/automatic-pl-source-hashes.json": "680b1bfa68f5027e5373326c3e3040111056bab0b829cb5b5a6ae82f6acf5082",
+    "docs/bet-log-request-source-hashes.json": "8cb702cce79a6bcb04b70d318811a735c340bc1f1c88dfcd0fe8e85874e70c9d",
+    "docs/betlog-financial-source-hashes.json": "04f810339398f84d3087faa25316b1f32509c52ff7fb75753223c5107fa4dd46",
+    "docs/compact-player-rows-source-hashes.json": "c42301a5d2d6075f4ee3c2a4a2eac2919df9b6ad1884e9f795dc9b7b04aefc3b",
+    "docs/courtside-replay-source-hashes.json": "3a442798be309e5479b25182ab1ffbf231806052b458945c0db1206679d7aa61",
+    "docs/daily-briefing-source-hashes.json": "c4b65c00a78c055507d62e7542f6b383ba2fc38525569d997b74e8de215ab737",
+    "docs/data-quality-source-hashes.json": "e1c72acc762f2ccb59c398c37b99ef7b7099a7323e847fd2ad2e049c1a9c9a1b",
+    "docs/deployment-health-probes-source-hashes.json": "38b9d12327970b7baef6ca9ac407883926b08660fa1b34f34b7a45ed99aca6de",
+    "docs/feed-recovery-source-hashes.json": "716d6e01fc4abcfbbfa2148cb233fbd07eb7a14763b1d3606a9f0c77377b7fa8",
+    "docs/game-lab-source-hashes.json": "94dad5f4d170be0666872913cbd8fec28a82828a796bf3ee8843052310c7d90f",
+    "docs/github-setup-source-hashes.json": "baf81eb70d6df5162b350f68375fcd5c0cb71ac9d4411ecf53024e070d0e3604",
+    "docs/interface-review-source-hashes.json": "5355356addba2f045e6814e8c18f1721f7bc1d648102a1f067683dbb5ed91ca6",
+    "docs/lab-transfer-source-hashes.json": "ca95a7123c6920174fd7b7e6b77566bca5faf6366570955b4ed0e14c857cd9f9",
+    "docs/live-sgp-tracker-source-hashes.json": "c333dd57b49a1d0b2af6ea233bd336820aa2298ee5e9058e5906a7f965a5d25a",
+    "docs/material3-source-hashes.json": "5a8cd726bfa70a5ae1994138737807df565d5787d3a3fbcd3d0aa1461cc37211",
+    "docs/milestone-heatmaps-source-hashes.json": "ab1fba96a19ac038921b4fc3192f931f72cbb8c836adc9e64bc0f82512ae16af",
+    "docs/mobile-performance-source-hashes.json": "87f3639cf24a9dac2c55cc4c85add5a3c0e61eba9e51b991042b62064320359b",
+    "docs/parlay-lab-redesign-source-hashes.json": "17a21d1982177b4ecb3c2d2e2689f5c13b8e81ba31a4a0da44008cd17952ffe0",
+    "docs/player-context-sync-source-hashes.json": "faf97264239a953bf876537b4a1e03fead6adcace5ef12dd55660b1ee8130679",
+    "docs/player-explorer-source-hashes.json": "13c0bf10e7eac607117fa7caf9cd68cd97dafe49d896e76a0279cdb0c0aae1ba",
+    "docs/portfolio-risk-source-hashes.json": "c91d7c86ef6274dda432cc83e45e29a07915c7a167a922d075907f32c949589e",
+    "docs/pregame-intelligence-source-hashes.json": "73ef018922d034c315827dcbd0c7b9f489a365348f4e3846daf6bfe910caff58",
+    "docs/reviewed-pair-source-hashes.json": "0314b38500feec4d1aa73f5164f27eee0a699876199b06e2f8d9d2889819a320",
+    "docs/role-monitor-source-hashes.json": "66c672cfcf4ef1282c8ac93d5be0981fe7831303361958a5ae82d1ae2959311c",
+    "docs/selected-game-timeout-source-hashes.json": "f145264c37b73dcf8433bb15b9b4bc25437110ef9a48043372b46b5b0bc25cae",
+    "docs/sgp-playground-source-hashes.json": "e144c01f1e1496e8dd240c69223127490c1f2493778725d699bb9d2bab2e7ae6",
+    "docs/slate-rollover-source-hashes.json": "978e6d52abe9245458efdc750b5a999f6b39d18d10eec5d68384a53a25dfb5d7",
+    "docs/suggested-cards-source-hashes.json": "ae166675d7e96c4bfb87d3c2efa70fa7f1c1c196d1aada9962de442c6ade72be",
+    "docs/time-to-milestone-source-hashes.json": "7baed94fc7928bf3e54a7629b8557a0e081603fc045673df37dfbd41497e7db9",
+    "docs/timing-official-reconciliation-source-hashes.json": "8688212f69c52f42e23eee5edfe69db5df3cc5ced9e364af8a5a2eb15ff9f7d0",
+    "docs/ux-intelligence-source-hashes.json": "5fcb34bea43278091e786b7ca7a334a0b6f1a13698b011d82b522db46fbe3984",
+    "docs/visual-refinement-source-hashes.json": "bcebe9a4897ac8c0652cc84d95adca95c3e081759c5a22329e8b4ab5020d4be4"
+  }
+}
