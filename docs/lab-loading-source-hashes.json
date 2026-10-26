@@ -3,6 +3,7 @@
   "scope": "Bounded per-book/game Lab queue; lazy player directory; report-local exact-population reuse. No schema, model, probability, wager or collection-policy changes.",
   "sourceHashes": {
     ".github/workflows/ci.yml": "8d561d965094bbd6ad4e15104f5243b512b5d2a46cd78aea31c21ce575f4e23c",
+    ".gitleaks.toml": "ff1bf99efa39373b8cc608299741dbc044c835faea5dbb353ce16a2f42d25d49",
     "automatic_http.py": "8194b7c88bc6c839f6902e36fbe04987fd2ed1a841490e6b91752efde6fedd7b",
     "docs/courtside-influence-map.json": "7dad158079b73f185d3801ecc4ea7834f8dceb678ac426e48b43e1f1504a764a",
     "docs/lab-loading-reports.md": "aa8cf76f8f8793f175b255aaf6bd41c375b26218e8a49e91f6222983eca92be4",
@@ -26,6 +27,7 @@
   },
   "priorHashes": {
     ".github/workflows/ci.yml": "a00dab8ba9edc23ca654d5d4977f7c5f59e9033eb6529ac3a1c1e635714823fd",
+    ".gitleaks.toml": "7752e668c8214bba1b2e00997ad7a12b57889348e71490f43fd4d670ec6141e2",
     "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
     "docs/courtside-influence-map.json": "d559c64c4786f274da91a411460e42e387582638e7913411f5896676ce40679f",
     "selected_game_lab.py": "0f4273effd3871e73ce644fb97432453693a7462090e97ea2af73eea119b33b1",
@@ -45,6 +47,12 @@
       {
         "addedText": "          node-version: '24'\n      - name: Install declared runtime dependencies\n        run: python -B -m pip install -r requirements.txt\n      - name: Exercise production-version pipe transfer and schedule boundaries\n        run: python -B -m unittest test_selected_game_worker test_selected_game_lab test_lab_queue test_startup_loading\n  secrets:\n    name: Secret scan\n    runs-on: ubuntu-24.04\n    timeout-minutes: 5\n",
         "priorText": "          node-version: '24'\n      - name: Install declared runtime dependencies\n        run: python -B -m pip install -r requirements.txt\n      - name: Exercise production-version pipe transfer and schedule boundaries\n        run: python -B -m unittest test_selected_game_worker test_selected_game_lab\n  secrets:\n    name: Secret scan\n    runs-on: ubuntu-24.04\n    timeout-minutes: 5\n"
+      }
+    ],
+    ".gitleaks.toml": [
+      {
+        "addedText": "condition = \"AND\"\nregexTarget = \"secret\"\npaths = ['''^docs/full-stack-performance-source-hashes\\.json$''']\nregexes = ['''^61af86a384fd4ea88d1a252dbac7109f96c0842406f456a9e619dbbb47f2b23c$''']\n\n# Exact Git baseline recorded in the new audit, independently verified by Git.\n[[allowlists]]\ndescription = \"Verified Git baseline in Lab loading audit\"\ncondition = \"AND\"\nregexTarget = \"secret\"\npaths = ['''^docs/lab-loading-source-hashes\\.json$''']\nregexes = ['''^dddcd45885ec9f8cba8045707ddc80f487fff94d$''']\n",
+        "priorText": "condition = \"AND\"\nregexTarget = \"secret\"\npaths = ['''^docs/full-stack-performance-source-hashes\\.json$''']\nregexes = ['''^61af86a384fd4ea88d1a252dbac7109f96c0842406f456a9e619dbbb47f2b23c$''']\n"
       }
     ],
     "automatic_http.py": [

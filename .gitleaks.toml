@@ -24,3 +24,11 @@ condition = "AND"
 regexTarget = "secret"
 paths = ['''^docs/full-stack-performance-source-hashes\.json$''']
 regexes = ['''^61af86a384fd4ea88d1a252dbac7109f96c0842406f456a9e619dbbb47f2b23c$''']
+
+# Exact Git baseline recorded in the new audit, independently verified by Git.
+[[allowlists]]
+description = "Verified Git baseline in Lab loading audit"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^docs/lab-loading-source-hashes\.json$''']
+regexes = ['''^dddcd45885ec9f8cba8045707ddc80f487fff94d$''']
