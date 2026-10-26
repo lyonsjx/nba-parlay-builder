@@ -13,6 +13,17 @@ test('empty, duplicate, invalid, mixed-game and mixed-book tickets rejected',()=
 test('below-floor original is analyzed and held fixed without modifying probability',()=>{const a=leg(1,74),b=leg(2,80),c=leg(3,96),r=run([a,b],[a,b,c],{minHit:85,locked:[contractKey(a)]});assert.equal(r.assessment[0].label,'Below preference');assert.equal(r.original.belowFloor,2);assert.equal(r.original.legs[0].recommendation.estimatedHit,74);assert.ok(r.proposals.some(p=>p.ticket.legs.some(l=>l.id===a.id)));});
 test('stale prices and missing probabilities are unavailable, not fabricated',()=>{const a=leg(1,80,2,{priceStale:true}),b=leg(2,80,2,{recommendation:{status:'unavailable'}}),r=run([a,b],[a,b]);assert.equal(r.original.probability,null);assert.deepEqual(r.assessment.map(a=>a.label),['Unavailable','Unavailable']);assert.equal(r.proposals.length,0);});
 test('missing contract uses unverified reference price without trusting client probability',()=>{const a=leg(1,99),r=run([a],[],{returnGoal:40});assert.equal(r.original.probability,null);assert.equal(r.assessment[0].label,'Unavailable');});
+test('six missing originals report missing analysis data without inventing user locks',()=>{
+ const ls=Array.from({length:6},(_,i)=>leg(i+1)),before=structuredClone(ls),r=run(ls,[],{}, {coverage:[]});
+ assert.equal(r.original.probability,null);assert.equal(r.proposals.length,0);assert.equal(r.coverageComplete,false);
+ assert.match(r.message,/6 selections are missing/);assert.doesNotMatch(r.message,/locked|unlock/i);assert.match(r.message,/slip is unchanged/);
+ assert.deepEqual(ls,before);assert.ok(r.assessment.every(a=>a.label==='Unavailable'));
+});
+test('unavailable user locks are distinguished from internally fixed originals',()=>{
+ const ls=[leg(1),leg(2),leg(3)],r=run(ls,[],{locked:[contractKey(ls[0])]}, {coverage:[]});
+ assert.match(r.message,/1 of these selections are explicitly locked/);assert.doesNotMatch(r.message,/unlock/i);
+ assert.deepEqual(r.settings.locked,[contractKey(ls[0])]);assert.equal(r.proposals.length,0);
+});
 test('one-leg improvement meets whole ticket payout and improves probability',()=>{const a=leg(1,75),b=leg(2,90),c=leg(3,95,3),r=run([a,b],[a,b,c],{locked:[contractKey(b)]});const p=r.proposals[0];assert.equal(p.changed,1);assert.ok(p.ticket.probability>r.original.probability);assert.equal(p.ticket.hypotheticalReturn,150);assert.ok(p.ticket.actualPricing.valid===false);});
 test('higher-probability replacement with worse below-target payout is not recommended',()=>{const a=leg(1,80),b=leg(2,90),c=leg(3,99,1.5),r=run([a,b],[a,b,c],{returnGoal:100,locked:[contractKey(b)]});assert.equal(r.proposals.length,0);});
 test('same-player threshold and different-stat alternatives are allowed when not redundant',()=>{const a=leg(1,70),b=leg(2,85),c=leg(3,96,2,{playerId:a.playerId,threshold:5}),d=leg(4,97,2,{playerId:a.playerId,metric:'REB',threshold:6});for(const alt of[c,d]){const r=run([a,b],[a,b,alt],{locked:[contractKey(b)]});assert.ok(r.proposals.some(p=>p.added.some(l=>l.id===alt.id)));}});

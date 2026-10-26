@@ -134,7 +134,11 @@ export function analyzeSlip({slip,settings={},candidates=[],coverage=[],evidence
   scope:s.mode==='analyze'?'Evaluated one/two-leg neighborhoods':'Available contracts with the chosen locks',note:'Highest found values are lower bounds unless the corresponding search was exhausted. Payout upper bound ignores compatibility; fixed originals may be below the replacement floor.'};
  output.searchStatus={timedOut,exhausted,evaluatedSearches:relevant.length,coverageComplete:complete,proofScope:'Each reported proof concerns only its fixed-leg candidate universe and hypothetical prices.'};
  output.message=output.proposals.length?'Review proposed changes. Your original slip is unchanged.':locked.size===originals.length&&s.legCount===originals.length?'All selections are locked. No changes proposed.':original.probability===null?'Some original probabilities are unavailable; inspect evidence and any feasible replacements.':timedOut?'No material improvement found within the search budget; no infeasibility proof.':'No improvement found under the current constraints in the evaluated neighborhoods.';
- if(relevant.length&&relevant.every(r=>r.error))output.message='No valid search completed. '+relevant[0].error;
+ if(!output.proposals.length&&(original.missingProbabilities||relevant.length&&relevant.every(r=>r.error))){
+  const unavailable=originals.filter(l=>!candidateDiagnostics([l],{book:scope.book,minHit:0,minDecimal:1,positiveEdge:false,metrics:[l.metric],now}).candidates.length);
+  const unavailableLocks=unavailable.filter(l=>locked.has(contractKey(l)));
+  output.message=unavailable.length?`Analysis could not compare this slip: ${unavailable.length} selection${unavailable.length===1?' is':'s are'} missing eligible current prices, forecasts or supported history. Review the leg assessments; refresh any missing or stale markets.${unavailableLocks.length?' '+unavailableLocks.length+' of these selections are explicitly locked.':''} Your slip is unchanged.`:'No valid search completed. '+relevant[0].error;
+ }
  if(originals.some(l=>!['PTS','REB','AST','FG3M'].includes(l.metric)))output.warnings.push('Fixed non-core originals use a conditional adapter around the unchanged exact solver. Full-ticket compatibility partitions share the same bounded budget. Replacement discovery remains PTS, REB, AST and FG3M.');
  return output;
 }
