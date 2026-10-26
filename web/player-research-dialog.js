@@ -39,6 +39,7 @@ export function openPlayerResearch(value,source,{push=true}={}){
 document.addEventListener('click',event=>{
  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
  const el=event.target.closest('[data-profile],[data-research],a[href]');if(!el||el.disabled||el.hasAttribute('download')||el.target==='_blank')return;
+ if(el.matches('a[data-mobile-section]')||el.closest('.md-secondary'))return;
  const value=el.matches('a[href]')?el.href:buttonResearchURL(el.dataset);if(!targetURL(value))return;
  event.preventDefault();event.stopImmediatePropagation();openPlayerResearch(value,el);
 },true);

@@ -1,8 +1,9 @@
+import {readContext,rememberContext} from './workspace-context.mjs';
 // Presentation only: existing Explorer services own cohorts, estimates and markets.
 const tabs=[['overview','Overview'],['splits','Splits'],['matchup','Matchup'],['props','Props'],['timing','Timing']];
-let selected=new URLSearchParams(location.search).get('panel')==='heatmap'?'props':'overview';
+let selected=new URLSearchParams(location.search).get('panel')==='heatmap'?'props':readContext().value.playerTab||'overview';
 export function showPlayerTab(key){
- selected=tabs.some(t=>t[0]===key)?key:'overview';document.body.dataset.playerTab=selected;document.getElementById('pe-profiles')?.setAttribute('aria-labelledby','md-player-'+selected);
+ selected=tabs.some(t=>t[0]===key)?key:'overview';rememberContext({playerTab:selected});document.body.dataset.playerTab=selected;document.getElementById('pe-profiles')?.setAttribute('aria-labelledby','md-player-'+selected);
  document.querySelectorAll('#md-player-tabs button').forEach(b=>{const on=b.dataset.playerTab===selected;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
  document.querySelectorAll('.pe-profile>[data-research-group]').forEach(n=>{if(n.dataset.researchGroup==='identity')return;const on=n.dataset.researchGroup===selected;n.hidden=!on;if(on&&n.matches('details'))n.open=true;});
 }

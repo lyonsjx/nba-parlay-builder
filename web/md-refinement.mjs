@@ -48,7 +48,7 @@ export function refineWorkspace(){
  statusDisclosure($('points-alert'),marketStatusSummary);
  // Boost module mounts after shell setup. Observe only the small schedule section.
  for(const [selector,label] of [['#portfolio-risk','Portfolio risk & exposure'],['#rotation-monitor','Roles & rotation monitoring']]){const node=document.querySelector(selector);if(node){const fold=document.createElement('details');fold.className='md-refinement-fold';const title=document.createElement('summary');title.textContent=label;node.before(fold);fold.append(title,node);}}
- const lab=$('automatic-lab');if(lab)new MutationObserver(()=>{const progress=$('auto-progress'),empty=lab.querySelector('.auto-empty');if(progress)progress.hidden=!!empty&&progress.textContent.trim().endsWith(empty.textContent.trim());}).observe(lab,{childList:true,subtree:true,characterData:true});
+ const lab=$('automatic-lab');if(lab)new MutationObserver(()=>{const progress=$('auto-progress'),empty=lab.querySelector('.auto-empty,.ux-state');if(progress)progress.hidden=!!empty;}).observe(lab,{childList:true,subtree:true,characterData:true});
  const schedule=document.querySelector('.tonight-section');
  const boosts=()=>{const node=$('boost-slate-status');if(node&&!node.closest('.md-status'))statusDisclosure(node,boostStatusSummary);};
  boosts();if(schedule)new MutationObserver(boosts).observe(schedule,{childList:true});

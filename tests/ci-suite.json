@@ -36,7 +36,8 @@
     "test_sgp_pricing_intelligence",
     "test_sgp_service",
     "test_visual_refinement_audit",
-    "test_workflow_recovery"
+    "test_workflow_recovery",
+    "test_ux_intelligence_audit"
   ],
   "localFullSuite": [
     "test_adaptive_pricing",

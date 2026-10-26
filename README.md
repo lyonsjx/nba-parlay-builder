@@ -1135,3 +1135,14 @@ blank; NBA outcomes and calculated returns do not establish realized profit.
 Insights summarizes each finding and production influence, with methodology and
 limitations in Details. See `reports/visual-refinement/` for the visual audit,
 viewport comparisons, interaction, accessibility and performance evidence.
+
+### Workspace UX intelligence
+
+Courtside preserves selected game/book/stat, market filters, player research display
+context and market position across navigation and refresh. Secondary tools use
+contextual disclosures; recoverable market failures explain the next action.
+Settings → Workspace density offers Compact, Standard and Research without changing
+prices or calculations. Compact native charts distinguish model estimates,
+historical observations, hypothetical returns and exact quotes. See
+[workspace component notes](docs/ux-intelligence.md) and the local
+[verification report](reports/ux-intelligence/completion.md).

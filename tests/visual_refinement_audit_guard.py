@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_visual_refinement(rel,raw):
+ from ux_intelligence_audit_guard import before_ux_intelligence
+ raw=before_ux_intelligence(rel,raw)
  audit=json.loads((ROOT/'docs/visual-refinement-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw
