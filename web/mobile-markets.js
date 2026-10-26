@@ -38,7 +38,7 @@ export function setupMobileMarkets(config){
   }
  }
  function sync(){
-  if(!mobileBetting.matches)return;
+  if(!mobileBetting.matches){if(activeInfo)renderInfo();return;}
   build();
   const metric=config.getState().prop;
   if(metric!==lastMetric&&open!==null)open=metric;
@@ -81,6 +81,7 @@ grid.classList.toggle('mobile-grid-preview',!all);grid.querySelectorAll('tbody>t
  reveal.addEventListener('click',()=>{activeInfo=null;grid.querySelector('.mobile-evidence-row')?.remove();const id=context();if(expandedPlayers.has(id))expandedPlayers.delete(id);else expandedPlayers.add(id);sync();});
  grid.addEventListener('scroll',()=>{if(mobileBetting.matches)scrolls.set(context(),grid.scrollLeft);},{passive:true});
  function renderInfo(){
+  const restoreFocus=!!grid.querySelector('[data-evidence-target]:focus'),left=grid.scrollLeft;
   grid.querySelector('.mobile-evidence-row')?.remove();
   const source=grid.querySelector(`[data-market-info="${CSS.escape(activeInfo)}"]`)?.closest('tr');
   if(!source){activeInfo=null;return;}
@@ -89,7 +90,7 @@ grid.classList.toggle('mobile-grid-preview',!all);grid.querySelectorAll('tbody>t
   const r=rows.find(r=>r.id===(infoTarget||config.infoDefault?.(rows)))||rows[0];infoTarget=r.id;
   const tr=document.createElement('tr');tr.className='mobile-evidence-row';
   tr.innerHTML=`<td colspan="${grid.querySelectorAll('thead th').length}"><section class="mobile-evidence-panel" aria-label="Model evidence for ${esc(r.name)}"><div class="mobile-evidence-heading"><strong>${esc(r.name)}</strong><button type="button" data-evidence-close aria-label="Close model evidence">×</button></div><label>Milestone evidence<select data-evidence-target aria-label="Milestone evidence for ${esc(r.name)}">${rows.map(row=>`<option value="${esc(row.id)}" ${row.id===r.id?'selected':''}>${row.threshold}+ ${esc(config.unit(row))} · ${esc(config.price(row))}</option>`).join('')}</select></label>${config.info(r)}</section></td>`;
-  source.after(tr);updateWidth();
+  source.after(tr);updateWidth();grid.scrollLeft=left;if(restoreFocus)tr.querySelector('[data-evidence-target]')?.focus({preventScroll:true});
   source.querySelector('[data-market-info]').setAttribute('aria-expanded','true');
  }
  grid.addEventListener('click',event=>{

@@ -1,3 +1,4 @@
+import {readContext,resolveContext,rememberContext,contextValidity} from './workspace-context.mjs';
 import {setupSlateBoost} from './slate-boost.js';
 import {setupMobileShell} from './mobile-shell.js';
 import {setupPoints,syncPoints} from './points.js';
@@ -27,7 +28,7 @@ const player = () => directory.find(p=>String(p.id)===state.player);
 function notify(message) { $('toast').textContent=message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2700); }
 function setStatus(message,error=false) { $('status').textContent=message; $('status').classList.toggle('error',error); }
 function configKey(config) { return JSON.stringify(Object.fromEntries(Object.keys(INITIAL).filter(k=>k!=='view').map(k=>[k,String(config[k]??'')]))); }
-function syncURL(preferCache=false) { const params=new URLSearchParams(state); history.replaceState(history.state,'','?'+params.toString()+location.hash); syncPoints({preferCache}); }
+function syncURL(preferCache=false) { rememberContext(state);document.dispatchEvent(new CustomEvent('courtside:context'));const params=new URLSearchParams(state);const tab=document.body.dataset.mdPanel;if(tab)params.set('tab',tab); history.replaceState(history.state,'','?'+params.toString()+location.hash); syncPoints({preferCache}); }
 function renderView(){
   const research=state.view==='research';
   document.dispatchEvent(new CustomEvent('courtside:viewchange'));
@@ -146,15 +147,15 @@ async function loadTonight() {
     $('slate-status').hidden=Boolean(data.games.length&&!data.stale);
     if(state.game){
       const game=data.games.find(game=>game.id===state.game);
-      if(!game){++rosterVersion;rosterController?.abort();state.game='';selectedRoster=null;$('matchup-rosters').hidden=true;renderMatchupContext();syncURL();}
+      if(!game){++rosterVersion;rosterController?.abort();selectedRoster=null;$('matchup-rosters').hidden=true;renderMatchupContext();syncURL();}
       else if(selectedRoster?.game.id===game.id){selectedRoster.game=game;renderMatchupContext();}
       else void chooseGame(state.game);
     }
-    renderTonight();
+    document.dispatchEvent(new CustomEvent('courtside:slate',{detail:contextValidity(state.game,slate.games)}));renderTonight();
   } catch(error) {
     slateFailed=true;
     if(slate&&slate.date!==torontoDate()){
-      slate=null;++rosterVersion;rosterController?.abort();state.game='';selectedRoster=null;
+      slate=null;++rosterVersion;rosterController?.abort();selectedRoster=null;
       $('matchup-rosters').hidden=true;$('slate-date').textContent='America/Toronto · Eastern time';
       renderMatchupContext();renderTonight();syncURL();
     }
@@ -369,7 +370,7 @@ async function init() {
     $('opponent').innerHTML='<option value="">All opponents</option>'+[...teamList].sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(t=>`<option value="${t.abbreviation}">${escape(t.full_name)}</option>`).join('');
     function readURLState(){
       const url=new URLSearchParams(location.search);
-      state={...INITIAL,season:`${currentYear-1}-${String(currentYear).slice(-2)}`};
+      state={...INITIAL,...Object.fromEntries(Object.entries(resolveContext(location.search,readContext().value)).filter(([k])=>Object.hasOwn(INITIAL,k))),season:`${currentYear-1}-${String(currentYear).slice(-2)}`};
       for(const key of Object.keys(INITIAL))if(url.has(key))state[key]=url.get(key);
       if(!directory.some(p=>String(p.id)===state.player))state.player=INITIAL.player;
       if(!METRICS.some(m=>m[0]===state.metric))state.metric='PTS';
@@ -381,7 +382,7 @@ async function init() {
     readURLState();renderView();
     setupPoints({categories:d.propCategories,sportsbooks:d.sportsbooks,getState:()=>state,getGames:()=>slate?.games||null,notify,onBetsChange:updateScheduleBets,onBook:book=>{state.book=book;syncURL();},onCategory:(metric,preferCache=false)=>{state.prop=metric;syncURL(preferCache);},onResearch:openResearch});
     setupSlateBoost({getGames:()=>slate?.games||[],notify,onBook:book=>{state.book=book;syncURL();},onView:(gameId,book)=>{state.book=book;switchView('builder');void chooseGame(gameId);}});
-    setupMobileShell({getState:()=>state,onNavigate:view=>view==='research'?openResearch():switchView('builder')});
+    setupMobileShell({getState:()=>state,getGames:()=>slate?.games||null,onNavigate:view=>view==='research'?openResearch():switchView('builder')});
     window.addEventListener('popstate',()=>{
       const previousView=state.view;readURLState();renderView();renderTonight();void update();
       if(state.game&&selectedRoster?.game.id!==state.game)void chooseGame(state.game);

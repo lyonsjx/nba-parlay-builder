@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "6c969a39db591bbb0380d8788380380c88df4ce13800439b6d47146e41b36e0e",
+        "web/points.js": "c5c153cf5912b170827dfe2a2e833a2d188cbedae3901739d7bdf8be3f2b7a2a",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -161,7 +161,7 @@
         "web/lab-frontier.mjs": "7645681697570321e6ee39f8e731e6bd52167602c303c0f7a14eb4ae2477e005",
         "web/lab-pricing.mjs": "2398fba91e4f9a1e85364c1d255104f34631bd7ca9163c1ce069244be9c747a3",
         "web/lab-scope.mjs": "028eeb5369d56940c09a313cd46b10e01f4e421b53eb32ca202040f0d47cd8bd",
-        "web/automatic-lab.js": "080ad4dac31b29af52e74ecf73bae0d022fafea5d8fe4bf3a76175544c7cc580"
+        "web/automatic-lab.js": "1ba279579722aae3606d50045e9d0025996c948bdf051c4545abbce3cd068f5a"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1260,7 +1260,7 @@
         "web/portfolio-risk.mjs": "502f045e3a39dd80f81b18f00b01a407739c1ed2a0a5a365e95df55fc71a6981",
         "web/portfolio-risk-ui.mjs": "89765fbf390e7d0adf6fb09f0608f0b40fcde5dc1c9523f7c838eefc2c13e592",
         "web/portfolio-risk.css": "af67da520e58abd9063d28f120784de64dee2599e276b5956bfa3156c0f57471",
-        "web/postgame-diagnostics.html": "dede90869787a905c81e002398c44a6d0e57efa405811629381800959258447d"
+        "web/postgame-diagnostics.html": "c5e1054e3635e3ac240b9b834d812ac860b5c65c764a88c0b4c076f63def85b0"
       },
       "inputs": "Private wager journal only, recorded exact contracts and user-confirmed bookmaker settlements; optional browser-local cash limits",
       "outputs": "Cash/promo exposure, logged potential payouts by basis, confirmed return subset, repeated requirements, logical implications and unknown dependency status",
@@ -1378,7 +1378,7 @@
         "web/daily-briefing.mjs": "0201cc19b52102d8577d304210958f4e5a19b2f2738a747b2821927ae44c3089",
         "web/daily-briefing.js": "d25292a2d1ea94f45ad5f0f53babe5b1aff442336a8b7422549e7ce62a4c6fc9",
         "web/daily-briefing.css": "4642bd4784339699750dda7ab7b5c6f6968ad2d7e0b087dc14776f5c829605dc",
-        "web/postgame-diagnostics.html": "dede90869787a905c81e002398c44a6d0e57efa405811629381800959258447d"
+        "web/postgame-diagnostics.html": "c5e1054e3635e3ac240b9b834d812ac860b5c65c764a88c0b4c076f63def85b0"
       },
       "inputs": "Actual wager ledger, cached postgame diagnoses, saved Model Health, quality/backup receipts and reviewed research notes",
       "outputs": "Immutable daily revisions, backed up in namespaced derived metadata, and a compact Results section",
@@ -1420,7 +1420,7 @@
         "web/game-lab-engine.mjs": "eb520f5310d8fcc71997a6680b546b4ea7f4f10202c20ff40636b5c989e5bd04",
         "web/game-lab-worker.mjs": "70fd8eff2db86389e727ebf08006bebfd2aecab596c7dcc180738d22f5b5fc2f",
         "web/game-lab.js": "b2b2bc806a3616056e0f96c2f36ea6ec5254d0cfe8c51b366357f01fc1244b35",
-        "web/game-lab.html": "763b259d4e4c2b66dd474024b1271fdddf24540e2b3095200f69c7fbaf450601",
+        "web/game-lab.html": "663860a962a7afc4dbdf9e3cb5b1876981df1efdd92677241fea14a364576d64",
         "web/game-lab.css": "e847d9981e313df6fe53dcec3b980a269d81e09e5a4fc3c5c85042435d2b0037",
         "web/game-lab-link.js": "c43e46d5e418889b613e6ce460edc628d6de1dbd185cf8ac28a7eeb7d98945dc",
         "web/game-lab-model-v1.json": "6df50adcccfc8fe529a6a36a48686936f271d899cdc4ffa38d99a4588c4b0aa5",
@@ -1461,9 +1461,9 @@
       "sourceHashes": {
         "live_tracker.py": "24e459efebe12ad7fb6d320d336ff2908accd92380f0327ee837d2bc112a25aa",
         "live_tracker_http.py": "c97849ed25589cd9bb5e85464aa80b48cbf684df4117bd8a0c79a9177e69970d",
-        "web/live-tracker.js": "d07f71c5afb28a3f9f3cc00cdc110f110c1ef77372232cafc66b4f33c8b52f3e",
+        "web/live-tracker.js": "e97bfa1ee98bb6dda82cd0e31eb73867aa6f376a0e16bb617c947609fa5dd64a",
         "web/live-tracker.mjs": "96c8e6db14c25819a96b47a0a3ab078cb423f3ba86bf1bc7e3d4463dfa792832",
-        "web/live-tracker.html": "869d241ea8f40b36e293818ab0df991bcc77bd5ff25ad8947841295da2a0fcd1",
+        "web/live-tracker.html": "5929d1961b73b0f378a34d5bb73f449a94c7f74c0f2ce9428e41afde335617cf",
         "web/live-tracker.css": "d38c0e1df504d187cdcf429edce970d889f22aa673fc31356a0c3b0231478479"
       },
       "inputs": "Read-only actual wager log, shared ESPN live fallback, verified NBA roster/schedule caches, existing official NBA final grading cache",
@@ -1496,7 +1496,7 @@
         "player_explorer.py": "636b8f61b68c7034e33e78ac14e88dfaac7db14a896c25092b827bc96047f53c",
         "player_explorer_http.py": "743fc6e6b282a89dd9e2089a3026b24fd25ade4311eeefaa20d3e84dc2163fdd",
         "web/player-explorer.mjs": "9497b5e0c603aa4c790dbece3b0b621fcd9ea0a8d4f77d65810e0987fef9a7d6",
-        "web/player-explorer.js": "107f138586358e9ec42313f341f823368fe56bcd8ec0a7b16c6b7ab7ece9d94b",
+        "web/player-explorer.js": "4e9d7f9acdc6c054adf46e8f507101ecc5e32b85acb8a95bad1972a0841900d8",
         "web/player-explorer-context-v1.json": "11e7cc72e6f4ad2544ca3f96e25394274f01e1880e3b460e1cc6a1ad389e09a2"
       },
       "inputs": "Cached NBA history, current rosters, selected game/book market observations and published inactive research",
@@ -1530,8 +1530,8 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "6c969a39db591bbb0380d8788380380c88df4ce13800439b6d47146e41b36e0e",
-        "web/index.html": "e15363903dbe2ceceedec8b967afe3c527a3010ffc0bb4cca582f0f84adfd6c2",
+        "web/points.js": "c5c153cf5912b170827dfe2a2e833a2d188cbedae3901739d7bdf8be3f2b7a2a",
+        "web/index.html": "d34966cf2f56c99ef792d5d4717fa8586fd5b60524fa7505944a211de42924df",
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
@@ -1557,7 +1557,7 @@
     }
   ],
   "protectedRuntime": {
-    "README.md": "4d666ee7fea2a4fbf8e348ebb1f2c9406b3848ec76eeb4fcd0d774162f4de5c5",
+    "README.md": "c0d043689076f3037065b7d5cbd191bd906773afd223c1d1e03ccba9ec854c83",
     "access_policy.py": "d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955",
     "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
     "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
@@ -1642,9 +1642,9 @@
     "tests/test_market_coverage.py": "571733ebd2f57f306e47f6bbe3653b4f7acb978b87edcfe263f76f20d0edf4e8",
     "tests/test_market_coverage.mjs": "b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e",
     "tests/test_shadow.py": "29bff89723088f1a4905ece9af203727a64f65117168081636c6d69c57c6b42f",
-    "tests/test_model_health.py": "8cd3c7805e17ce47d6c365b520ca9b0ae1b43ab9c2ed961bd91de3089b5efdc2",
+    "tests/test_model_health.py": "ce8e183b0aad56957f98b0c179ecab9dcd52188c5de733926d2e9699cd0675b3",
     "tests/test_expanded_research.py": "c9aec42dbc2088d763837b0e8084a64b52800ec9678c0fbe81f4a6a5528e0343",
-    "tests/test_slate_boost.py": "f062ebe7df54122202fcbf0ae2b503fced5d7b28ce53153427f6d354faa32d3f",
+    "tests/test_slate_boost.py": "7d731c06de67bd333d4b6a51b1dae82a32742782fb837078cd33660641c42474",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
     "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
     "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",

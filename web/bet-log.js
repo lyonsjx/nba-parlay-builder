@@ -29,12 +29,12 @@ function ticketKey(draft){return JSON.stringify({...draft,legs:draft.legs.map(({
 async function api(url,data){return requestJSON(url,{data});}
 export function syncBetLogButton(){
  if(!config)return;
- let fingerprint='',entry=null;
- try{const draft=config.getDraft();fingerprint=ticketKey(draft);entry=loggedByBook[draftBook(draft)];}catch{}
+ let fingerprint='',entry=null,draftError='';
+ try{const draft=config.getDraft();fingerprint=ticketKey(draft);entry=loggedByBook[draftBook(draft)];}catch(error){draftError=error.message;}
  const logged=!!fingerprint&&entry?.fingerprint===fingerprint&&!!entry.betId;
- $('bet-log-save').disabled=saving||!fingerprint;
+ $('bet-log-save').disabled=saving||!fingerprint;$('bet-log-save').title=saving?'Saving this ticket; duplicate submission is blocked.':draftError||'Record this reviewed ticket in your journal. No wager is placed.';$('bet-log-save').setAttribute('aria-describedby','bet-log-save-note');
  $('bet-log-save').textContent=saving?'Saving…':logged?'Review logged bet':'Log this bet';
- $('bet-log-save-note').textContent=logged?'This ticket was already logged. Review it before recording another.':saving?'Saving your ticket…':lastSaveError;
+ $('bet-log-save-note').textContent=logged?'This ticket was already logged. Review it before recording another.':saving?'Saving your ticket…':lastSaveError||draftError;
 }
 function render(){
  const active=bets.filter(b=>!b.archived);

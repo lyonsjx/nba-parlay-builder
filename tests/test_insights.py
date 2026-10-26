@@ -69,6 +69,7 @@ class InsightTests(unittest.TestCase):
    quality.update(json.loads((R/'docs/selected-game-timeout-source-hashes.json').read_text())['sourceHashes'])
    quality.update(json.loads((R/'docs/github-setup-source-hashes.json').read_text())['sourceHashes'])
    quality.update(json.loads((R/'docs/visual-refinement-source-hashes.json').read_text())['sourceHashes'])
+   quality.update(json.loads((R/'docs/ux-intelligence-source-hashes.json').read_text())['sourceHashes'])
    if file in quality:
     self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),quality[file],file);continue
    self.assertEqual(hashlib.sha256((R/file).read_bytes()).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('web_assets.py','tests/test_model_health.py') else authorized[file] if file in ('slate_boost.py','parlay_service.py','web/slate-boost.js') else sha))),file)
@@ -94,6 +95,7 @@ class InsightTests(unittest.TestCase):
    quality.update(json.loads((R/'docs/selected-game-timeout-source-hashes.json').read_text())['sourceHashes'])
    quality.update(json.loads((R/'docs/github-setup-source-hashes.json').read_text())['sourceHashes'])
    quality.update(json.loads((R/'docs/visual-refinement-source-hashes.json').read_text())['sourceHashes'])
+   quality.update(json.loads((R/'docs/ux-intelligence-source-hashes.json').read_text())['sourceHashes'])
    if file!='README.md' and file in quality:
     self.assertEqual(hashlib.sha256(actual).hexdigest(),quality[file],file);continue
    self.assertEqual(hashlib.sha256(actual).hexdigest(),json.loads((R/'docs/portfolio-risk-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/role-monitor-source-hashes.json').read_text())['sourceHashes'].get(file,json.loads((R/'docs/pregame-intelligence-source-hashes.json').read_text())['sourceHashes'].get(file,release[file] if file in ('server.py','tests/test_slate_boost.py','tests/test_postgame.py','README.md') else sha))),file)
