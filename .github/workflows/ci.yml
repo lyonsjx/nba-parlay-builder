@@ -39,6 +39,30 @@ jobs:
         run: python tools/ci.py test
       - name: Portable JavaScript regressions (archived cases run on Black-Box)
         run: python tools/ci.py javascript
+  production-python:
+    name: Production Python worker checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      NBA_ODDS_ENV_PATH: /tmp/courtside-ci-no-credentials.env
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONPATH: .:tests
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install declared runtime dependencies
+        run: python -B -m pip install -r requirements.txt
+      - name: Exercise production-version pipe transfer and schedule boundaries
+        run: python -B -m unittest test_selected_game_worker test_selected_game_lab
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04

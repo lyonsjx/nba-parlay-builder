@@ -20,6 +20,20 @@ class SelectedLabTests(unittest.TestCase):
  def test_no_implicit_slate_optimization_and_readonly_get(self):
   self.lab.maintain();self.assertIsNone(self.lab.report('fanduel')['run']);self.assertEqual(self.scans,[])
   r=self.select();self.assertIsNone(self.lab.last_error,r);self.assertEqual(len(r['run']['games']),1);self.assertEqual(r['gameId'],game(1)['id']);self.assertTrue(all(l['gameId']==r['gameId'] for t in [r['run']['primary'],*r['run']['games'][0]['result']['alternatives']] if t for l in t['legs']));self.assertFalse(r['stale']);self.assertEqual(self.scans,[])
+ def test_http_lab_uses_current_schedule_without_mutating_research_snapshot(self):
+  from automatic_http import attach_automatic
+  from types import SimpleNamespace
+  old={**copy.deepcopy(self.schedule),'fetchedAt':(NOW-timedelta(minutes=8)).isoformat()}
+  research=SimpleNamespace(schedule=old,maintenance=None,health={},state=SimpleNamespace(owns=lambda _:True),owner='fixture')
+  handler=attach_automatic(type('Base',(),{}),self.parlay,self.root,research)
+  self.addCleanup(handler.automatic_executor.shutdown)
+  lab=handler.automatic;lab.clock=lambda:self.now
+  lab.select('fanduel',game(1)['id']);lab.future.result(5)
+  self.assertIsNone(lab.last_error);self.assertTrue(lab.report('fanduel',game(1)['id'])['run']['primary'])
+  self.assertIs(research.schedule,old);self.assertEqual(self.scans,[])
+  # The same boundary still rejects genuinely stale current input.
+  self.schedule['fetchedAt']=old['fetchedAt'];lab.select('fanduel',game(1)['id']);lab.future.result(5)
+  self.assertIn('refreshing',lab.last_error);self.assertTrue(lab.progress['terminal'])
  def test_book_game_cache_keys_and_switch_back_reuses_search(self):
   a=self.select();b=self.select(index=1);c=self.select('bet365',index=1);self.assertNotEqual(a['run']['inputHash'],b['run']['inputHash']);self.assertNotEqual(c['run']['inputHash'],b['run']['inputHash']);again=self.select();self.assertEqual(again['run']['id'],a['run']['id']);self.assertTrue(self.lab.progress['cached']);self.assertEqual(self.lab.report('bet365',game(1)['id'])['run'],None)
  def test_changed_odds_invalidates_and_fresh_copy_revalidates(self):
