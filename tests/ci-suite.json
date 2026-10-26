@@ -19,6 +19,7 @@
     "test_github_setup_audit",
     "test_github_workflow",
     "test_historical_bets",
+    "test_http_burst",
     "test_intelligence_integration_audit",
     "test_interface_review_audit",
     "test_lab_queue",

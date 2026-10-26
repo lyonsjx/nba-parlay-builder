@@ -1625,7 +1625,7 @@
     "verify_expanded_research.py": "ac7d904e0236d84dd2bc5e96d125771055512bf51d7da79a35c87a67564ebdcb",
     "verify_individual_backtest.py": "69ee6c5215ae3812a1963cd049500aa8aa5dc540f6fe7f28fad2efdff2016b47",
     "verify_shadow_pilot.py": "c310c11611b3518690cede93ebdcf9c73ecb7fe72994910cc1d5e008b4874588",
-    "web_assets.py": "cbf2a6363b87546eac1fef484e48a6345358ef542d13d2f4517cf966281300a3",
+    "web_assets.py": "e1728046b81ca6d2bf574d9b30ec48e4d3016a351a79a69380a2de3bbce5c9a8",
     "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
     "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83",
     "ops/courtside-postgame.service": "f93f603a54ee34f526b0910d0b5e49d19e0e7b672ba9633629e85a58e049f475",

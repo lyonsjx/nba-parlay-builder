@@ -62,7 +62,7 @@ jobs:
       - name: Install declared runtime dependencies
         run: python -B -m pip install -r requirements.txt
       - name: Exercise production-version pipe transfer and schedule boundaries
-        run: python -B -m unittest test_selected_game_worker test_selected_game_lab test_lab_queue test_startup_loading
+        run: python -B -m unittest test_selected_game_worker test_selected_game_lab test_lab_queue test_startup_loading test_http_burst
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04
