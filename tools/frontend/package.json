@@ -1,0 +1,7 @@
+{
+  "name": "courtside-frontend-build",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Black-Box/CI only; production serves the verified prebuilt asset record",
+  "devDependencies": {"esbuild": "0.28.2"}
+}

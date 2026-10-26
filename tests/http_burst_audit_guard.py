@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_http_burst(rel,raw):
+ from startup_bundle_audit_guard import before_startup_bundle
+ raw=before_startup_bundle(rel,raw)
  audit=json.loads((ROOT/'docs/http-burst-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw
