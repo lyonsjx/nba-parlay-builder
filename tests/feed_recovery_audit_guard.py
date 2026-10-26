@@ -1,10 +1,10 @@
 """Reverse only the separately recorded FanDuel recovery delta for old audits."""
 import hashlib,json
 from pathlib import Path
+from suggested_cards_audit_guard import before_suggested_cards
 ROOT=Path(__file__).resolve().parents[1]
 def before_feed_recovery(rel,raw):
- from advisor_context_audit_guard import before_advisor_context
- raw=before_advisor_context(rel,raw)
+ raw=before_suggested_cards(rel,raw)
  audit=json.loads((ROOT/'docs/feed-recovery-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw

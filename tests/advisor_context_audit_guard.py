@@ -1,8 +1,10 @@
 """Reverse only the advisor context repair; preserve earlier source evidence."""
 import hashlib,json
 from pathlib import Path
+from reviewed_pair_audit_guard import before_reviewed_pair
 ROOT=Path(__file__).resolve().parents[1]
 def before_advisor_context(rel,raw):
+ raw=before_reviewed_pair(rel,raw,'advisor')
  audit=json.loads((ROOT/'docs/advisor-context-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw

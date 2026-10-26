@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "22e7237a1281c8fd6fc08cb7e02ac69fe7e16629cc46352add67dd3d794d2633",
+        "web/points.js": "919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1530,8 +1530,8 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "22e7237a1281c8fd6fc08cb7e02ac69fe7e16629cc46352add67dd3d794d2633",
-        "web/index.html": "e01b11f15d6bcc59910e02a42a8adbf26eb5bd9d8fcf80185ac3981e69cbf06b",
+        "web/points.js": "919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655",
+        "web/index.html": "09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e",
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "web/betslip-advisor.mjs": "8fb05629b77e88b36fb076424fbbdebf9e7eab0ef94d2fd37cfe53f75df1992c",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
@@ -1674,8 +1674,17 @@
     "audit": "docs/mobile-performance-source-hashes.json",
     "previousAudit": "docs/application-stability-source-hashes.json"
   },
+  "suggestedCardsAudit": {
+    "scope": "Suggested Legs card layout and horizontal navigation only. Ranking, model probabilities, pricing, saved selections and collection behavior are unchanged.",
+    "audit": "docs/suggested-cards-source-hashes.json",
+    "evidence": "reports/suggested-cards-20261026/"
+  },
   "advisorContextAudit": {
     "scope": "Advisor cache reuse validates current forecast provenance independently of historical grid season/type. Freshness, identity, newest-snapshot, eligibility and explicit Apply guards remain. Correct misleading implicit-lock and loading messages. No model, scheduler, settlement, feed-request or selection changes.",
     "audit": "docs/advisor-context-source-hashes.json"
+  },
+  "reviewedPairAudit": {
+    "scope": "Combine the independently reviewed advisor and Suggested Legs repairs without changing their runtime code. Preserve both prior review snapshots and historical guards.",
+    "audit": "docs/reviewed-pair-source-hashes.json"
   }
 }

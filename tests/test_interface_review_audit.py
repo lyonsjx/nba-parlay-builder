@@ -13,3 +13,27 @@ class InterfaceReviewTests(unittest.TestCase):
  def test_unrelated_source_drift_is_rejected(self):
   p='web/md-shell.js'
   with self.assertRaises(AssertionError):before_interface_review(p,(ROOT/p).read_bytes()+b'\n// unrelated change')
+
+class SuggestedCardsTests(unittest.TestCase):
+ def test_exact_scope_preserves_previous_source_and_frozen_models(self):
+  from suggested_cards_audit_guard import before_suggested_cards
+  from reviewed_pair_audit_guard import before_reviewed_pair
+  a=json.loads((ROOT/'docs/suggested-cards-source-hashes.json').read_text())
+  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256(before_reviewed_pair(p,(ROOT/p).read_bytes(),'cards')).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_suggested_cards(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+ def test_unrelated_source_drift_is_rejected(self):
+  from suggested_cards_audit_guard import before_suggested_cards
+  p='web/points.js'
+  with self.assertRaises(AssertionError):before_suggested_cards(p,(ROOT/p).read_bytes()+b'\n// unrelated change')
+
+class ReviewedPairTests(unittest.TestCase):
+ def test_both_reviewed_snapshots_and_frozen_sources_are_preserved(self):
+  from reviewed_pair_audit_guard import before_reviewed_pair
+  a=json.loads((ROOT/'docs/reviewed-pair-source-hashes.json').read_text())
+  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for review,prior in a['reviews'].items():
+   for p,want in prior['priorHashes'].items():
+    self.assertEqual(hashlib.sha256(before_reviewed_pair(p,(ROOT/p).read_bytes(),review)).hexdigest(),want,(review,p))
+    with self.assertRaises(AssertionError):before_reviewed_pair(p,(ROOT/p).read_bytes()+b'\n// unrelated drift',review)

@@ -160,8 +160,8 @@ class SequenceRecoveryTests(unittest.TestCase):
 class FeedRecoveryAuditTests(unittest.TestCase):
  def test_scope_preserves_exact_previous_source_and_frozen_models(self):
   from feed_recovery_audit_guard import before_feed_recovery
+  from suggested_cards_audit_guard import before_suggested_cards
   root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/feed-recovery-source-hashes.json').read_text())
-  from advisor_context_audit_guard import before_advisor_context
-  for path,want in {**audit['sourceHashes'],**audit['preservedFrozen']}.items():self.assertEqual(hashlib.sha256(before_advisor_context(path,(root/path).read_bytes())).hexdigest(),want,path)
+  for path,want in {**audit['sourceHashes'],**audit['preservedFrozen']}.items():self.assertEqual(hashlib.sha256(before_suggested_cards(path,(root/path).read_bytes())).hexdigest(),want,path)
   for path,want in audit['priorHashes'].items():self.assertEqual(hashlib.sha256(before_feed_recovery(path,(root/path).read_bytes())).hexdigest(),want,path)
   with self.assertRaises(AssertionError):before_feed_recovery('fanline_feed.py',(root/'fanline_feed.py').read_bytes()+b'\n# unreviewed drift')
