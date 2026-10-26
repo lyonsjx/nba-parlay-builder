@@ -17,3 +17,11 @@
 .md-app .md-settings-form select[data-ux-density]{min-height:44px;width:100%}
 .md-app .points-panel .market-player-info{display:inline-grid;place-items:center;flex:0 0 44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--md-sys-color-primary)}
 .md-app .points-panel .points-grid .mobile-evidence-row>td{position:static;width:auto;min-width:0;max-width:none}.md-app .mobile-evidence-panel{padding:var(--ux-panel-pad);max-width:560px}.md-app .mobile-evidence-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.md-app .mobile-evidence-panel label{font-size:12px;display:grid;gap:6px}
+
+/* One neutral lifecycle message; closed games are not provider failures. */
+.md-app .ux-session{border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-shape-medium,12px);margin:0 0 var(--ux-section-gap);padding:var(--ux-panel-pad)}
+.md-app .ux-session h3{margin-top:0}.md-app .ux-session summary{min-height:44px;align-content:center;color:var(--md-sys-color-on-surface-variant);font-size:12px;cursor:pointer}
+.md-app[data-market-session=closed]:not([data-market-reference=true]) .points-panel{display:none}
+.md-app[data-market-session=closed] :is(#points-coverage,#live-game,#matchup-rosters,.points-alert,.prop-toolbar .points-board-controls,.md-market-tools,.points-suggestions,#parlay-lab,.points-legend,.points-method,#points-timestamp){display:none!important}
+.md-app[data-market-session=closed] .md-status:has(#points-alert),.md-app[data-market-session=closed] .md-status:has(#boost-slate-status){display:none}
+.md-app[data-market-session=closed] #boost-slate-status{display:none}

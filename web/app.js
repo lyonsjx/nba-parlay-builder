@@ -1,3 +1,4 @@
+import {nextMatchup} from './market-session.mjs';
 import {readContext,resolveContext,rememberContext,contextValidity} from './workspace-context.mjs';
 import {setupSlateBoost} from './slate-boost.js';
 import {setupMobileShell} from './mobile-shell.js';
@@ -15,7 +16,7 @@ let state = {...INITIAL};
 let directory=[], teamList=[], report=null, requestController=null, requestVersion=0, lineTimer=null, toastTimer=null, watchlist=[];
 let slate=null, selectedRoster=null, rosterController=null, rosterVersion=0;
 let slateLoading=false,slateAttempt=0,slateFailed=false;
-let renderedSlateGame='';
+let renderedSlateGame='',explicitGame='';
 let scheduleBets=new Map();
 let builderScroll=0,researchReturnFocus=null;
 let reportStateKey='';
@@ -145,11 +146,13 @@ async function loadTonight() {
     $('slate-date').textContent=`${date} · ${data.games.length} ${data.games.length===1?'game':'games'} · ET`;
     $('slate-status').textContent=data.stale?'Showing a saved schedule for tonight. NBA Stats could not refresh it.':data.games.length?'Choose a matchup to browse both teams’ players.':'No NBA games are scheduled tonight.';
     $('slate-status').hidden=Boolean(data.games.length&&!data.stale);
-    if(state.game){
+    const nextGame=nextMatchup(state.game,data.games,{keepFinished:explicitGame===state.game});
+    if(nextGame&&nextGame!==state.game){void chooseGame(nextGame,{automatic:true});}
+    else if(state.game){
       const game=data.games.find(game=>game.id===state.game);
       if(!game){++rosterVersion;rosterController?.abort();selectedRoster=null;$('matchup-rosters').hidden=true;renderMatchupContext();syncURL();}
       else if(selectedRoster?.game.id===game.id){selectedRoster.game=game;renderMatchupContext();}
-      else void chooseGame(state.game);
+      else void chooseGame(state.game,{automatic:true});
     }
     document.dispatchEvent(new CustomEvent('courtside:slate',{detail:contextValidity(state.game,slate.games)}));renderTonight();
   } catch(error) {
@@ -170,11 +173,13 @@ async function loadTonight() {
 function maybeRefreshTonight(){
   if(document.visibilityState!=='hidden'&&scheduleRefreshDue(slate,slateAttempt,slateFailed))void loadTonight();
 }
-async function chooseGame(gameId) {
+async function chooseGame(gameId,{automatic=false}={}) {
+  if(!automatic)explicitGame=gameId;
   const game=slate?.games.find(game=>game.id===gameId);if(!game)return;
   const version=++rosterVersion;
   rosterController?.abort();rosterController=new AbortController();
   selectedRoster=null;state.game=gameId;syncURL();renderTonight();renderMatchupContext();
+  if(game.status===3){$('matchup-rosters').hidden=true;return;}
   if(report?.segments?.some(segment=>segment.label.startsWith('Tonight vs ')))void update();
   $('matchup-rosters').hidden=false;
   $('roster-title').textContent=`${game.away.abbreviation} @ ${game.home.abbreviation}`;
