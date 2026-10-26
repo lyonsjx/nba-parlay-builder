@@ -1,24 +1,24 @@
 /* Reserved identity geometry; these components do not alter market mechanics. */
 :root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--radius-control:7px;--radius-panel:12px;--tone-positive:#17654b;--tone-warning:#8a5317;--tone-unavailable:#657780}
 .team-mark,.player-avatar{position:relative;display:inline-flex;flex:0 0 var(--identity-size);width:var(--identity-size);height:var(--identity-size);align-items:center;justify-content:center;vertical-align:middle;overflow:hidden;box-sizing:border-box}
-.team-mark{color:#263f49;border-radius:5px;background:#f3f6f6;border:1px solid #dee6e7;box-shadow:inset 0 -2px var(--team-accent)}
+.team-mark{color:var(--md-sys-color-secondary);border-radius:5px;background:var(--md-sys-color-surface-container-low);border:1px solid var(--md-sys-color-outline-variant);box-shadow:var(--md-elevation-1)}
 .team-mark.has-asset{background:transparent;border-color:transparent;box-shadow:none}
-.player-avatar{border-radius:50%;background:#e9f0ee;border:1px solid #d9e6df;color:#28564b}
+.player-avatar{border-radius:50%;background:var(--md-sys-color-surface-container-low);border:1px solid var(--md-sys-color-outline-variant);color:var(--md-sys-color-primary)}
 .team-mark>.identity-fallback,.player-avatar>.identity-fallback{font:700 calc(var(--identity-size) * .3)/1 system-ui,sans-serif;letter-spacing:-.03em;text-align:center}
 .team-mark img,.player-avatar img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .team-mark img{object-fit:contain}.player-avatar img{object-fit:cover;object-position:50% 0%}
 .is-loaded>img{opacity:1}.is-loaded>.identity-fallback{visibility:hidden}
 .player-identity{display:inline-flex;align-items:center;gap:var(--space-2);min-width:0;max-width:100%;vertical-align:middle;text-align:left}
 .identity-copy{min-width:0;white-space:normal;overflow-wrap:anywhere}.identity-copy>small{display:block;margin-top:2px}
-.team-badge{display:inline-flex;align-items:center;gap:var(--space-1);vertical-align:middle;font-size:11px;line-height:18px;letter-spacing:.035em;font-weight:500;color:#4f6771}
-.matchup-identity{display:inline-flex;align-items:center;gap:var(--space-2);vertical-align:middle;white-space:nowrap}.matchup-identity>span{display:inline-flex;align-items:center;gap:var(--space-1)}.matchup-identity>small{font-weight:400;color:#82969a;font-size:10px}.matchup-identity em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.team-badge{display:inline-flex;align-items:center;gap:var(--space-1);vertical-align:middle;font-size:11px;line-height:18px;letter-spacing:.035em;font-weight:500;color:var(--md-sys-color-on-surface-variant)}
+.matchup-identity{display:inline-flex;align-items:center;gap:var(--space-2);vertical-align:middle;white-space:nowrap}.matchup-identity>span{display:inline-flex;align-items:center;gap:var(--space-1)}.matchup-identity>small{font-weight:400;color:var(--md-sys-color-on-surface-variant);font-size:10px}.matchup-identity em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
 .identity-odds{font-variant-numeric:tabular-nums;white-space:nowrap}.identity-odds.is-long{font-size:.9em}
 .game-matchup .matchup-identity{width:100%;justify-content:space-between;gap:6px;font-size:13px}.tonight-game .team-mark{--identity-size:32px!important}.tonight-game .matchup-identity>span{gap:5px}
 .player-research-link{display:inline-flex;align-items:center;gap:6px;max-width:100%;text-align:left;min-width:0}.player-research-link .identity-copy{min-width:0}.player-research-link>.team-mark{margin-left:2px}
 .market-player-cell>.player-avatar{margin-right:6px}.market-player-cell .team-badge{font-size:10px}
 .lab-legs .player-identity{font-weight:650}.lab-legs strong>b{display:inline-block;margin-top:3px}.lab-primary-context .matchup-identity{margin-right:4px}
 .bet-record h3>.matchup-identity{margin-right:8px}.bet-record-legs .player-identity{max-width:100%}
-.player-initials:has(.player-avatar){background:none;border:0;padding:0;width:48px;height:48px;flex:0 0 48px}.research-profile-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted,#586b74)}
+.player-initials:has(.player-avatar){background:none;border:0;padding:0;width:48px;height:48px;flex:0 0 48px}.research-profile-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted,var(--md-sys-color-on-surface-variant))}
 .media-credits-link{white-space:nowrap}.mobile-nav svg{display:block;width:21px;height:21px}.roster-team-heading .team-mark{flex-shrink:0}
 @media(max-width:900px){
  .tonight-game .team-mark{--identity-size:28px!important}.tonight-game .game-matchup{min-height:32px}.game-matchup .matchup-identity{font-size:12px}
@@ -30,8 +30,8 @@
 }
 @media(prefers-reduced-motion:reduce){.team-mark img,.player-avatar img{transition:none}}
 
-.roster-player-name{display:inline-flex;align-items:center;gap:6px;min-width:0}.lab-legs strong{min-width:0}.lab-legs strong>b{font-size:12px;color:#14664f}
+.roster-player-name{display:inline-flex;align-items:center;gap:6px;min-width:0}.lab-legs strong{min-width:0}.lab-legs strong>b{font-size:12px;color:var(--md-sys-color-primary)}
 
 #live-game:not([open]) .team-mark{--identity-size:20px!important}#live-game:not([open]) .matchup-identity{gap:4px;font-size:12px}
 
-.court-wordmark{display:inline-flex;align-items:center;gap:8px;font:750 18px/1 system-ui,sans-serif;letter-spacing:.3px;color:white}.court-wordmark svg{width:26px;height:26px;flex:0 0 26px;stroke:#e66f42;stroke-width:1.6}
+.court-wordmark{display:inline-flex;align-items:center;gap:8px;font:750 18px/1 system-ui,sans-serif;letter-spacing:.3px;color:var(--md-sys-color-on-surface)}.court-wordmark svg{width:26px;height:26px;flex:0 0 26px;stroke:var(--md-sys-color-error);stroke-width:1.6}

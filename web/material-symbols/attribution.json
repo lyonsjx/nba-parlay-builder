@@ -1,0 +1,67 @@
+{
+  "calendar_today": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/calendar_today/materialsymbolsoutlined/calendar_today_24px.svg",
+    "sha256": "ed114259f3b2bd3023f6bc73e8ed288d3825a0ebc22ca930e201dbc1fc85337e",
+    "license": "Apache-2.0"
+  },
+  "receipt_long": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/receipt_long/materialsymbolsoutlined/receipt_long_24px.svg",
+    "sha256": "03ac9b0db2cf67cdb561a10403e6bda20b54b72fbeb1e16bcb86ea9f7f3189de",
+    "license": "Apache-2.0"
+  },
+  "monitoring": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/monitoring/materialsymbolsoutlined/monitoring_24px.svg",
+    "sha256": "436ec6895417dc7ed12521f77476d7b46b02dac82c04c6d8da00bfc8e533de1c",
+    "license": "Apache-2.0"
+  },
+  "person_search": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/person_search/materialsymbolsoutlined/person_search_24px.svg",
+    "sha256": "12193e75c95417e7325737e95cca1d6c8c825875d61d7b1905b3373e62b6cec0",
+    "license": "Apache-2.0"
+  },
+  "query_stats": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/query_stats/materialsymbolsoutlined/query_stats_24px.svg",
+    "sha256": "7785a09b66520a87d6231b4687f9b5e0961a5c5311cfd10193cf75a06a3495eb",
+    "license": "Apache-2.0"
+  },
+  "settings": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/settings/materialsymbolsoutlined/settings_24px.svg",
+    "sha256": "6aebb4a88b40a5bf1ce378ca532e4a885aedc402a0574562c6ed4ded03360fd2",
+    "license": "Apache-2.0"
+  },
+  "search": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/search/materialsymbolsoutlined/search_24px.svg",
+    "sha256": "46d4ab85eba6eb4fe7c9a9a4c4db2fdf8fa9cc74c1f398ac72e7d872d490dd4c",
+    "license": "Apache-2.0"
+  },
+  "menu": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/menu/materialsymbolsoutlined/menu_24px.svg",
+    "sha256": "30f1250c0ee5bfc0c4eaf6d4f2b4c25701b84c55af69929e93a5e751084f224d",
+    "license": "Apache-2.0"
+  },
+  "close": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/close/materialsymbolsoutlined/close_24px.svg",
+    "sha256": "a82592b0faa0b104a4d4b0530bb05c6a4bfed5728f5aad03ae8e7a19f32b5511",
+    "license": "Apache-2.0"
+  },
+  "tune": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/tune/materialsymbolsoutlined/tune_24px.svg",
+    "sha256": "b1a4320c966b3f7c421bf3dad47cabdb1ac8a18c1dfff1d8a51236beb2aa697e",
+    "license": "Apache-2.0"
+  },
+  "refresh": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/refresh/materialsymbolsoutlined/refresh_24px.svg",
+    "sha256": "e56d7ee330abd6d410cca7778419c524cebacf300c3b6e1b97ca9d0f3c3c1f7c",
+    "license": "Apache-2.0"
+  },
+  "science": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/science/materialsymbolsoutlined/science_24px.svg",
+    "sha256": "8798e7d12cc1eac54595c2b4a28a9eabbdfe23f6735cb4cdf9f74ce3943949c2",
+    "license": "Apache-2.0"
+  },
+  "chevron_right": {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/chevron_right/materialsymbolsoutlined/chevron_right_24px.svg",
+    "sha256": "f6b777ee0ce9059b5f8eea987d813ab12c4f309ba431063153841c742e668ac0",
+    "license": "Apache-2.0"
+  }
+}

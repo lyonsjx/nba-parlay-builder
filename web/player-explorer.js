@@ -1,3 +1,4 @@
+import {mountPlayerView} from './md-player-view.mjs';
 import {requestJSON} from './workflow-client.mjs';
 import {mountTiming} from './milestone-timing.js';
 import {mountHeatmaps} from './milestone-heatmaps.js';
@@ -16,7 +17,7 @@ function syncURL(){const p=new URLSearchParams(location.search);p.set('player',i
 function chart(games,key,threshold,pid){
  if(!games.length)return '<p class="note">No verified earlier appearances in this sample.</p>';
  const gs=[...games].reverse(),w=360,h=140,left=25,bottom=116,max=Math.max(1,...gs.map(g=>g[key]),threshold||0)*1.12,scale=v=>bottom-v/max*96,step=330/gs.length;
- return `<svg class="pe-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(key)} by completed appearance"><title>${esc(key)} history · ${gs.length} unique appearances</title><text x="0" y="18">${fmt(max,0)}</text><text x="12" y="117">0</text>${threshold?`<line x1="25" x2="355" y1="${scale(threshold)}" y2="${scale(threshold)}" stroke="#178362" stroke-dasharray="4 3"/><text x="355" y="${Math.max(12,scale(threshold)-4)}" text-anchor="end">${threshold}+</text>`:''}${gs.map((g,i)=>`<g role="button" tabindex="0" data-pe-game="${esc(pid+':'+g.id)}" aria-label="${esc(g.date+' vs '+g.opponent+': '+g[key]+' '+key+', '+g.MIN+' minutes')}"><rect x="${left+i*step+1}" y="${scale(g[key])}" width="${Math.max(1,step-2)}" height="${Math.max(1,bottom-scale(g[key]))}" rx="1" fill="${threshold&&g[key]>=threshold?'#148569':'#b8cbd0'}"><title>${esc(g.date+' · '+g.team+' '+g.venue+' vs '+g.opponent+' · '+g[key]+' '+key+' · '+fmt(g.MIN)+' MIN')}</title></rect></g>`).join('')}<text x="25" y="134">${gs[0].date.slice(5)}</text><text x="355" y="134" text-anchor="end">${gs.at(-1).date.slice(5)}</text></svg>`;
+ return `<svg class="pe-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(key)} by completed appearance"><title>${esc(key)} history · ${gs.length} unique appearances</title><text x="0" y="18">${fmt(max,0)}</text><text x="12" y="117">0</text>${threshold?`<line x1="25" x2="355" y1="${scale(threshold)}" y2="${scale(threshold)}" stroke="var(--md-sys-color-primary)" stroke-dasharray="4 3"/><text x="355" y="${Math.max(12,scale(threshold)-4)}" text-anchor="end">${threshold}+</text>`:''}${gs.map((g,i)=>`<g role="button" tabindex="0" data-pe-game="${esc(pid+':'+g.id)}" aria-label="${esc(g.date+' vs '+g.opponent+': '+g[key]+' '+key+', '+g.MIN+' minutes')}"><rect x="${left+i*step+1}" y="${scale(g[key])}" width="${Math.max(1,step-2)}" height="${Math.max(1,bottom-scale(g[key]))}" rx="1" fill="${threshold&&g[key]>=threshold?'var(--md-sys-color-primary)':'var(--md-sys-color-outline)' }"><title>${esc(g.date+' · '+g.team+' '+g.venue+' vs '+g.opponent+' · '+g[key]+' '+key+' · '+fmt(g.MIN)+' MIN')}</title></rect></g>`).join('')}<text x="25" y="134">${gs[0].date.slice(5)}</text><text x="355" y="134" text-anchor="end">${gs.at(-1).date.slice(5)}</text></svg>`;
 }
 function statBox(s,label){return `<div class="pe-summary"><div><span>${esc(label)} mean</span><b>${fmt(s.mean)}</b></div><div><span>Median</span><b>${fmt(s.median)}</b></div><div><span>Sample SD</span><b>${fmt(s.sd)}</b></div><div class="is-hit"><span>${target()}+ hit rate</span><b>${pct(s.hitRate)}</b></div></div>`;}
 function playerHTML(p){
@@ -45,6 +46,7 @@ function render(){
  const a=data.research['contextual-milestones'],m=data.research['expected-minutes'];$('pe-research-content').innerHTML=`<p><b>Matchup-adjusted study</b> · ${esc(a.period||'Unavailable')}</p><table><tr><th>Category</th><th>Retrospective evidence</th><th>Milestones</th></tr>${Object.entries(a.categories||{}).map(([k,v])=>`<tr><td>${esc(METRICS[k]||k)}</td><td>${esc(v.label||'Unknown')}</td><td>${v.n??'—'}</td></tr>`).join('')}</table><p><b>Expected-minutes study</b> · ${esc(m.period||'Unavailable')}<br>Selected historical baseline: ${esc(m.minutes?.selected||'Unavailable')}. MAE ${fmt(m.minutes?.error?.mae,2)} min; RMSE ${fmt(m.minutes?.error?.rmse,2)} min.<br>${esc(m.minutes?.participationWarning||'')}</p><p class="pe-warning">${esc(data.historicalWarning||'These are retrospective research results, not prospective proof.')}</p><a href="/model-health.html#individual">Inspect Model Health →</a>`;
  mountHeatmaps($('pe-profiles'),data,{metric,venue:$('pe-venue').value});
  mountTiming($('pe-profiles'),data,{metric});
+ mountPlayerView($('pe-profiles'));
  syncURL();
 }
 async function fetchJSON(url,signal){return requestJSON(url,{signal,timeoutMs:15000});}
@@ -68,7 +70,16 @@ for(const id of ['pe-window','pe-venue'])$(id).addEventListener('change',render)
 $('pe-target').addEventListener('change',()=>{$('pe-target').value=target();render();});
 $('pe-player').addEventListener('change',()=>{ids=[$('pe-player').value,...ids.slice(1).filter(p=>p!==$('pe-player').value)];load();});
 $('pe-compare').addEventListener('change',()=>{ids=[ids[0],$('pe-compare').value].filter(Boolean);load();});
-$('pe-search').addEventListener('input',syncPlayers);
+let directory=null,directoryRequest=null;
+$('pe-search').addEventListener('input',async()=>{
+ if(data){syncPlayers();return;}
+ if(!$('pe-search').value.trim())return;
+ try{directoryRequest||=fetchJSON('/api/players');directory||=await directoryRequest;
+ const term=$('pe-search').value.trim().toLowerCase(),rows=(directory.players||[]).filter(p=>(p.full_name||p.name||'').toLowerCase().includes(term)).slice(0,20);
+ $('pe-player').replaceChildren(new Option('Choose a player',''),...rows.map(p=>new Option(p.full_name||p.name,String(p.id))));
+ $('pe-status').textContent=rows.length?'Choose a matching NBA player to open verified research.':'No matching player in the saved NBA directory.';
+ }catch{$('pe-status').textContent='The player directory is unavailable. Open a player from Tonight.';directoryRequest=null;}
+});
 $('pe-heatmaps-open').addEventListener('click',e=>{e.preventDefault();document.querySelectorAll('.mh-panel').forEach(p=>p.open=true);document.querySelector('.mh-panel')?.scrollIntoView({block:'start',behavior:'auto'});});
 $('pe-book').addEventListener('change',()=>{book=$('pe-book').value;load(false);});
 $('pe-profiles').addEventListener('click',e=>{const n=e.target.closest('[data-target]');if(n){$('pe-target').value=n.dataset.target;render();return;}const g=e.target.closest('[data-pe-game]');if(g){const [pid,gid]=g.dataset.peGame.split(':'),p=data.profiles.find(p=>p.id===pid),row=[...p.current,...p.previous].find(r=>r.id===gid);if(row)document.querySelector(`[data-chart-detail="${CSS.escape(pid)}"]`).textContent=`${row.date} · ${row.team} ${row.venue==='home'?'vs':'@'} ${row.opponent} · ${row[metric]} ${metric} · ${fmt(row.MIN)} MIN`;}});

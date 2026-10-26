@@ -1077,3 +1077,23 @@ verification must be recorded separately: desktop WebKit and CPU-throttled mobil
 emulation do not establish iPhone Safari performance. See
 `reports/application-stability/mobile-performance-after.md` for measured results,
 network routes, reproducibility and remaining verification limits.
+
+## Courtside Material 3 interface
+
+The shared application shell now follows the approved charcoal reference, with
+Tonight, My Slip, Results, Players and Insights. Wide screens retain the original
+single slip in a right panel; narrower screens open the same slip in a keyboard
+accessible drawer. Research tools remain available through contextual navigation
+and **More**. Players has Overview, Splits, Matchup, Props and Timing tabs.
+
+`web/md-tokens.css` defines colour, typography, shape, spacing, elevation and motion;
+`web/md-components.css` defines shared controls; `web/md-layout.css` owns responsive
+composition. `web/md-shell.js` owns navigation/theme/drawer presentation only.
+Google Material Symbols are bundled with their Apache 2.0 attribution. Dark mode
+is the default; workspace settings retain a coherent light mode.
+
+The interface preserves existing market, probability, optimizer, quote, wager,
+settlement and research controllers. Mockup figures and wager-placement actions
+are not copied into the product. The schedule continues to show the real supported
+NBA slate. See `reports/material3-redesign/completion.md` for screenshots,
+verification, performance measurements and deployment evidence.
