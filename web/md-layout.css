@@ -53,3 +53,5 @@ body.md-app{--mobile-shell-height:0px;padding:0 0 0 var(--md-rail-width);min-wid
 @media(max-width:767px){.md-app #courtside-data-quality .dq-pill{min-height:44px;padding:6px 8px;background:transparent;border:0}.md-app #courtside-data-quality .dq-panel{position:fixed;top:60px;right:12px;max-height:calc(100dvh - 150px)}.md-app .points-grid [data-market-info]{min-height:44px;min-width:32px}.md-app .points-grid .pregame-context:not(.pregame-out):not(.pregame-conflict)>summary{min-height:28px;background:transparent}}
 .md-app .db-heading>div{flex:1;min-width:0}.md-app .db-heading h2{white-space:nowrap}.md-app .db-heading select{width:150px;max-width:150px;flex:0 0 150px}.md-app .db-money{padding:8px;margin:10px 0}.md-app .db-money>div{padding:6px 10px}.md-app .db-summary{margin-top:10px}
 @media(max-width:767px){.md-app .db-heading select{width:134px;max-width:134px;flex-basis:134px}.md-app .db-heading h2{font-size:16px}}
+
+@media(min-width:768px) and (max-width:1279px){.md-app .md-rail nav a>span{display:grid}.md-app .md-rail nav a>b{display:none}}
