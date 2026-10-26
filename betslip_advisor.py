@@ -20,6 +20,16 @@ METRICS=(*CORE,'PRA','PR','PA','RA','STL','BLK','TOV')
 def utc():return datetime.now(timezone.utc)
 def canonical(v):return json.dumps(v,sort_keys=True,separators=(',',':'),allow_nan=False)
 def digest(v):return hashlib.sha256(canonical(v).encode()).hexdigest()
+def advisor_board_verified(board,game,day,season,kind,book,metric,now):
+    # UI season/type describe the historical grid, not the forecast. Reuse a
+    # different display context only when the board AND every row attest to
+    # the current forecast context. Keep the shared price/identity guards.
+    if board and (board.get('season')!=season or board.get('seasonType')!=kind):
+        expected=model_context(day,game)
+        contexts=[board.get('model') or {},*(r.get('recommendation') or {} for r in board.get('rows',[]))]
+        if any(any(context.get(key)!=value for key,value in expected.items()) for context in contexts):return False
+        season=board.get('season');kind=board.get('seasonType')
+    return board_verified(board,game,day,season,kind,book,metric,now)
 def discovery_only(payload,node):
     # ParlayService's collection lifecycle is reused, but no ticket is generated
     # or captured in either shadow cohort during an advisor market scan.
@@ -134,7 +144,7 @@ class AdvisorService:
                 prior=self.prior_boards(day,book)
                 for metric in CORE:
                     choices=prior.get((gid,metric),[]);b=max(choices,key=lambda b:observation_time(b,now)) if choices else None
-                    valid=board_verified(b,game,day,season,kind,book,metric,self.clock())
+                    valid=advisor_board_verified(b,game,day,season,kind,book,metric,self.clock())
                     coverage.append({'gameId':gid,'metric':metric,'status':('ready' if b.get('rows') else 'empty') if valid else 'unavailable','pricesAt':b.get('pricesAt') if b else None})
                     if valid:boards.append(b)
             elif not read_only:
@@ -178,7 +188,7 @@ class AdvisorService:
                     reason=self.guard()
                     if reason:raise BlockingIOError(reason)
                     choices=priors.get((gid,metric),[]);b=max(choices,key=lambda b:observation_time(b,self.clock())) if choices else None
-                    if not board_verified(b,game,day,season,kind,book,metric,self.clock()):
+                    if not advisor_board_verified(b,game,day,season,kind,book,metric,self.clock()):
                         if self.cache_only:b=None
                         else:b,_=self.parlay.scanner(game,metric,day,season,kind,book,{'marketWorkers':1,'marketTimeoutSeconds':30,'minimumLeadSeconds':0},j['cancel'].is_set)
                     if b:boards.append(b)
@@ -254,7 +264,7 @@ class AdvisorService:
             if leg.get('priceStale') or leg.get('offerUnavailable') or not quote_is_fresh(leg.get('checkedAt') or leg.get('updatedAt'),self.clock()):raise ValueError('A price is stale or unavailable; analyze again')
             choices=priors.get((gid,leg['metric']),[])
             b=max(choices,key=lambda b:observation_time(b,self.clock())) if choices else None
-            if not b or not board_verified(b,game,schedule['date'],schedule['season'],model_context(schedule['date'],game)['seasonType'],book,leg['metric'],self.clock()):raise ValueError('Market availability cannot be verified; analyze again')
+            if not advisor_board_verified(b,game,schedule['date'],schedule['season'],model_context(schedule['date'],game)['seasonType'],book,leg['metric'],self.clock()):raise ValueError('Market availability cannot be verified; analyze again')
             newest=next((l for l in b.get('rows',[]) if contract(l)==contract(leg)),None)
             if not newest or any(newest.get(k)!=leg.get(k) for k in ('american','decimal','recommendation')) or bool(newest.get('offerUnavailable')) or bool(newest.get('priceStale')):raise ValueError('Market prices or probabilities changed; analyze again')
         from parlay_service import node_optimize
