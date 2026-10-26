@@ -14,6 +14,7 @@ const METRICS = [
 const INITIAL = {player:'1630567',season:'2025-26',type:'Regular Season',metric:'PTS',window:'10',venue:'all',opponent:'',line:'',game:'',prop:'PTS',book:'fanduel',view:'builder'};
 let state = {...INITIAL};
 let directory=[], teamList=[], report=null, requestController=null, requestVersion=0, lineTimer=null, toastTimer=null, watchlist=[];
+let directoryReady=false,directoryPromise=null,directoryError='';
 let slate=null, selectedRoster=null, rosterController=null, rosterVersion=0;
 let slateLoading=false,slateAttempt=0,slateFailed=false;
 let renderedSlateGame='',explicitGame='';
@@ -25,7 +26,7 @@ const fixed = (value,digits=1) => value == null ? '—' : Number(value).toFixed(
 const metricName = () => METRICS.find(m=>m[0]===state.metric)?.[1] || 'Points';
 const shortMetric = () => ({FG3M:'3PM',PRA:'PRA',PR:'PR',PA:'PA',RA:'RA'}[state.metric] || state.metric);
 const dateLabel = date => new Date(date+'T12:00:00Z').toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'America/Toronto'});
-const player = () => directory.find(p=>String(p.id)===state.player);
+const player = () => directory.find(p=>String(p.id)===state.player)||(String(report?.player?.id)===state.player?report.player:null);
 function notify(message) { $('toast').textContent=message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2700); }
 function setStatus(message,error=false) { $('status').textContent=message; $('status').classList.toggle('error',error); }
 function configKey(config) { return JSON.stringify(Object.fromEntries(Object.keys(INITIAL).filter(k=>k!=='view').map(k=>[k,String(config[k]??'')]))); }
@@ -54,6 +55,7 @@ function switchView(view,push=true){
   }
 }
 function openResearch(id,metric){
+  void loadDirectory();
   if(id){
     const changed=state.player!==id||state.metric!==(metric||state.prop);
     state.player=id;state.metric=metric||state.prop;state.line='';state.venue='all';state.opponent='';
@@ -306,7 +308,31 @@ function renderChart(games,summary,hasLine) {
   $('chart').onclick=showGame;$('chart').onfocusin=showGame;$('chart').onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();showGame(event);}};
   $('chart').setAttribute('aria-label',`${metricName()} across ${games.length} games. Average ${fixed(summary.mean)}, low ${summary.low}, high ${summary.high}.`);
 }
+async function loadDirectory(){
+  if(directoryReady)return;
+  if(directoryPromise)return directoryPromise;
+  directoryError='';
+  directoryPromise=(async()=>{
+    try{
+      const response=await fetch('/api/players',{signal:AbortSignal.timeout(25000)});
+      if(!response.ok)throw new Error('Player directory could not load.');
+      const data=await response.json();
+      if(!Array.isArray(data.players))throw new Error('Player directory could not load.');
+      const merged=new Map(directory.map(p=>[String(p.id),p]));
+      for(const p of data.players)merged.set(String(p.id),p);
+      directory=[...merged.values()].sort((a,b)=>a.full_name.localeCompare(b.full_name));directoryReady=true;
+      if(state.view==='research')renderControls();
+    }catch(error){directoryError=error.name==='TimeoutError'?'Player search is taking too long.':error.message;}
+    finally{directoryPromise=null;if($('player-dialog').open)renderPlayers();}
+  })();
+  return directoryPromise;
+}
 function renderPlayers() {
+  if(!directoryReady){
+    $('directory-note').textContent=directoryError||'Loading player search…';
+    $('player-results').innerHTML=directoryError?'<button type="button" id="directory-retry" class="button-outline">Retry player search</button>':'<div class="empty-chart">Loading players…</div>';
+    $('directory-retry')?.addEventListener('click',()=>{void loadDirectory();renderPlayers();});return;
+  }
   const query=$('player-search').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const active=$('active-only').checked;
   const results=directory.filter(p=>(!active||p.is_active)&&p.full_name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query));
@@ -355,7 +381,7 @@ async function init() {
   $('roster-close').addEventListener('click',()=>{++rosterVersion;rosterController?.abort();state.game='';selectedRoster=null;$('matchup-rosters').hidden=true;renderTonight();update();});
   $('matchup-opponent').addEventListener('click',()=>{const context=matchupContext();if(context){state.opponent=context.opponent.abbreviation;update();}});
   $('matchup-venue').addEventListener('click',()=>{const context=matchupContext();if(context){state.venue=context.side;update();}});
-  $('player-open').addEventListener('click',()=>{renderPlayers();$('player-dialog').showModal();$('player-search').focus();});
+  $('player-open').addEventListener('click',()=>{void loadDirectory();renderPlayers();$('player-dialog').showModal();$('player-search').focus();});
   $('player-search').addEventListener('input',renderPlayers);$('active-only').addEventListener('change',renderPlayers);
   document.querySelectorAll('.close-dialog').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
@@ -368,8 +394,8 @@ async function init() {
   new ResizeObserver(()=>{if(report)renderChart(report.games,report.summary,state.line!==''&&Number.isFinite(Number(state.line)));}).observe($('chart'));
   loadWatchlist();
   try {
-    const r=await fetch('/api/players');if(!r.ok)throw new Error('Player directory could not load.');const d=await r.json();
-    directory=d.players.sort((a,b)=>a.full_name.localeCompare(b.full_name));teamList=d.teams;
+    const r=await fetch('/api/bootstrap',{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error('App configuration could not load. Refresh to retry.');const d=await r.json();
+    teamList=d.teams;
     const currentYear=Number(d.currentSeason.slice(0,4));
     $('season').innerHTML=Array.from({length:15},(_,i)=>{const y=currentYear-i;const season=`${y}-${String(y+1).slice(-2)}`;return `<option value="${season}">${season}${i===0?' · current':''}</option>`;}).join('');
     $('opponent').innerHTML='<option value="">All opponents</option>'+[...teamList].sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(t=>`<option value="${t.abbreviation}">${escape(t.full_name)}</option>`).join('');
@@ -377,7 +403,7 @@ async function init() {
       const url=new URLSearchParams(location.search);
       state={...INITIAL,...Object.fromEntries(Object.entries(resolveContext(location.search,readContext().value)).filter(([k])=>Object.hasOwn(INITIAL,k))),season:`${currentYear-1}-${String(currentYear).slice(-2)}`};
       for(const key of Object.keys(INITIAL))if(url.has(key))state[key]=url.get(key);
-      if(!directory.some(p=>String(p.id)===state.player))state.player=INITIAL.player;
+      if(!/^\d+$/.test(state.player)||(directoryReady&&!directory.some(p=>String(p.id)===state.player)))state.player=INITIAL.player;
       if(!METRICS.some(m=>m[0]===state.metric))state.metric='PTS';
       if(![...$('season').options].some(o=>o.value===state.season))state.season=`${currentYear-1}-${String(currentYear).slice(-2)}`;
       if(!d.propCategories.some(c=>c.metric===state.prop))state.prop='PTS';
@@ -398,6 +424,7 @@ async function init() {
     setInterval(maybeRefreshTonight,30000);
     document.addEventListener('visibilitychange',maybeRefreshTonight);
     window.addEventListener('focus',maybeRefreshTonight);
+    if(state.view==='research')void loadDirectory();
     await update();
   } catch(error){setStatus(error.message,true);$('points-status').textContent=error.message;$('points-alert').textContent=error.message;$('points-alert').hidden=false;renderControls();renderReport();}
 }

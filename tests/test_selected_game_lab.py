@@ -44,14 +44,14 @@ class SelectedLabTests(unittest.TestCase):
   self.priors['fanduel'][(game(1)['id'],'AST')][0]['pricesAt']=(NOW-timedelta(minutes=20)).isoformat()
   self.priors['fanduel'][(game(1)['id'],'AST')][0]['rows'][0]['checkedAt']=(NOW-timedelta(minutes=20)).isoformat()
   self.select();self.assertEqual([(g,m,b) for g,m,b,c in self.scans],[(game(1)['id'],'AST','fanduel')]);self.assertTrue(self.scans[0][3]['automatic']);self.lab.maintain();self.assertEqual(len(self.scans),1)
- def test_switch_during_search_cannot_publish_old_game(self):
+ def test_another_viewer_does_not_cancel_first_game(self):
   import selected_game_worker
   from unittest.mock import patch
   original=selected_game_worker.solve
   def changed(rows,c,node,remaining,cancel):self.lab.select('fanduel',game(2)['id']);return original(rows,c,node,remaining,lambda:False)
   self.lab.select('fanduel',game(1)['id'])
   with patch('selected_game_worker.solve',side_effect=changed):self.lab.maintain()
-  self.assertIsNone(self.lab.report('fanduel',game(1)['id'])['run']);self.lab.maintain();self.assertTrue(self.lab.report('fanduel',game(2)['id'])['run'])
+  self.assertTrue(self.lab.report('fanduel',game(1)['id'])['run']);self.lab.maintain();self.assertTrue(self.lab.report('fanduel',game(2)['id'])['run'])
  def test_started_game_and_saved_lock_other_game_not_actionable(self):
   self.games[0]['status']=2;r=self.select();self.assertIsNone(r['run']);self.assertIn('pregame',r['error'])
   self.games[0]['status']=1;lock=self.priors['fanduel'][(game(2)['id'],'PTS')][0]['rows'][0];self.lab.save('fanduel',{'lockedLegs':[lock]});r=self.select();self.assertIn('another game',r['error'])
@@ -68,7 +68,7 @@ class SelectedLabTests(unittest.TestCase):
   def occupied():started.set();barrier.wait(2)
   pool.submit(occupied);started.wait(1);self.lab.dispatch=pool.submit
   self.lab.select('fanduel',game(1)['id']);self.lab.select('bet365',game(2)['id']);self.lab.select('fanduel',game(2)['id']);barrier.set();self.lab.future.result(5)
-  self.assertTrue(self.lab.report('fanduel',game(2)['id'])['run']);self.assertIsNone(self.lab.report('fanduel',game(1)['id'])['run'])
+  self.assertTrue(self.lab.report('fanduel',game(2)['id'])['run']);self.assertTrue(self.lab.report('fanduel',game(1)['id'])['run']);self.assertTrue(self.lab.report('bet365',game(2)['id'])['run'])
  def test_late_scratch_invalidates_cached_search_without_adjusting_probability(self):
   r=self.select();t=r['run']['primary'];pid=t['legs'][0]['playerId'];original=t['legs'][0]['recommendation']['estimatedHit']
   def context(row,game=None):
@@ -77,9 +77,9 @@ class SelectedLabTests(unittest.TestCase):
    return row
   self.parlay.context=context;self.assertTrue(self.lab.report('fanduel',game(1)['id'])['stale'])
   with self.assertRaisesRegex(ValueError,'Out'):self.lab.verify(r['run']['id'],t['id'])
-  self.lab.maintain();run=self.lab.report('fanduel',game(1)['id'])['run'];self.assertTrue(all(l['playerId']!=pid for candidate in [run['primary'],*run['games'][0]['result']['alternatives']] if candidate for l in candidate['legs']));self.assertEqual(t['legs'][0]['recommendation']['estimatedHit'],original)
+  self.lab.select('fanduel',game(1)['id']);self.lab.maintain();run=self.lab.report('fanduel',game(1)['id'])['run'];self.assertTrue(all(l['playerId']!=pid for candidate in [run['primary'],*run['games'][0]['result']['alternatives']] if candidate for l in candidate['legs']));self.assertEqual(t['legs'][0]['recommendation']['estimatedHit'],original)
  def test_transport_context_checks_do_not_append_research_runs(self):
-  r=self.select();self.parlay.context=lambda row,game=None:{**row,'pregame':{'assessedAt':self.now.isoformat(),'availability':{'status':'Unknown'}}};self.now+=timedelta(seconds=1);self.lab.maintain()
+  r=self.select();self.parlay.context=lambda row,game=None:{**row,'pregame':{'assessedAt':self.now.isoformat(),'availability':{'status':'Unknown'}}};self.now+=timedelta(seconds=1);self.lab.select('fanduel',game(1)['id']);self.lab.maintain()
   self.assertIsNone(self.lab.last_error);self.assertEqual(self.lab.progress['outcome'],'ready');self.assertTrue(self.lab.progress['cached'])
   self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])
   self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['primary']['legs'][0]['pregame']['availability']['status'],'Unknown')
@@ -90,6 +90,7 @@ class SelectedLabTests(unittest.TestCase):
    for b in boards:
     b['pricesAt']=self.now.isoformat()
     for row in b['rows']:row['checkedAt']=self.now.isoformat()
+  self.lab.select('fanduel',game(1)['id'])
   with patch('selected_game_worker.solve',side_effect=AssertionError('Unchanged decision inputs should reuse search')):self.lab.maintain()
   current=self.lab.report('fanduel',game(1)['id']);self.assertIsNone(current['error']);self.assertFalse(current['stale']);self.assertTrue(self.lab.progress['cached'])
   self.assertEqual(current['run']['primary']['id'],r['run']['primary']['id']);self.assertEqual(current['run']['primary']['probability'],r['run']['primary']['probability'])
@@ -101,11 +102,11 @@ class SelectedLabTests(unittest.TestCase):
    key,payload=db.execute("SELECT key,payload FROM game_cache WHERE key LIKE 'frontier:%'").fetchone()
    altered=json.loads(payload);altered['primary']['legs'][0]['recommendation']['estimatedHit']=99
    db.execute('UPDATE game_cache SET payload=? WHERE key=?',(json.dumps(altered),key))
-  self.lab.maintain();self.assertEqual(self.lab.progress['status'],'failed');self.assertIn('snapshot',self.lab.last_error)
+  self.lab.select('fanduel',game(1)['id']);self.lab.maintain();self.assertEqual(self.lab.progress['status'],'failed');self.assertIn('snapshot',self.lab.last_error)
   self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])
  def test_expired_prices_without_new_observation_cannot_reuse_ticket(self):
   r=self.select();self.assertTrue(r['run']['primary']);self.now+=timedelta(minutes=16);self.schedule['fetchedAt']=self.now.isoformat()
-  self.lab.maintain();current=self.lab.report('fanduel',game(1)['id'])
+  self.lab.select('fanduel',game(1)['id']);self.lab.maintain();current=self.lab.report('fanduel',game(1)['id'])
   self.assertIsNone(current['error']);self.assertIsNone(current['run']['primary']);self.assertFalse(self.lab.progress['cached'])
   self.assertTrue(all(row['checkedAt']==NOW.isoformat() for boards in self.priors['fanduel'].values() for b in boards for row in b['rows']))
  def test_partial_incumbent_is_validated_and_published_with_bounded_startup_allowance(self):

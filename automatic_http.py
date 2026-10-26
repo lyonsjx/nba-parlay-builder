@@ -53,7 +53,7 @@ def attach_automatic(base,parlay,root,research):
     if action=='verify' and set(data)=={'jobId','ticketId'}:return self.send_json(service.verify(data['jobId'],data['ticketId']))
     if action=='quote':return self.send_json(quick_quote(data,service.compatibility,service,clock=service.clock),201)
     if action=='feedback':
-     t,c=service.generated(data.get('jobId'),data.get('ticketId'));record=service.compatibility.record(data,t['legs'],c);safe_context(service.compatibility,record,t);service.next_tick=0
+     t,c=service.generated(data.get('jobId'),data.get('ticketId'));record=service.compatibility.record(data,t['legs'],c);safe_context(service.compatibility,record,t);service.select(record['book'],record['gameId'])
      return self.send_json({'observation':record,'evidence':service.parlay.evidence(record['book'],record['gameId'])},201)
     raise ValueError('Unknown automatic Lab action')
    except (ValueError,TypeError,KeyError) as e:return self.send_json({'error':str(e)},400)
