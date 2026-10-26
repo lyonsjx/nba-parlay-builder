@@ -971,7 +971,7 @@
       },
       "sourceHashes": {
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
-        "research_scheduler.py": "fc760e8671931c265207986cf689706cfdcf2504f80be2a1a4ab770b8e9a42c5"
+        "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/"
     },
@@ -1179,7 +1179,7 @@
         "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4"
       },
       "sourceHashes": {
-        "research_scheduler.py": "fc760e8671931c265207986cf689706cfdcf2504f80be2a1a4ab770b8e9a42c5",
+        "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74",
         "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
@@ -1604,7 +1604,7 @@
     "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
     "research_optimizer.mjs": "9fd3a56a6d08fa8a30910a398cec726b6e535244c7f52a4de54f54036e6b2be6",
     "research_pipeline.py": "3051d50eb3e5ae371b5efc05b1f236961943b3a82bfe75c8d5e587baf47bf40f",
-    "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e",
+    "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74",
     "research_state.py": "c3273ac37d329c4d0b967d498ea9b39b8177f08e696f00d0e20e983be9f4693e",
     "retraining_readiness.py": "e293fb4435929f0ded952f55f8d7a8f4e4d6d28a4d4c3061b163abb69937bb40",
     "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
@@ -1651,7 +1651,7 @@
     "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
     "tests/test_automatic_parlay.py": "4e107fabcfc9953e2727870b7749db820b1817ae33512ba31b8c5f759f519610",
     "tests/test_automatic_optimizer.mjs": "2a1e7c0d4d82127b830f077be766addb2822312de98f3b814f46a6b44fb19f76",
-    "tests/test_postgame.py": "ca61d0e8098f4e2224b51271286feef9b267dfa96a9b7e1de7852b054c1e5369",
+    "tests/test_postgame.py": "1c82a124b7f2999020c98957944e50ea23f0b9bc7ceca34de7f1a62a7c77746a",
     "reports/sgp-optimization-v2/approved-interactive-hashes.json": "8ac019adc590eafe5207ad15fc81bfa8218dd45c7ead56b17fbb845d1cf373d5"
   },
   "interpretation": "ACTIVE requires a verified live reader chain into probabilities, eligibility, optimization or pricing; effect flags distinguish those paths. DATA COLLECTION without a live consumer remains evidence gathering. Registration/storage alone never establishes inference.",

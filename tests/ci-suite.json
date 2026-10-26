@@ -34,6 +34,7 @@
     "test_points",
     "test_pregame_intelligence",
     "test_release_http",
+    "test_scheduler_recovery",
     "test_selected_game_lab",
     "test_selected_game_worker",
     "test_sgp_feedback",

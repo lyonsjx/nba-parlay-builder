@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta,datetime,timezone
 from zoneinfo import ZoneInfo
-import json,threading,uuid
+import json,logging,threading,traceback,uuid
 from betlog import instant
 from matchups import tonight_date
 from research_state import utc,ResearchState
@@ -108,20 +108,32 @@ class ResearchScheduler:
             try:self.state.finish(key,self.owner,'retry' if retry else 'failed',result,when)
             except RuntimeError:pass
             self.state.event('run_error',{'runId':key,'error':str(error)})
+    def record_error(self,kind,error):
+        self.health.update(status='degraded',error=str(error))
+        try:self.state.event(kind,{'error':str(error)})
+        except Exception as diagnostic_error:
+            # Error reporting uses the same database. Its failure must not kill
+            # the retry loop or turn a temporary lock into a permanent outage.
+            locations=[f'{frame.name}:{frame.lineno}' for frame in traceback.extract_tb(error.__traceback__)[-5:]]
+            logging.getLogger(__name__).warning('Scheduler %s diagnostic unavailable (%s); cause=%s at %s',kind,type(diagnostic_error).__name__,type(error).__name__,' > '.join(locations))
     def start(self):
         def loop():
             try:
                 while not self.stop_event.is_set():
                     try:self.health['startupChecks']=self.pipeline.checks(self.state.settings()['config']);break
                     except Exception as error:
-                        self.health.update(status='degraded',error=str(error));self.state.event('startup_error',{'error':str(error)})
+                        self.record_error('startup_error',error)
                         self.stop_event.wait(60)
                 while not self.stop_event.is_set():
-                    try:self.tick()
-                    except Exception as error:self.health.update(status='degraded',error=str(error));self.state.event('scheduler_error',{'error':str(error)})
-                    self.stop_event.wait(self.state.settings()['config']['tickSeconds'])
-            except Exception as error:self.health.update(status='degraded',error=str(error));self.state.event('startup_error',{'error':str(error)})
-            finally:self.state.release(self.owner)
+                    delay=30
+                    try:
+                        self.tick()
+                        delay=self.state.settings()['config']['tickSeconds']
+                    except Exception as error:self.record_error('scheduler_error',error)
+                    self.stop_event.wait(delay)
+            finally:
+                try:self.state.release(self.owner)
+                except Exception as error:self.record_error('release_error',error)
         self.thread=threading.Thread(target=loop,name='courtside-automated-research',daemon=True);self.thread.start()
     def stop(self):
         self.stop_event.set()
