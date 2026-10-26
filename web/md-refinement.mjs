@@ -39,7 +39,7 @@ export function refineSlip(slip){
  const browse=document.createElement('button');browse.type='button';browse.className='md-button';browse.textContent='Browse player milestones';browse.onclick=()=>{window.courtsideShell?.closeSlip();window.courtsideShell?.activatePanel('props');document.querySelector('#points-categories button.active')?.focus({preventScroll:true});};
  const empty=document.createElement('div');empty.className='md-slip-empty';empty.append(note,hint,browse);$('points-slip-legs').before(empty);
  const logLink=$('bet-log-open');advanced.after(logLink);
- const update=()=>{const n=Number($('points-slip-count').textContent)||0;slip.dataset.empty=String(!n);empty.hidden=!!n;$('points-slip-clear').disabled=!n;slip.querySelector('.slip-price-controls').hidden=!n;stake.hidden=false;if(n)advanced.after(stake);else body.prepend(stake);logLink.classList.toggle('md-empty-log',!n);};
+ const update=()=>{const n=Number($('points-slip-count').textContent)||0;slip.dataset.empty=String(!n);empty.hidden=!!n;$('points-slip-clear').disabled=!n;slip.querySelector('.slip-price-controls').hidden=!n;stake.hidden=false;if(n){if(stake.parentElement!==footer)advanced.after(stake);}else if(stake.parentElement!==body)body.prepend(stake);logLink.classList.toggle('md-empty-log',!n);};
  new MutationObserver(update).observe($('points-slip-count'),{childList:true,subtree:true,characterData:true});update();
 }
 export function refineWorkspace(){
