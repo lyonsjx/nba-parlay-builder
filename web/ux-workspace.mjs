@@ -20,13 +20,13 @@ export function setupWorkspace({getState=()=>Object.fromEntries(new URLSearchPar
  document.addEventListener('courtside:panelchange',()=>{if(!restoring)storePosition(last);last={...context(),tab:readContext().value.tab};});
  document.addEventListener('courtside:context',()=>{const next=context();if(positionKey(location.pathname,last)!==positionKey(location.pathname,next)){if(!restoring)storePosition(last);last=next;restore();}});
  window.addEventListener('popstate',()=>{if(isIndex){const next=resolveContext(location.search,readContext().value);onPanel?.(next.tab||'props');queueMicrotask(restore);}});
- const contextNote=document.createElement('section');contextNote.id='market-session';contextNote.className='ux-state ux-session';contextNote.hidden=true;contextNote.setAttribute('role','status');if(isIndex)document.querySelector('.tonight-section')?.before(contextNote);let sessionKey='';
- const showValidity=()=>{if(!isIndex)return;const gameId=getState().game,games=getGames(),session=marketSession(gameId,games),next=gameId+'|'+session.mode;
-  if(next!==sessionKey){sessionKey=next;delete document.body.dataset.marketReference;}
+ const contextNote=document.createElement('section');contextNote.id='market-session';contextNote.className='ux-state ux-session';contextNote.hidden=true;contextNote.setAttribute('role','status');if(isIndex)document.querySelector('.tonight-section')?.before(contextNote);let sessionKey='',noticeKey='';
+ const showValidity=()=>{if(!isIndex)return;const gameId=getState().game,games=getGames(),session=marketSession(gameId,games),next=gameId+'|'+session.mode,changed=next!==sessionKey;
+  if(changed){sessionKey=next;delete document.body.dataset.marketReference;}
   document.body.dataset.marketSession=session.parked?'closed':'active';contextNote.hidden=!session.parked;
-  const html=sessionMarkup(session,{gameId,games:games||[],reviewing:document.body.dataset.marketReference==='true'});if(contextNote.innerHTML!==html)contextNote.innerHTML=html;
+  const reviewing=document.body.dataset.marketReference==='true',notice=JSON.stringify([session,gameId,reviewing]);if(notice!==noticeKey){noticeKey=notice;contextNote.innerHTML=sessionMarkup(session,{gameId,games:games||[],reviewing});}
   const status=document.getElementById('slate-status');if(session.parked&&status&&/No NBA games are scheduled|Choose a matchup to browse/.test(status.textContent))status.hidden=true;
-  document.dispatchEvent(new CustomEvent('courtside:market-session'));
+  if(changed)document.dispatchEvent(new CustomEvent('courtside:market-session'));
  };document.addEventListener('courtside:slate',showValidity);document.addEventListener('courtside:context',()=>{rememberContext(getState());showValidity();});
  contextNote.addEventListener('click',e=>{if(!e.target.closest('[data-session-reference]'))return;const reviewing=document.body.dataset.marketReference==='true';document.body.dataset.marketReference=String(!reviewing);e.target.textContent=reviewing?'Saved markets':'Hide saved markets';e.target.setAttribute('aria-expanded',String(!reviewing));document.dispatchEvent(new CustomEvent('courtside:market-session'));});showValidity();
  // No new shortcut or notification system; use existing status regions and native controls.
