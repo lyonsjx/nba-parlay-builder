@@ -449,6 +449,7 @@ async function pollCurrent(version,refresh=false){
 export function syncPoints({preferCache=false}={}){
  if(!options)return;
  const state=options.getState();
+ if(!currentBook().categories.some(c=>c.metric===state.prop)){const fallback=currentBook().categories[0].metric;options.notify('This sportsbook does not support the saved statistical category. Showing '+fallback+'; your matchup is unchanged.');rememberContext({prop:fallback,target:''});options.onCategory(fallback);return;}
  if(activeBook!==state.book){remember();loadBookDraft(state.book);target='';boardRefreshAttempt=0;}
  if(scanning&&(scanContext!==scanIdentity()||(scanMetrics.length===1&&scanMetrics[0]!==state.prop))){scanGeneration++;scanning=false;$('points-scan').textContent='Scan tonight';}
  $('points-book').value=state.book;
