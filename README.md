@@ -1120,3 +1120,18 @@ The GitHub preflight requires a clean verified `main`, its exact commit on the p
 Keep actual `.env` files, API keys, cookies, sessions, private wagers, databases/WAL/SHM files, logs and backups outside Git. `.env.example` contains placeholders only. New source is checked by `tools/repository_guard.py` and full-history Gitleaks with provider-specific detection. The exact historical Gitleaks exceptions are source hashes, baseline commit IDs and a synthetic fixture cache identifier; they do not exempt future credentials. If real secrets enter history, stop publication and follow an explicit remediation plan; never silently rewrite history.
 
 Setup evidence and remaining limitations: `reports/github-setup/`.
+
+### Compact desktop and mobile interface
+
+The shared Material shell keeps Tonight’s market tools under **Tools** (Scan,
+Refresh prices and What-if Playground). Mobile matchups scroll by touch; all
+statistical categories remain available in the horizontal chip row. The right
+slip panel can collapse on desktop. Empty slips expose retained settings through
+**Ticket preferences & quote**; populated slips prioritize selections, stake,
+return, analysis and logging. Moving controls never clears a draft or its quote.
+Saved-price warnings retain their complete source explanation under Details.
+Results uses a single cash-reconciliation notice and unknown cash figures stay
+blank; NBA outcomes and calculated returns do not establish realized profit.
+Insights summarizes each finding and production influence, with methodology and
+limitations in Details. See `reports/visual-refinement/` for the visual audit,
+viewport comparisons, interaction, accessibility and performance evidence.
