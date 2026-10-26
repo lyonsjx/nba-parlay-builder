@@ -164,7 +164,8 @@ class ScoringAndGuardTests(unittest.TestCase):
  def test_all_frozen_computations_and_existing_settlement_sources_are_unchanged(self):
   root=Path(__file__).resolve().parents[1];before=json.loads((root/'reports/postgame-diagnostics/before/manifest.json').read_text())
   for rel in ['recommendations.py','betlog.py','shadow_settlement.py','shadow_forecasts.py','exact_shadow.py','research_scheduler.py','web/exact-optimizer.mjs','web/points-math.mjs','web/sgp-compatibility.mjs','minutes_challenger.py']:
-   raw=(root/rel).read_bytes()
+   from full_stack_performance_audit_guard import before_full_stack_performance
+   raw=before_full_stack_performance(rel,(root/rel).read_bytes())
    if rel=='betlog.py':
     from stability_audit_guard import before_stability
     raw=before_stability(rel,raw)

@@ -1,7 +1,6 @@
 """NBA history and settlement, FanDuel prices, and supplemental live totals."""
-from http.server import ThreadingHTTPServer
 from access_policy import allowed_request
-from web_assets import AppAssetHandler
+from web_assets import AppAssetHandler,CourtsideHTTPServer as ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from datetime import datetime, timezone

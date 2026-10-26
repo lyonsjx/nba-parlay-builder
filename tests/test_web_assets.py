@@ -88,3 +88,25 @@ class WebAssetTests(unittest.TestCase):
         with urlopen(Request(self.url+'/app.js?v='+revision,headers={'Accept-Encoding':'gzip'})) as r:
             body=r.read();self.assertEqual(r.headers['Content-Encoding'],'gzip');self.assertEqual(r.headers['Vary'],'Accept-Encoding');self.assertIn("import('./math.mjs?v="+revision+"')",gzip.decompress(body).decode())
 
+    def test_preloads_follow_only_eager_graph_with_coherent_revision(self):
+        (self.root/'index.html').write_text('<head></head><script type="module" src="/app.js"></script>')
+        (self.root/'app.js').write_text("import './points.js'; const lazy=()=>import('./lazy.mjs');")
+        (self.root/'lazy.mjs').write_text('export const lazy=true;')
+        (self.root/'math.mjs').write_text("export {ready} from './points.js';")
+        _, _, html=self.read('/')
+        revision=re.search(r'/app.js\?v=([a-f0-9]+)',html)[1]
+        preloads=re.findall(r'<link rel="modulepreload" href="([^"]+)"',html)
+        self.assertEqual(set(preloads),{'/'+p+'?v='+revision for p in ('app.js','points.js','math.mjs')})
+        self.assertEqual(len(preloads),3)
+        self.assertNotIn('/lazy.mjs',html)
+        (self.root/'math.mjs').write_text('export const value=42;')
+        after=self.read('/')[2]
+        self.assertNotIn('?v='+revision,after)
+
+    def test_preload_does_not_escape_asset_root(self):
+        from web_assets import module_preloads
+        root=self.root.resolve();outside=str(root.parent/'outside.mjs')
+        graph={'revision':'abc','sources':{str(root/'app.js'):"import '../outside.mjs';",outside:'export const secret=1;'}}
+        result=module_preloads(graph,root,'<script type="module" src="/app.js"></script>')
+        self.assertEqual(result,'<link rel="modulepreload" href="/app.js?v=abc">')
+

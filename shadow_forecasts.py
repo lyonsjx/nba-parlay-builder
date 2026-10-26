@@ -1,5 +1,6 @@
 """Durable prospective forecasts, immutable snapshots and exact-contract quotes."""
 from contextlib import contextmanager
+from itertools import islice
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -280,18 +281,40 @@ class ShadowStore:
                  'commitReceipt':commits.get(r['id']),
                  **{k:sorted(v) for k,v in membership.get(r['id'],{'groups':set(),'objectives':set()}).items()}} for r in rows]
 
-    def save_settlement(self,key,value,now=None):
-        at=(now or stamp()).isoformat()
+    def settlement_records(self):
+        # Settlement needs identities, legs and prior state, not the embedded
+        # models, membership history or pilot receipts used by report evaluation.
         with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT settlement FROM forecasts WHERE id=?',(key,)).fetchone()
-            if not row:return
-            def meaningful(v):
-                if isinstance(v,dict):return {k:meaningful(x) for k,x in v.items() if k not in ('checkedAt','sourceAt')}
-                if isinstance(v,list):return [meaningful(x) for x in v]
-                return v
-            old=meaningful(json.loads(row[0]));signature=meaningful(value)
-            if old!=signature:db.execute('INSERT INTO settlement_events(forecast_id,at,payload) VALUES(?,?,?)',(key,at,encode(value)))
-            db.execute('UPDATE forecasts SET state=?,settlement=?,checked_at=? WHERE id=?',(value['status'],encode(value),at,key))
+            return [{'id':r['id'],'eligible':bool(r['eligible']),'state':r['state'],
+                     'predictedAt':r['predicted_at'],'checkedAt':r['checked_at'],'legs':json.loads(r['legs'])}
+                    for r in db.execute("SELECT id,eligible,state,predicted_at,checked_at,json_extract(payload,'$.legs') AS legs FROM forecasts WHERE eligible=1 ORDER BY predicted_at,id")]
+
+    def save_settlement(self,key,value,now=None):
+        self.save_settlements([(key,value)],now)
+
+    def save_settlements(self,items,now=None):
+        """Commit bounded chunks, preserving every correction and source time.
+
+        SQLite durability is unchanged. Releasing the writer between chunks
+        gives collection/lease writes an opportunity to proceed. A failed chunk
+        rolls back; earlier committed chunks remain safe to retry.
+        """
+        at=(now or stamp()).isoformat()
+        def meaningful(v):
+            if isinstance(v,dict):return {k:meaningful(x) for k,x in v.items() if k not in ('checkedAt','sourceAt')}
+            if isinstance(v,list):return [meaningful(x) for x in v]
+            return v
+        iterator=iter(items)
+        while chunk:=list(islice(iterator,32)):
+            prepared=[(key,value['status'],encode(value),meaningful(value)) for key,value in chunk]
+            with self.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                for key,status,payload,signature in prepared:
+                    row=db.execute('SELECT settlement FROM forecasts WHERE id=?',(key,)).fetchone()
+                    if not row:continue
+                    if meaningful(json.loads(row[0]))!=signature:
+                        db.execute('INSERT INTO settlement_events(forecast_id,at,payload) VALUES(?,?,?)',(key,at,payload))
+                    db.execute('UPDATE forecasts SET state=?,settlement=?,checked_at=? WHERE id=?',(status,payload,at,key))
 
     def cached_game(self,game_id):
         with self.connect() as db:r=db.execute('SELECT payload FROM final_games WHERE game_id=?',(game_id,)).fetchone()

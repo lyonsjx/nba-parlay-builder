@@ -54,6 +54,15 @@ class LabCacheTests(unittest.TestCase):
   from lab_cache_audit_guard import before_lab_cache
   a=json.loads((ROOT/'docs/lab-cache-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  from full_stack_performance_audit_guard import before_full_stack_performance
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_full_stack_performance(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_lab_cache('selected_game_lab.py',(ROOT/'selected_game_lab.py').read_bytes()+b'\n# unrelated drift')
+
+class FullStackPerformanceTests(unittest.TestCase):
+ def test_narrow_performance_delta_preserves_history_and_rejects_drift(self):
+  from full_stack_performance_audit_guard import before_full_stack_performance
+  a=json.loads((ROOT/'docs/full-stack-performance-source-hashes.json').read_text())
+  for p,want in a['sourceHashes'].items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_full_stack_performance(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_full_stack_performance('shadow_settlement.py',(ROOT/'shadow_settlement.py').read_bytes()+b'\n# unrelated drift')
