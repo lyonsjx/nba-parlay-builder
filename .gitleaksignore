@@ -67,3 +67,6 @@ f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/rollback.py:ge
 
 # Verified Git baseline SHA in automatic P/L audit; not a credential.
 a934ccbc7db89a7e85632a45fc749d7788abb397:docs/automatic-pl-source-hashes.json:sourcegraph-access-token:2
+
+# Verified Git baseline SHA in slate rollover audit; not a credential.
+b14a994966ee8b7acbb10bc0b81d77d39e78ffd9:docs/slate-rollover-source-hashes.json:sourcegraph-access-token:2
