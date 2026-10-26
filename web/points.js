@@ -267,8 +267,22 @@ function modelDetails(r){
 }
 function updateCandidateHint(){
  const rail=$('points-candidates');
- $('points-candidate-hint').hidden=rail.scrollWidth<=rail.clientWidth+1;
+ const scrollable=!mobileBetting.matches&&rail.scrollWidth>rail.clientWidth+1;
+ $('points-candidate-controls').hidden=!scrollable;
+ $('points-candidate-hint').hidden=!scrollable;
+ updateCandidateNavigation();
  fitCandidateOdds();
+}
+function updateCandidateNavigation(){
+ const rail=$('points-candidates');
+ $('points-candidates-previous').disabled=rail.scrollLeft<=1;
+ $('points-candidates-next').disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;
+}
+function scrollCandidates(direction){
+ const rail=$('points-candidates'),card=rail.querySelector('.point-candidate');
+ if(!card)return;
+ const step=card.getBoundingClientRect().width+(parseFloat(getComputedStyle(rail).columnGap)||0);
+ rail.scrollBy({left:direction*step*Math.max(1,Math.floor(rail.clientWidth/step)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
 function fitCandidateOdds(){
  if(matchMedia('(max-width: 900px)').matches)return;
@@ -294,7 +308,7 @@ function mobileInfo(r){
  return `<p class="mobile-evidence-price">${r.threshold}+ ${esc(unit(r))} · ${esc(price(r))} · ${esc(tier(r)||'Unrated')}</p>`+(m?.status==='ready'?modelDetails(r)+`<p>Season weighting: ${esc(m.priorSeason)} ${pct(m.priorWeight)} · ${esc(m.currentSeason)} ${pct(m.currentWeight)}. ${esc(m.evidence)} evidence.</p>`:`<p>${!r.playerId?'Model estimate unavailable — identity not verified.':m?.status==='loading'?'Estimates are loading.':'Model evidence is unavailable for this milestone.'} Research sample: ${esc(sample(r.season))}.</p>`)+`<p>Price checked ${r.checkedAt?esc(priceTime(r.checkedAt)):'time unavailable'}${!priceAvailable(r)?' · saved price reference':''}. ${r.historyStale?'Saved NBA history. ':''}${esc(currentText(r))}</p>${pregameMarkup(r)}${r.playerId?`<p><button type="button" class="button-outline" data-profile="${esc(r.playerId)}" data-profile-metric="${esc(r.metric||'PTS')}" data-explorer-game="${esc(r.gameId||'')}" data-explorer-book="${esc(r.book||'')}">Open player research</button></p>`:''}`;
 }
 function renderRanked(){
- if(session().parked){$('points-candidates').innerHTML='';$('points-ranking-note').textContent='';$('points-scan-summary').textContent='';$('points-candidate-count').textContent='0';$('points-candidate-hint').hidden=true;parlayLab?.sync();return;}
+ if(session().parked){$('points-candidates').innerHTML='';$('points-ranking-note').textContent='';$('points-scan-summary').textContent='';$('points-candidate-count').textContent='0';$('points-candidate-hint').hidden=true;$('points-candidate-controls').hidden=true;parlayLab?.sync();return;}
  renderTargets();renderScopeChooser();
  const rows=ranked();
  const focused=document.activeElement?.dataset.candidate;
@@ -526,6 +540,9 @@ export function setupPoints(config){
   return {legs:legs.map(leg=>({...Object.fromEntries(['id','gameId','playerId','name','gameLabel','startsAt','metric','threshold','american','book','checkedAt','updatedAt'].map(field=>[field,leg[field]])),...(leg.book==='bet365'?{decimal:leg.decimal}:{})})),stake,boostPercent:Number(boostInput.value),quotedAmerican:quoted.trim(),quoteObservation:quoted.trim()&&quoteMeta?{...quoteMeta,needsCheck:quoteNeedsCheck}:null,funding:$('ticket-funding').value,bonusStakeReturned:$('ticket-bonus-returned').checked};
  }});
  new ResizeObserver(updateCandidateHint).observe($('points-candidates'));
+ $('points-candidates').addEventListener('scroll',updateCandidateNavigation,{passive:true});
+ $('points-candidates-previous').addEventListener('click',()=>scrollCandidates(-1));
+ $('points-candidates-next').addEventListener('click',()=>scrollCandidates(1));
  document.fonts?.ready.then(fitCandidateOdds);
  $('points-scan').disabled=true;
  $('points-categories').innerHTML=options.categories.map(c=>{
