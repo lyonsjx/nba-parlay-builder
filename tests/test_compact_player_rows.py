@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from market_player_history import recent_performances
 from compact_player_rows_audit_guard import before_compact_player_rows
+from player_context_sync_audit_guard import before_player_context_sync
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = {'currentSeason': '2026-27', 'seasonType': 'Regular Season', 'asOfDate': '2026-10-26'}
@@ -71,6 +72,6 @@ class CompactPlayerRowsTests(unittest.TestCase):
     def test_reviewed_scope_and_original_model_hashes(self):
         a = json.loads((ROOT/'docs/compact-player-rows-source-hashes.json').read_text())
         for p, h in {**a['sourceHashes'], **a['preservedFrozen'], **a['preservedAuthority']}.items():
-            self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(), h, p)
+            self.assertEqual(hashlib.sha256(before_player_context_sync(p,(ROOT/p).read_bytes())).hexdigest(), h, p)
         for p, h in a['priorHashes'].items():
             self.assertEqual(hashlib.sha256(before_compact_player_rows(p, (ROOT/p).read_bytes())).hexdigest(), h, p)

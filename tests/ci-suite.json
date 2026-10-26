@@ -27,6 +27,7 @@
     "test_odds_quota",
     "test_operations_health",
     "test_parlay_service",
+    "test_player_context_sync",
     "test_player_explorer",
     "test_points",
     "test_pregame_intelligence",

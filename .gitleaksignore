@@ -73,3 +73,6 @@ b14a994966ee8b7acbb10bc0b81d77d39e78ffd9:docs/slate-rollover-source-hashes.json:
 
 # Verified baseline Git commit ID in compact player-row audit; not a credential.
 4ba047185dec9f019321452d27c06c950bc9b3da:docs/compact-player-rows-source-hashes.json:sourcegraph-access-token:2
+
+# Verified baseline Git commit ID in the shell context audit; not a credential.
+6c22f650d0f2584aeddf24e346af411e8f56415a:docs/player-context-sync-source-hashes.json:sourcegraph-access-token:2

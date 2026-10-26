@@ -1557,7 +1557,7 @@
     }
   ],
   "protectedRuntime": {
-    "README.md": "7cbb8c655231bfbdf6b9bd3bf283182107a3f47caa75751ba6a7af1809699a4d",
+    "README.md": "3c3692daf7cb5a40559ff6719613ca75eeb453a90c27782a9de4e0be576ed48c",
     "access_policy.py": "d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955",
     "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
     "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
