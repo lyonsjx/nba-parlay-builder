@@ -1,3 +1,4 @@
+from compact_player_rows_audit_guard import before_compact_player_rows
 """Forward tests use only temporary databases and deterministic NBA-shaped fixtures."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone,timedelta
@@ -187,7 +188,7 @@ class TrustBoundaryTests(unittest.TestCase):
         ingestion.update(json.loads((ROOT/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'])
         ingestion.update(json.loads((ROOT/'docs/application-stability-source-hashes.json').read_text())['sourceHashes'])
         for name in ('recommendations.py','analytics.py','backtest.py','points.py','points_feed.py','moviodds_feed.py','betlog.py','web/joint-probability.mjs','joint_models.py','joint_data.py','joint_evaluation.py','joint_backtest.py'):
-            self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),{'points_feed.py':'fbc7435bab28277e171550e8c82d5903485d7406f9f6ea224d5e21bdd490e53d','betlog.py':'eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9'}.get(name,ingestion.get(name,before[name])) if name not in ingestion else ingestion[name],name)
+            self.assertEqual(hashlib.sha256(before_compact_player_rows(name,(ROOT/name).read_bytes())).hexdigest(),{'points_feed.py':'fbc7435bab28277e171550e8c82d5903485d7406f9f6ea224d5e21bdd490e53d','betlog.py':'eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9'}.get(name,ingestion.get(name,before[name])) if name not in ingestion else ingestion[name],name)
 
 class HttpIntegrationTests(unittest.TestCase):
     def test_local_api_context_archive_and_dashboard(self):

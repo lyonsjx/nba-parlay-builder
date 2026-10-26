@@ -17,6 +17,7 @@ import fanline_feed
 from forecast_log import ForecastStore
 from market_coverage import CoverageStore,board_coverage,stored_profiles,epoch as coverage_epoch
 from data_quality import EVENTS,validate_rows,board_quality,history_for_model
+from market_player_history import recent_performances
 
 ROOT=Path(__file__).resolve().parent
 CACHE=ROOT/'.cache'/'fanduel'
@@ -155,6 +156,8 @@ def run_board(key,game,day,season,kind,metric,roster_loader,log_loader,priority,
             data=logs[(season,kind)]
             side=next(side for side in roster['teams'] if any(p['id']==player_id for p in side['players']))
             opponent=game['away' if side['side']=='home' else 'home']['abbreviation']
+            member=next(p for p in side['players'] if p['id']==player_id)
+            display_history=recent_performances(logs[(model['currentSeason'],model['seasonType'])],player_id,model,game['id'],metric)
             replacements={}
             for original in rows:
                 if original['playerId']!=player_id:continue
@@ -169,6 +172,7 @@ def run_board(key,game,day,season,kind,metric,roster_loader,log_loader,priority,
                     row={**original,'recommendation':{**model,'status':'unavailable','eligible':False,'estimatedHit':None,'tier':'Model unavailable','flags':['Inference failed; sportsbook offer retained.']},'tier':'Model unavailable','historyStatus':'unavailable'}
                     EVENTS.record(scope+':'+player_id,stage,'degraded',['inference-failed'],exceptionType=type(error).__name__)
                 if in_play(game):row['tier']='History only'
+                row.update(recentPerformances=display_history,displayPosition=member.get('position') or '')
                 replacements[row['id']]=row
             rows=[replacements.get(row['id'],row) for row in rows]
             stage='research.forecast-archive'

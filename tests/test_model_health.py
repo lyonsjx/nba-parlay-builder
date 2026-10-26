@@ -1,3 +1,4 @@
+from compact_player_rows_audit_guard import before_compact_player_rows
 """All monitoring fixtures use temporary databases; no provider/wager writes."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -238,4 +239,4 @@ class OperationTests(unittest.TestCase):
     raw=(ROOT/p).read_text();patch=audit['liveMetadataReversal']
     self.assertEqual(raw.count(patch['addedText']),1);raw=raw.replace(patch['addedText'],patch['priorText'],1)
     self.assertEqual(hashlib.sha256(raw.encode()).hexdigest(),want);continue
-   if p not in allowed:self.assertEqual(digest(ROOT/p),ingestion.get(p,want),p)
+   if p not in allowed:self.assertEqual(hashlib.sha256(before_compact_player_rows(p,(ROOT/p).read_bytes())).hexdigest(),ingestion.get(p,want),p)

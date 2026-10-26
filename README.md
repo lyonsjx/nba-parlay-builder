@@ -1164,3 +1164,18 @@ price/coverage/recommendation retries; completed games retain an optional Saved
 markets view. Expired selections automatically open the first upcoming game on the new schedule. See
 [session lifecycle behaviour](docs/slate-rollover.md) and local verification in
 `reports/slate-rollover/`.
+
+### Compact player-market rows
+
+Player milestones use compact identity rows with a team logo, full name, known
+roster position or current confirmed starting role, and up to five actual
+current-season stat totals. Read left to right from oldest to newest: the latest
+appearance is nearest the odds. Fewer appearances produce fewer values; missing
+history and DNPs are not zeroes and prior seasons are never padding. Actual zero
+stat totals from played games remain valid. The display reuses the histories
+already loaded for the board, excludes the selected game/date, and does not
+change Bayesian estimates, offers, eligibility or optimization. Tap the player
+for full model/availability evidence and player research. Unknown role labels and
+initial-circle avatars are omitted from these rows; reliable availability concerns
+remain compact text warnings. See `reports/compact-player-rows/` for visual QA,
+regressions and deployment verification. Bet-log layout changes remain a preview.

@@ -36,7 +36,7 @@
       "sourceHashes": {
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
-        "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a"
+        "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/; additive pricing collection audit reports/adaptive-sgp-pricing/"
     },
@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "3b99b580ac07efe259b4b19d6ae3d248803b1620d261e09d576b589155e9621c",
+        "web/points.js": "4d7593bbb8b6e6f674d868abce9789a58520376252b0cc269562d157e4eb5bf5",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -271,7 +271,7 @@
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
       },
       "sourceHashes": {
-        "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
+        "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
         "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
         "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
@@ -1315,7 +1315,7 @@
         "data_quality.py": "e7a4f67e56612e9e1b80d82ca98f75dfb4bd47da1549272e094cb2bedabb5605",
         "quality_monitor.py": "b5f9048277329a94762a1a671450942e5649d1dd0c927e85c9a6229a32934b74",
         "quality_http.py": "11ced7bb301a86763aeed1fc0023a7e05a63a35e61418a2b88f03d1082cf0d1b",
-        "points_feed.py": "0275b0ab2c16ff4bb2df5776de50d623216cc38082ea212283640f1ed9a35c8a",
+        "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "web_assets.py": "cbf2a6363b87546eac1fef484e48a6345358ef542d13d2f4517cf966281300a3"
@@ -1530,7 +1530,7 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "3b99b580ac07efe259b4b19d6ae3d248803b1620d261e09d576b589155e9621c",
+        "web/points.js": "4d7593bbb8b6e6f674d868abce9789a58520376252b0cc269562d157e4eb5bf5",
         "web/index.html": "d34966cf2f56c99ef792d5d4717fa8586fd5b60524fa7505944a211de42924df",
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
@@ -1557,7 +1557,7 @@
     }
   ],
   "protectedRuntime": {
-    "README.md": "9cc352c8a237d00b87b5c073c317b388b9c7bb8e284eab90a08759afba93b2c7",
+    "README.md": "7cbb8c655231bfbdf6b9bd3bf283182107a3f47caa75751ba6a7af1809699a4d",
     "access_policy.py": "d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955",
     "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
     "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
@@ -1598,7 +1598,7 @@
     "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
     "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
     "points.py": "d6468d4dbb01574a44d66e46ee4e2a9cb9d3ebae1dd7b924b3ac837b5416625d",
-    "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848",
+    "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
     "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
     "reports/hoxbox-migration/backup.py": "feb7b9520e4ffe2030ea3dd831b3b8eaa078f93f1f1880a7eb40c76a3e04ebb5",
     "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
@@ -1641,10 +1641,10 @@
     "coverage_http.py": "89247eda75cb1fd4af55de871aedabcaf9f5e0bc78fb2d7e45344ef87e7fbb75",
     "tests/test_market_coverage.py": "571733ebd2f57f306e47f6bbe3653b4f7acb978b87edcfe263f76f20d0edf4e8",
     "tests/test_market_coverage.mjs": "b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e",
-    "tests/test_shadow.py": "29bff89723088f1a4905ece9af203727a64f65117168081636c6d69c57c6b42f",
-    "tests/test_model_health.py": "7321d2a9c25ea7c0c6c9c3f9ecb8f4bab86d0051f5559212bb35de379e024492",
-    "tests/test_expanded_research.py": "c9aec42dbc2088d763837b0e8084a64b52800ec9678c0fbe81f4a6a5528e0343",
-    "tests/test_slate_boost.py": "7e7a44107896191f8780afb5aa00b88482a3e766eef83991c2ff8d90be88328f",
+    "tests/test_shadow.py": "2ac114d2ad47112f352c385d44ca216319a0ffea1df8b2f086c683e544fe5e48",
+    "tests/test_model_health.py": "678880fecb16364dc157e431f366eae161d3905e70142787dbf9b5f665529268",
+    "tests/test_expanded_research.py": "ec1b0ca32927bf7ffa5b638aea9fdbe7aa5142ee21a0c05ae82c1d3f8c9c5995",
+    "tests/test_slate_boost.py": "27481b6801349e4944c286cb9f6966e757136b1396a287238fe3227fb5ab40d8",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
     "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
     "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
