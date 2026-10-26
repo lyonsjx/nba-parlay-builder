@@ -76,3 +76,8 @@ b14a994966ee8b7acbb10bc0b81d77d39e78ffd9:docs/slate-rollover-source-hashes.json:
 
 # Verified baseline Git commit ID in the shell context audit; not a credential.
 6c22f650d0f2584aeddf24e346af411e8f56415a:docs/player-context-sync-source-hashes.json:sourcegraph-access-token:2
+
+# Reviewed interface audit: two verified source SHA-256 hashes and its baseline Git ID.
+7553ca839b9c796edb365cd04fd2f2f8615109c8:docs/interface-review-source-hashes.json:generic-api-key:287
+7553ca839b9c796edb365cd04fd2f2f8615109c8:docs/interface-review-source-hashes.json:generic-api-key:501
+7553ca839b9c796edb365cd04fd2f2f8615109c8:docs/interface-review-source-hashes.json:sourcegraph-access-token:2
