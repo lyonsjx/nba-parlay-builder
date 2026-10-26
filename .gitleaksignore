@@ -61,3 +61,6 @@ f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/rollback.py:ge
 84ec178c8056250f7cf06708ae5f6f74f9d44162:docs/visual-refinement-source-hashes.json:generic-api-key:24
 84ec178c8056250f7cf06708ae5f6f74f9d44162:docs/visual-refinement-source-hashes.json:generic-api-key:41
 84ec178c8056250f7cf06708ae5f6f74f9d44162:docs/visual-refinement-source-hashes.json:sourcegraph-access-token:2
+
+# Verified existing Git baseline commit ID in UX intelligence source audit.
+7f0b993c915f96f116527f5cfb6a3aabc0267b35:docs/ux-intelligence-source-hashes.json:sourcegraph-access-token:2
