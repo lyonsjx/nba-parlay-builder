@@ -15,3 +15,9 @@ GitHub is the reviewed source-history authority. Black-Box remains the primary
 implementation/full-regression host; hoxbox owns production runtime data.
 Repository settings do not replace local source checks, and any account-plan
 limitations on server-side branch protection must be reported explicitly.
+
+During setup GitHub returned HTTP 403 for private-repository branch protection:
+it requires GitHub Pro on this account. Visibility remains private. No billing
+change was made. Consequently these rules are enforced by the documented workflow
+and manual release verifier, not by GitHub's branch-protection service. Existing
+history and tags were pushed normally, without force.

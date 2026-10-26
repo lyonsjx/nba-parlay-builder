@@ -26,3 +26,18 @@ migration or restart. Source-control changes affect Git/CI/documentation and
 manual deployment tooling, not probability models, optimizer objectives,
 settlement, wagers or frozen forecasts. The earlier timeout correction remains a
 separate undeployed change until its safe restart requirement is satisfied.
+
+Verified implementation revision: `5591a5467248c77d0d94cd6df2d3a9c30c46ab0f`.
+The complete isolated Black-Box suite passed 1,127 Python and 530 JavaScript tests
+(1,657 total), with all 18 frozen model/source artifacts unchanged. GitHub's
+credential-free Ubuntu run passed portable Python/JavaScript checks, dependency
+and syntax validation, private-data exclusions and full-history secret scanning:
+[verified CI run](https://github.com/lyonsjx/nba-parlay-builder/actions/runs/40252769207).
+The seven archived JavaScript cases and one recorded-board Python case are
+explicitly local-only; they passed in the full Black-Box suite.
+
+GitHub private branch protection is unavailable on the current account plan
+(HTTP 403: Pro required). Visibility was not relaxed and no purchase was made.
+Feature verification before merging and the manual GitHub release gate remain in
+place. The installed hoxbox release is preserved with the annotated tag
+`production/r-20261026t002144z-c228fc9d0ec6`.
