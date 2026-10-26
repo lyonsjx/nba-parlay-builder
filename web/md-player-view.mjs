@@ -21,8 +21,8 @@ export function mountPlayerView(root){
   document.getElementById('pe-heatmaps-open')?.addEventListener('click',()=>showPlayerTab('props'),true);
   root.addEventListener('click',e=>{if(e.target.closest('[data-mh-timing]'))showPlayerTab('timing');},true);
  }
- for(const p of root.querySelectorAll('.pe-profile')){
-  [...p.children].forEach((n,i)=>{n.dataset.researchGroup=n.classList.contains('mh-panel')?'props':n.classList.contains('ttm-panel')?'timing':['identity','overview','overview','splits','matchup','props','splits'][i]||'overview';});
- }
+ const tagSupplementary=()=>root.querySelectorAll('.pe-profile>.mh-panel,.pe-profile>.ttm-panel').forEach(n=>n.dataset.researchGroup=n.classList.contains('mh-panel')?'props':'timing');
+ tagSupplementary();
+ if(!root.dataset.mdObserved){root.dataset.mdObserved='true';new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&n.matches('.mh-panel,.ttm-panel')))){tagSupplementary();showPlayerTab(selected);}}).observe(root,{childList:true,subtree:true});}
  root.setAttribute('role','tabpanel');root.setAttribute('aria-labelledby','md-player-'+selected);showPlayerTab(selected);
 }
