@@ -35,6 +35,7 @@
     "test_sgp_playground",
     "test_sgp_pricing_intelligence",
     "test_sgp_service",
+    "test_visual_refinement_audit",
     "test_workflow_recovery"
   ],
   "localFullSuite": [
@@ -80,7 +81,7 @@
   },
   "localArtifactJavaScriptCases": {
     "Automatic collection dashboard shows durable counts, configuration and distinct automatic/manual model cohorts": "Uses 5.7MB archived synthetic collector report.",
-    "recorded Bulls–Bucks replay rejects the forced six-leg ticket and explains the excluded players": "Uses archived market/history snapshot.",
+    "recorded Bulls\u2013Bucks replay rejects the forced six-leg ticket and explains the excluded players": "Uses archived market/history snapshot.",
     "Node subprocess exactly reproduces captured production optimizer output": "Uses immutable research replay artifact.",
     "Coverage UI separates available/excluded counts, uses primary denominators and shows empty cohorts as unobserved": "Uses archived research coverage report.",
     "Prospective dashboard uses isolated pilot counts, exact pair populations, six/seven rows and sample safeguards": "Uses 1.2MB archived pilot report.",

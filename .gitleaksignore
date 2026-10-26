@@ -56,3 +56,8 @@ f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/rollback.py:ge
 
 # Verified existing Git baseline commit ID in repository setup audit.
 4d60581314932fcbf4e5af7e6a452576c87c3bcc:docs/github-setup-source-hashes.json:sourcegraph-access-token:2
+
+# Reviewed visual-refinement source SHA-256 fingerprints and existing Git baseline ID.
+84ec178c8056250f7cf06708ae5f6f74f9d44162:docs/visual-refinement-source-hashes.json:generic-api-key:24
+84ec178c8056250f7cf06708ae5f6f74f9d44162:docs/visual-refinement-source-hashes.json:generic-api-key:41
+84ec178c8056250f7cf06708ae5f6f74f9d44162:docs/visual-refinement-source-hashes.json:sourcegraph-access-token:2
