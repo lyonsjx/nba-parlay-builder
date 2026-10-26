@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Data Science"
+  short_description: "Validate forecasts and statistical claims"
+  default_prompt: "Use $courtside-data-science to audit a new minutes feature for leakage and value."

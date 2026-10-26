@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Product Design"
+  short_description: "Design usable adaptive basketball experiences"
+  default_prompt: "Use $courtside-product-design to design an accessible player comparison flow."

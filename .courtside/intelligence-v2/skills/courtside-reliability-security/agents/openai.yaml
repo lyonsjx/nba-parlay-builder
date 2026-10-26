@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Reliability and Security"
+  short_description: "Protect service health and access boundaries"
+  default_prompt: "Use $courtside-reliability-security to diagnose stale data with a healthy API."

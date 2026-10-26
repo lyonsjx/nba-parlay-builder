@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Data Engineering"
+  short_description: "Build replayable timely and identifiable data"
+  default_prompt: "Use $courtside-data-engineering to design correction-safe injury ingestion."

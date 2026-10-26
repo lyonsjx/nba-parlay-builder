@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Optimization"
+  short_description: "Validate constraints objectives and performance"
+  default_prompt: "Use $courtside-optimization to validate a constrained roster selection."
