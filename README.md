@@ -40,7 +40,7 @@ The permanent operating policy is [AGENTS.md](AGENTS.md): **develop and compute 
 | Black-Box · M4 MacBook Air, macOS | `/Users/jameslyons/projects/nba-parlay-builder` | Implementation, isolated tests, browser QA, historical research and training |
 | hoxbox · Linux Mint | `/home/lyonsjx/apps/courtside` | Private Tailscale hosting, market collection, shadow validation, settlement and authoritative databases |
 
-Connect with `ssh lyonsjx@hoxbox` (`ssh hoxbox` is the existing alias). Start future Codex tasks at the Black-Box project root so its policy is discovered. Preserve dirty/untracked changes and compare the deployed manifest before editing. No Git remote was configured or pushed.
+Connect with `ssh lyonsjx@hoxbox` (`ssh hoxbox` is the existing alias). Start future Codex tasks at the Black-Box project root so its policy is discovered. Preserve dirty/untracked changes and compare the deployed manifest before editing. Synchronization initially created no remote; reviewed source now lives in the private GitHub repository described below.
 
 **Source authority:** this folder is now the reconciled Git development source on branch `main`. The dated staging tree remains preserved as historical source/artifact storage. [Synchronization evidence](reports/deployment-sync/source-comparison.md) records the checksum-based decisions and verified source backups. Production remains a non-Git runtime target with release manifests.
 
@@ -1097,3 +1097,26 @@ settlement and research controllers. Mockup figures and wager-placement actions
 are not copied into the product. The schedule continues to show the real supported
 NBA slate. See `reports/material3-redesign/completion.md` for screenshots,
 verification, performance measurements and deployment evidence.
+
+
+## Private GitHub source and CI
+
+The authoritative source repository is [lyonsjx/nba-parlay-builder](https://github.com/lyonsjx/nba-parlay-builder) (private). Existing local history is retained. Black-Box is the development/test host; hoxbox is the private production/data host and remains a non-Git runtime checkout. GitHub Pages and automatic production deployments are disabled.
+
+Use a descriptive feature branch, preserve local work, run relevant tests and push for the **Courtside CI** checks before merging verified code into `main`. Use isolated worktrees for concurrent jobs. Ordinary CI checks Python/JavaScript syntax, dependency installation, private-data exclusions, the declared portable Python and JavaScript fixtures. It receives no sportsbook credentials or production database artifacts. `tests/ci-suite.json` explicitly identifies the separate local full-suite modules and artifact-dependent cases; CI is not represented as the complete historical research regression suite.
+
+Before production deployment, run the existing isolated full regression on Black-Box and verify frozen artifacts, then use:
+
+```sh
+python tools/courtside_release.py test
+python tools/github_release.py preflight
+python tools/github_release.py prepare --files <reviewed-files> --backup-manifest <verified-production-backup-if-required>
+python tools/courtside_release.py deploy <prepared-manifest>
+python tools/courtside_release.py verify
+```
+
+The GitHub preflight requires a clean verified `main`, its exact commit on the private origin, disabled Pages and successful Courtside CI for that commit. The existing deployment process still controls backups, guarded restarts, rollback and operational smoke tests. No CI job connects to hoxbox. Tag known-good deployments as `production/<release-id>` only after checking `/api/version`; that endpoint already records source commit, deployment timestamp, frontend asset revision and loaded backend version. An undeployed local commit is never labelled as the running production release.
+
+Keep actual `.env` files, API keys, cookies, sessions, private wagers, databases/WAL/SHM files, logs and backups outside Git. `.env.example` contains placeholders only. New source is checked by `tools/repository_guard.py` and full-history Gitleaks with provider-specific detection. The exact historical Gitleaks exceptions are source hashes, baseline commit IDs and a synthetic fixture cache identifier; they do not exempt future credentials. If real secrets enter history, stop publication and follow an explicit remediation plan; never silently rewrite history.
+
+Setup evidence and remaining limitations: `reports/github-setup/`.

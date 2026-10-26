@@ -30,7 +30,10 @@ synchronize either whole tree. Current source must be compared with the recorded
 production deployment through `tools/courtside_release.py audit` before changes.
 Preserve dirty/untracked work; never reset it to make deployment possible.
 Production remains a non-Git runtime target; its source identities are recorded in
-release manifests. No remote was configured or pushed by synchronization.
+release manifests. Synchronization initially created no remote. The private
+GitHub repository `https://github.com/lyonsjx/nba-parlay-builder` now holds the
+authoritative reviewed source history; Black-Box is its primary development
+checkout and hoxbox remains the runtime/data authority.
 
 Existing research reports, frozen artifacts, hash manifests and deployment records
 remain evidence of their original releases. Historical README instructions to
@@ -40,6 +43,49 @@ default. This policy supersedes those operational defaults. Preserve the records
 use their recovery steps only for an explicitly authorized recovery after checking
 current source, data and scheduler ownership. Archived deployment scripts are
 examples to review and adapt, not commands to rerun unchanged.
+
+## GitHub, branches and source verification
+
+Use only the private `lyonsjx/nba-parlay-builder` repository. Never enable Pages,
+make the repository public, force-push, or put provider credentials, private
+wagers, runtime databases, backups or large generated research datasets in Git.
+`.gitignore` does not remove committed secrets: if a real credential appears in
+history, stop the push, report it without revealing its value, and obtain an
+explicit remediation decision before rewriting history. Preserve the original
+history and verified backups.
+
+For every implementation task:
+
+1. Check status, branch, remotes and deployed release before editing. Preserve
+   dirty and untracked work. Inspect `origin` and fetch reviewed source when
+   network access is available; never reset a checkout to hide local differences.
+2. Create or reuse a descriptive feature branch (`fix/...`, `perf/...`,
+   `design/...`, `chore/...`). Keep `main` tested and deployable. Separate
+   concurrent jobs into isolated worktrees; do not let them edit one checkout.
+3. Implement on Black-Box using fixtures, then run relevant checks. Ordinary CI
+   is credential-free and never receives private historical snapshots. It runs
+   the explicitly inventoried portable Python and JavaScript suites. Run
+   the full existing regression suite locally before a production release.
+4. Review the exact diff, scan for secrets/private artifacts, commit completed
+   work and push the feature branch. Verify Courtside CI for that exact commit
+   before merging into `main`. Preserve existing commits; no force pushes.
+5. Push verified `main`, summarize changes and tests, and prepare releases with
+   `python tools/github_release.py prepare ...`. This checks the private origin,
+   exact remote `main` commit and successful CI, then calls the existing guarded
+   deployment helper. CI itself must never deploy, connect to hoxbox, or hold
+   sportsbook/SSH credentials.
+6. Deploy only when this task authorizes it and the existing production guards
+   allow it. Keep an annotated `production/<release-id>` tag at the verified
+   deployed source commit. Record actual installed/frontend/backend revisions
+   from `/api/version`, rather than assuming local HEAD is deployed. Deployment
+   hashes and code rollback copies remain authoritative for the installed files.
+
+Use `python tools/github_release.py preflight` for a read-only release readiness
+check. GitHub Actions is an additional source gate, not a replacement for frozen
+artifact verification, local full regression, backups, scheduler/settlement
+checks, exact-file deployment or post-release smoke checks. If GitHub is
+unavailable, stop release preparation and report the concrete limitation; do not
+silently bypass the gate.
 
 ## Development and computation — Black-Box
 

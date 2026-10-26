@@ -1,0 +1,8 @@
+title = "Courtside source security"
+[extend]
+useDefault = true
+[[rules]]
+id = "fanlinewire-key"
+description = "FanLine Wire provider credential"
+regex = '''fw_[a-fA-F0-9]{48,64}'''
+keywords = ["fw_"]

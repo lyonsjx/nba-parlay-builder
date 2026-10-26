@@ -1,0 +1,59 @@
+name: Courtside CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: courtside-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  portable:
+    name: Portable checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NBA_ODDS_ENV_PATH: /tmp/courtside-ci-no-credentials.env
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install declared runtime dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Validate dependency installation
+        run: python -m pip check
+      - name: Check private-data exclusions
+        run: python tools/repository_guard.py
+      - name: Python and JavaScript syntax / frontend module checks
+        run: python tools/ci.py static
+      - name: Portable Python fixtures
+        run: python tools/ci.py test
+      - name: Portable JavaScript regressions (archived cases run on Black-Box)
+        run: python tools/ci.py javascript
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install checksum-pinned Gitleaks
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz' | sha256sum --check --strict
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+      - name: Scan complete history without disclosing matches
+        run: /tmp/gitleaks git --log-opts=--all --redact=100 --no-banner --no-color --ignore-gitleaks-allow --timeout 120
+# No deployment, production credentials, database artifacts, or Pages publishing.

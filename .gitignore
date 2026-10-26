@@ -27,3 +27,31 @@ reports/
 web/postgame-data/
 web/model-health-data/
 web/shadow-data/
+
+# Safe templates are source; actual credentials remain excluded.
+!.env.example
+!.env.*.example
+!*.env.example
+# Local credentials, sessions and generated exports.
+private/
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+cookies*.json
+session*.json
+*.sqlite3-*
+*.db-*
+*.sql
+*.dump
+*.bak
+*.tar
+*.tar.gz
+*.zip
+*.jsonl
+*.jsonl.gz
+coverage/
+.coverage
+.pytest_cache/

@@ -226,6 +226,7 @@ class OperationTests(unittest.TestCase):
   ingestion.update(json.loads((ROOT/'docs/mobile-performance-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/material3-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/selected-game-timeout-source-hashes.json').read_text())['sourceHashes'])
+  ingestion.update(json.loads((ROOT/'docs/github-setup-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
    if p=='live_stats.py':
     audit=json.loads((ROOT/'docs/live-sgp-tracker-source-hashes.json').read_text())

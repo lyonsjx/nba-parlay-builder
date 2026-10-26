@@ -1,0 +1,55 @@
+# Reviewed immutable historical false positives only. New commits are not exempt.
+# 23 SHA-256 source fingerprints, five real Git commit IDs, one synthetic Game Lab cache key.
+# Details and independent provider scan: reports/github-setup/security-audit.md.
+# SHA-256 fingerprint of a versioned source blob
+2585556a7f0d62eaf2067dffc268491b4de12367:docs/material3-source-hashes.json:generic-api-key:53
+# Git baseline commit ID
+2585556a7f0d62eaf2067dffc268491b4de12367:docs/material3-source-hashes.json:sourcegraph-access-token:2
+# Git baseline commit ID
+28b04cac684967a97315a316137f1ba4946f3a1a:docs/mobile-performance-source-hashes.json:sourcegraph-access-token:2
+# Git baseline commit ID
+433b86c572bfebd52d585e9cd0393bba1e957093:docs/selected-game-timeout-source-hashes.json:sourcegraph-access-token:2
+# Git baseline commit ID
+571fc2918cb9362d9ca807775277a6ce12509c43:docs/application-stability-source-hashes.json:sourcegraph-access-token:2
+# Git baseline commit ID
+9de9ef539a3748a28e47f2f07c85a1f9837b879e:docs/adaptive-pricing-source-hashes.json:sourcegraph-access-token:2
+# Synthetic browser fixture cache identifier
+9ed561bf373cd5dd20390fff4aee4fe181cfbeb4:reports/monte-carlo-lab/browser-qa.cjs:generic-api-key:3
+# SHA-256 fingerprint of a versioned source blob
+accfd17716bf5ced7f1706307b79357b1a49fa20:deploy/bootstrap.json:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+accfd17716bf5ced7f1706307b79357b1a49fa20:docs/courtside-influence-map.json:generic-api-key:1205
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:deploy/bootstrap.json:generic-api-key:253
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/automatic-exact-parlay/deploy.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/fanduel-source-recovery/deploy.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/fanduel-source-recovery/deploy.py:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/fanduel-source-recovery/rollback.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/market-coverage-diagnostics/deploy.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/market-coverage-diagnostics/deploy.py:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/market-coverage-diagnostics/rollback.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/mobile-market-redesign/deploy_frontend.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/mobile-market-redesign/rollback_frontend.py:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/deploy-initial.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/deploy-initial.py:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/deploy-selected.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/deploy-selected.py:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/deploy.py:generic-api-key:4
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/deploy.py:generic-api-key:5
+# SHA-256 fingerprint of a versioned source blob
+f500103a8c2a37bb63d9901413c532cad95906b6:reports/same-game-parlay/rollback.py:generic-api-key:4
