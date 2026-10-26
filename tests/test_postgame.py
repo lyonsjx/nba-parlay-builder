@@ -170,6 +170,8 @@ class ScoringAndGuardTests(unittest.TestCase):
     raw=before_stability(rel,raw)
     self.assertEqual(hashlib.sha256(raw).hexdigest(),json.loads((root/'docs/betlog-financial-source-hashes.json').read_text())['sourceHashes'][rel]);continue
    if rel=='research_scheduler.py':
+    from feed_recovery_audit_guard import before_feed_recovery
+    raw=before_feed_recovery(rel,raw)
     hook="                # Supplemental refresh is nonblocking and never changes the frozen collection pool.\n                if getattr(self,'pregame_refresh',None):\n                    try:self.pregame_refresh(schedule)\n                    except Exception:pass\n"
     self.assertEqual(raw.decode().count(hook),1);raw=raw.decode().replace(hook,'').encode()
    self.assertEqual(hashlib.sha256(raw).hexdigest(),before[rel],rel)
