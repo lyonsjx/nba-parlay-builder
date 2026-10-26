@@ -1155,3 +1155,12 @@ Pending wagers are excluded from P/L. Payout corrections are optional and saving
 one needs no redundant confirmation checkbox. Calculated and recorded cash remain
 clearly distinguished. See [accounting behaviour](docs/automatic-pl.md) and the
 local verification in `reports/automatic-pl/`.
+
+### Finished games and schedule rollover
+
+Finished slates and yesterday’s saved matchup now use one neutral session message
+with Results and explicit matchup-selection actions. Closed markets stop automatic
+price/coverage/recommendation retries; completed games retain an optional Saved
+markets view. Expired selections automatically open the first upcoming game on the new schedule. See
+[session lifecycle behaviour](docs/slate-rollover.md) and local verification in
+`reports/slate-rollover/`.

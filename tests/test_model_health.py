@@ -230,6 +230,7 @@ class OperationTests(unittest.TestCase):
   ingestion.update(json.loads((ROOT/'docs/visual-refinement-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/ux-intelligence-source-hashes.json').read_text())['sourceHashes'])
   ingestion.update(json.loads((ROOT/'docs/automatic-pl-source-hashes.json').read_text())['sourceHashes'])
+  ingestion.update(json.loads((ROOT/'docs/slate-rollover-source-hashes.json').read_text())['sourceHashes'])
   for p,want in before.items():
    if p=='live_stats.py':
     audit=json.loads((ROOT/'docs/live-sgp-tracker-source-hashes.json').read_text())

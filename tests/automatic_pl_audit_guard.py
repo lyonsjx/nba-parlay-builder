@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_automatic_pl(rel,raw):
+ from slate_rollover_audit_guard import before_slate_rollover
+ raw=before_slate_rollover(rel,raw)
  audit=json.loads((ROOT/'docs/automatic-pl-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw

@@ -1,3 +1,4 @@
+import {marketSession} from './market-session.mjs';
 import {readContext,rememberContext,contextValidity} from './workspace-context.mjs';
 import {stateView,marketEmptyState} from './ux-states.mjs';
 import {probabilityComparison,percentProbability} from './ux-probability.mjs';
@@ -48,6 +49,8 @@ const price=r=>format==='decimal'?Number(r.decimal).toFixed(2):formatAmerican(r.
 const tier=r=>!priceAvailable(r)?'Saved price':isInPlay(r)?'History only':r.recommendation?.status==='ready'&&!interactiveEvidence(r).supported?'Insufficient history':r.tier;
 const currentBook=()=>options.sportsbooks.find(b=>b.key===options.getState().book);
 const bookName=()=>currentBook().label;
+const session=()=>marketSession(options.getState().game,options.getGames());
+const reviewingSaved=()=>document.body.dataset.marketReference==='true';
 const category=(metric=options.getState().prop)=>currentBook().categories.find(c=>c.metric===metric);
 const unit=row=>category(row.metric||'PTS')?.short||row.metric;
 const currentProgress=row=>liveProgress(liveGames.get(row.gameId),row);
@@ -69,7 +72,7 @@ function playerCurrent(row){
 }
 function renderLiveGame(){
  const gameId=options.getState().game,panel=$('live-game'),snapshot=liveGames.get(gameId);
- panel.hidden=!gameId;if(!gameId)return;
+ panel.hidden=!gameId||session().parked;if(panel.hidden)return;
  const loading=liveLoading.has(gameId),stale=snapshot?statsStale(snapshot):false,game=snapshot?.game;
  const scheduled=options.getGames()?.find(item=>item.id===gameId)||(board?.game?.id===gameId?board.game:null);
  panel.classList.toggle('is-stale',stale);panel.classList.toggle('is-halftime',Boolean(game?.halftime));
@@ -103,7 +106,7 @@ function setMarketStatus(message,attention=false){
 }
 async function refreshLiveStats(manual=false){
  const gameId=options.getState().game;
- if(!gameId||liveLoading.has(gameId)||(!manual&&document.visibilityState==='hidden'))return;
+ if(!gameId||session().parked||session().mode==='loading'||liveLoading.has(gameId)||(!manual&&document.visibilityState==='hidden'))return;
  const snapshot=liveGames.get(gameId),now=Date.now();
  const interval=snapshot?.game?.status===3?300000:28000;
  if(!manual&&now-(liveAttempts.get(gameId)||0)<interval)return;
@@ -208,7 +211,7 @@ function maybeRefreshSlip(){
  if(due.size)void refreshSlipPrices(false,due);
 }
 function maybeRefreshBoard(){
- if(!board?.game||document.visibilityState==='hidden'||board.game.status===3||!isInPlay({startsAt:board.game.startsAt,gameStatus:board.game.status})||board.status==='loading')return;
+ if(session().parked||!board?.game||document.visibilityState==='hidden'||board.game.status===3||!isInPlay({startsAt:board.game.startsAt,gameStatus:board.game.status})||board.status==='loading')return;
  const now=Date.now();
  if(now-boardRefreshAttempt<60000||now-Date.parse(board.pricesAt)<60000)return;
  boardRefreshAttempt=now;void pollCurrent(generation,true);
@@ -289,6 +292,7 @@ function mobileInfo(r){
  return `<p class="mobile-evidence-price">${r.threshold}+ ${esc(unit(r))} · ${esc(price(r))} · ${esc(tier(r)||'Unrated')}</p>`+(m?.status==='ready'?modelDetails(r)+`<p>Season weighting: ${esc(m.priorSeason)} ${pct(m.priorWeight)} · ${esc(m.currentSeason)} ${pct(m.currentWeight)}. ${esc(m.evidence)} evidence.</p>`:`<p>${!r.playerId?'Model estimate unavailable — identity not verified.':m?.status==='loading'?'Estimates are loading.':'Model evidence is unavailable for this milestone.'} Research sample: ${esc(sample(r.season))}.</p>`)+`<p>Price checked ${r.checkedAt?esc(priceTime(r.checkedAt)):'time unavailable'}${!priceAvailable(r)?' · saved price reference':''}. ${r.historyStale?'Saved NBA history. ':''}${esc(currentText(r))}</p>`;
 }
 function renderRanked(){
+ if(session().parked){$('points-candidates').innerHTML='';$('points-ranking-note').textContent='';$('points-scan-summary').textContent='';$('points-candidate-count').textContent='0';$('points-candidate-hint').hidden=true;parlayLab?.sync();return;}
  renderTargets();renderScopeChooser();
  const rows=ranked();
  const focused=document.activeElement?.dataset.candidate;
@@ -332,13 +336,14 @@ function render(){
  renderTargets();
  $('points-history-label').textContent=state.season+' · '+state.type+' history';
  $('points-progress').textContent=(board?.status==='loading'?`NBA histories: ${board.completedPlayers||0} / ${board.totalPlayers||'…'} players`:board?.rows?.length?`${board.rows.length} actual ${bookName()} milestones · ${board.totalPlayers} matched players`:'')+(board?.forecastArchiveWarning?' · '+board.forecastArchiveWarning:'');
+ if(session().parked&&(!reviewingSaved()||!board?.rows?.length)){setMarketStatus('');$('points-grid-wrap').setAttribute('aria-busy','false');$('points-grid-wrap').textContent=reviewingSaved()?'No saved prices are available in this category. Your recorded tickets remain in Results.':'';renderRanked();mobileMarkets?.sync();return;}
  if(!state.game){setMarketStatus(`Choose tonight’s matchup to load its ${bookName()} stat milestones.`,true);$('points-grid-wrap').innerHTML='';renderRanked();mobileMarkets?.sync();return;}
  if(!board){setMarketStatus(`Loading ${bookName()} ${category().label.toLowerCase()} X+ prices…`);$('points-grid-wrap').innerHTML=stateView(marketEmptyState({status:'loading'}));renderRanked();mobileMarkets?.sync();return;}
  if(board.status==='error'){setMarketStatus(board.error,true);$('points-grid-wrap').innerHTML=stateView(marketEmptyState(board));renderRanked();mobileMarkets?.sync();return;}
  const rows=(board.rows||[]).map(withPregame);
  const gameStatus=liveGames.get(state.game)?.game?.status??board.game.status;
  const inPlay=isInPlay({startsAt:board.game.startsAt,gameStatus:gameStatus}),current=rows.some(r=>priceAvailable(r));
- setMarketStatus(`${board.game.away.abbreviation} @ ${board.game.home.abbreviation} · ${esc(board.source||currentBook().source)} · `+(gameStatus===3?'Final · saved price references.':inPlay?(current?'After tip-off · fresh feed prices. ':'After tip-off · saved price references. ')+(board.warning||'Selections and logging remain available.'):board.warning||'Season-blended estimates · provisional, not calibrated.'),Boolean(board.warning));
+ if(session().parked)setMarketStatus('');else setMarketStatus(`${board.game.away.abbreviation} @ ${board.game.home.abbreviation} · ${esc(board.source||currentBook().source)} · `+(gameStatus===3?'Final · saved price references.':inPlay?(current?'After tip-off · fresh feed prices. ':'After tip-off · saved price references. ')+(board.warning||'Selections and logging remain available.'):board.warning||'Season-blended estimates · provisional, not calibrated.'),Boolean(board.warning));
  if(!rows.length){$('points-grid-wrap').innerHTML=stateView(marketEmptyState(board));renderRanked();mobileMarkets?.sync();return;}
  const thresholds=category().targets||[...new Set(rows.map(r=>r.threshold))].sort((a,b)=>a-b);
  const shown=target?[Number(target)]:thresholds;
@@ -432,7 +437,7 @@ function renderSlip(){
  }catch(error){$('points-ticket-note').textContent=error.message;}
 }
 async function pollCurrent(version,refresh=false){
- if(version!==generation||!options.getState().game)return;
+ if(version!==generation||!options.getState().game||session().mode==='loading'||session().parked&&!reviewingSaved())return;
  if(document.visibilityState==='hidden'){pollTimer=setTimeout(()=>pollCurrent(version,refresh),5000);return;}
  const state={...options.getState()},requestKey=key;
  const measured=startMeasure('market-loading');let outcome='ready';
@@ -442,7 +447,7 @@ async function pollCurrent(version,refresh=false){
   const response=await fetch('/api/prop-board?'+params,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});const data=await response.json();
   if(!response.ok)throw new Error(data.error||'The sportsbook board could not load.');if(version!==generation)return;
   cacheBoard(requestKey,data);render();
-  if(data.status==='loading'){boardPollStarted||=Date.now();boardPollCount++;if(boardPollCount<12&&Date.now()-boardPollStarted<45000)pollTimer=setTimeout(()=>pollCurrent(version),Math.min(5000,1200+boardPollCount*300));else{board={...board,status:'incomplete',pollLimited:true};render();setMarketStatus('Market histories are still processing. Automatic collection continues; retry this view when ready.',true);$('points-grid-wrap').setAttribute('aria-busy','false');}}else{boardPollStarted=0;boardPollCount=0;}
+  if(data.status==='loading'&&!session().parked){boardPollStarted||=Date.now();boardPollCount++;if(boardPollCount<12&&Date.now()-boardPollStarted<45000)pollTimer=setTimeout(()=>pollCurrent(version),Math.min(5000,1200+boardPollCount*300));else{board={...board,status:'incomplete',pollLimited:true};render();setMarketStatus('Market histories are still processing. Automatic collection continues; retry this view when ready.',true);$('points-grid-wrap').setAttribute('aria-busy','false');}}else{boardPollStarted=0;boardPollCount=0;}
  }catch(error){outcome=error.name==='AbortError'?'cancelled':'failed';if(error.name!=='AbortError'&&version===generation){board={status:'error',error:error.message};render();}}
  finally{measured(version===generation?outcome:'superseded');}
 }
@@ -458,7 +463,7 @@ export function syncPoints({preferCache=false}={}){
  $('points-book-source').textContent='Prices via '+(state.book==='bet365'?'MoviOdds':currentBook().source.includes('FanLine Wire')?'FanLine Wire':'The Odds API');
  if(!scanning)$('points-scan').disabled=!(options.getGames()||[]).some(g=>g.status!==3);
  const next=[state.game,state.season,state.type,state.prop,state.book].join('|');
- const validity=contextValidity(state.game,options.getGames());if(validity.kind==='unavailable'){if(!board?.blockedContext){generation++;boardController?.abort();clearTimeout(pollTimer);}key=next;board={status:'error',blockedContext:true,error:validity.message};render();renderSlip();return;}
+ const lifecycle=session();if(lifecycle.mode==='loading'){generation++;boardController?.abort();clearTimeout(pollTimer);key='';board=null;render();renderSlip();return;}if(lifecycle.parked&&!reviewingSaved()||lifecycle.mode==='rollover'||lifecycle.mode==='off-day'){if(key!==next||board?.status!=='closed'){generation++;boardController?.abort();clearTimeout(pollTimer);}key=next;board=boards.get(next)||{status:'closed',rows:[]};render();renderSlip();return;}
  void refreshLiveStats();
  if(next===key){parlayLab?.sync();return;}
 
@@ -498,7 +503,7 @@ function clearSlip(){
 export function setupPoints(config){
  options=config;
  startPregame(()=>{render();renderSlip();});
- marketCoverage=setupMarketCoverage({getState:config.getState,getBoards:()=>boards.values()});
+ marketCoverage=setupMarketCoverage({getState:config.getState,getBoards:()=>boards.values(),getSession:session});
  try{
   const saved=localStorage.getItem('courtside-suggestion-min-decimal-v1');
   if([...$('points-price-filter').options].some(option=>option.value===saved))minLegDecimal=Number(saved);
@@ -547,7 +552,7 @@ export function setupPoints(config){
   buttons.forEach((tab,i)=>tab.tabIndex=i===next?0:-1);
   buttons[next].focus();
  });
- $('points-refresh').addEventListener('click',()=>{if(!options.getState().game)return;generation++;boardPollStarted=0;boardPollCount=0;clearTimeout(pollTimer);board=null;render();void pollCurrent(generation,true);});
+ $('points-refresh').addEventListener('click',()=>{if(!options.getState().game||session().parked)return;generation++;boardPollStarted=0;boardPollCount=0;clearTimeout(pollTimer);board=null;render();void pollCurrent(generation,true);});
  $('live-refresh').addEventListener('click',()=>void refreshLiveStats(true));
  $('points-format').addEventListener('change',()=>{format=$('points-format').value;render();});
  $('points-target').addEventListener('change',()=>{target=$('points-target').value;render();});
@@ -561,8 +566,9 @@ export function setupPoints(config){
  for(const id of ['ticket-stake','ticket-boost','ticket-goal-return','ticket-goal-legs','ticket-funding','ticket-bonus-returned'])$(id).addEventListener('input',()=>{if(id==='ticket-boost')boostCapMeta=null;renderSlip();renderRanked();if(quoted.trim()&&['ticket-stake','ticket-boost','ticket-funding','ticket-bonus-returned'].includes(id))shadow?.quoteSettingsChanged();});
  mobileSuggestions=setupMobileSuggestions();
  mobileMarkets=setupMobileMarkets({getState:options.getState,getCategories:()=>currentBook().categories,getRows:()=>board?.rows||[],available:priceAvailable,price,unit,info:r=>mobileInfo(r)+probabilityComparison({decimal:r.decimal,probability:percentProbability(r.recommendation?.estimatedHit),lower:percentProbability(r.recommendation?.lower),upper:percentProbability(r.recommendation?.upper)}),
-  getBoard:metric=>{const s=options.getState();return metric===s.prop?board:boards.get([s.game,s.season,s.type,metric,s.book].join('|'));},infoDefault:rows=>rows.find(row=>legs.some(l=>l.id===row.id))?.id||rows.find(row=>row.threshold===Number(target))?.id,
-  onOpen:metric=>{if(metric!==options.getState().prop)options.onCategory(metric,true);else if(!board||board.status==='error'){generation++;clearTimeout(pollTimer);board=null;render();void pollCurrent(generation);}else if(board.status==='ready'&&board.rows?.some(row=>priceRefreshDue(row))){void pollCurrent(generation);}else render();},onResponsive:()=>render()});
+  getBoard:metric=>{const s=options.getState();return metric===s.prop?board:boards.get([s.game,s.season,s.type,metric,s.book].join('|'));},getSession:session,infoDefault:rows=>rows.find(row=>legs.some(l=>l.id===row.id))?.id||rows.find(row=>row.threshold===Number(target))?.id,
+  onOpen:metric=>{if(session().parked&&!reviewingSaved())return;if(metric!==options.getState().prop)options.onCategory(metric,true);else if(!board||board.status==='error'){generation++;clearTimeout(pollTimer);board=null;render();void pollCurrent(generation);}else if(board.status==='ready'&&board.rows?.some(row=>priceRefreshDue(row))){void pollCurrent(generation);}else render();},onResponsive:()=>render()});
+ document.addEventListener('courtside:market-session',()=>{if(session().parked&&reviewingSaved())key='';syncPoints({preferCache:true});});
  window.addEventListener('popstate',()=>queueMicrotask(()=>mobileMarkets.restoreFromHistory()));
  render();
  setInterval(()=>{if(document.visibilityState!=='visible')return;render();renderSlip();maybeRefreshSlip();maybeRefreshBoard();},60000);

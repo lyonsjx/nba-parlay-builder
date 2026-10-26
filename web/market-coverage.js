@@ -1,10 +1,10 @@
 import {summarizeCoverage} from './market-coverage.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function setupMarketCoverage({getState,getBoards}){
+export function setupMarketCoverage({getState,getBoards,getSession}){
  const host=document.createElement('details');host.id='points-coverage';host.className='market-coverage';host.innerHTML='<summary><span id="coverage-summary">Coverage loading…</span><span class="coverage-expand">Details ⌄</span></summary><div id="coverage-details"></div>';document.querySelector('.prop-toolbar').after(host);
  let data=null,key='',controller=null,last=0,busy=false;
  function render(){
-  const state=getState();host.hidden=!state.game;if(!state.game)return;
+  const state=getState();host.hidden=!state.game||getSession?.().parked;if(host.hidden)return;
   const c=summarizeCoverage(getBoards(),state,data),book=state.book==='fanduel'?'FanDuel':'bet365',status=c.status[0].toUpperCase()+c.status.slice(1),teams=Object.entries(c.teams).map(([t,n])=>`${n} ${t}`).join(' · ');
   document.getElementById('coverage-summary').textContent=`${c.offeredPlayers} players with current offers${c.savedOnly?` · ${c.savedOnly} saved only`:''} · ${c.loaded}/4 categories loaded · Coverage ${status}${c.unmatched?' · '+c.unmatched+' unverified identities':''}`;
   host.dataset.status=c.status;
@@ -14,7 +14,7 @@ export function setupMarketCoverage({getState,getBoards}){
   const state=getState(),next=state.book+'|'+state.game;
   if(next!==key){key=next;controller?.abort();controller=null;busy=false;data=null;last=0;}
   render();
-  if(!state.game||busy||Date.now()-last<30000)return;
+  if(!state.game||getSession?.().parked||getSession?.().mode==='loading'){controller?.abort();return;}if(busy||Date.now()-last<30000)return;
   const version=key;controller=new AbortController();const signal=controller.signal;busy=true;last=Date.now();
   fetch('/api/market-coverage?'+new URLSearchParams({game:state.game,book:state.book}),{cache:'no-store',signal}).then(async r=>{if(!r.ok)throw Error('Coverage metadata unavailable');return r.json();}).then(v=>{if(version===key){data=v;render();}}).catch(()=>{}).finally(()=>{if(version===key)busy=false;});
  }

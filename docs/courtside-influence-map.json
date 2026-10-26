@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "c5c153cf5912b170827dfe2a2e833a2d188cbedae3901739d7bdf8be3f2b7a2a",
+        "web/points.js": "3b99b580ac07efe259b4b19d6ae3d248803b1620d261e09d576b589155e9621c",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -161,7 +161,7 @@
         "web/lab-frontier.mjs": "7645681697570321e6ee39f8e731e6bd52167602c303c0f7a14eb4ae2477e005",
         "web/lab-pricing.mjs": "2398fba91e4f9a1e85364c1d255104f34631bd7ca9163c1ce069244be9c747a3",
         "web/lab-scope.mjs": "028eeb5369d56940c09a313cd46b10e01f4e421b53eb32ca202040f0d47cd8bd",
-        "web/automatic-lab.js": "1ba279579722aae3606d50045e9d0025996c948bdf051c4545abbce3cd068f5a"
+        "web/automatic-lab.js": "ce38259c14923c9751c7bfd1ff8eb43f1b4ab5ecf728f5ebeb826212f3c32fc0"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above"
     },
@@ -1530,7 +1530,7 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "c5c153cf5912b170827dfe2a2e833a2d188cbedae3901739d7bdf8be3f2b7a2a",
+        "web/points.js": "3b99b580ac07efe259b4b19d6ae3d248803b1620d261e09d576b589155e9621c",
         "web/index.html": "d34966cf2f56c99ef792d5d4717fa8586fd5b60524fa7505944a211de42924df",
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
@@ -1557,7 +1557,7 @@
     }
   ],
   "protectedRuntime": {
-    "README.md": "97fcf5a1c541d55e37bf6c1b010103bad34c47a6c51fc0240534119165303f9f",
+    "README.md": "9cc352c8a237d00b87b5c073c317b388b9c7bb8e284eab90a08759afba93b2c7",
     "access_policy.py": "d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955",
     "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
     "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
@@ -1642,9 +1642,9 @@
     "tests/test_market_coverage.py": "571733ebd2f57f306e47f6bbe3653b4f7acb978b87edcfe263f76f20d0edf4e8",
     "tests/test_market_coverage.mjs": "b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e",
     "tests/test_shadow.py": "29bff89723088f1a4905ece9af203727a64f65117168081636c6d69c57c6b42f",
-    "tests/test_model_health.py": "19fad134913367e3208c405e5c8827ca4f27e28c13a256ec4af895f97d3d2eee",
+    "tests/test_model_health.py": "7321d2a9c25ea7c0c6c9c3f9ecb8f4bab86d0051f5559212bb35de379e024492",
     "tests/test_expanded_research.py": "c9aec42dbc2088d763837b0e8084a64b52800ec9678c0fbe81f4a6a5528e0343",
-    "tests/test_slate_boost.py": "f8adff8a7dd861f86fe40307eb5015ab1b3879f3d2d3b741d393a910d9872729",
+    "tests/test_slate_boost.py": "7e7a44107896191f8780afb5aa00b88482a3e766eef83991c2ff8d90be88328f",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
     "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
     "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",

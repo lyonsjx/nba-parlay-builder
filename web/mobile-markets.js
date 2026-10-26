@@ -50,7 +50,7 @@ export function setupMobileMarkets(config){
   for(const [key,a]of articles){
    const b=config.getBoard(key),rows=b?.rows||[],people=new Set(rows.map(r=>r.playerId||r.name)).size;
    const stale=rows.length&&rows.some(r=>!config.available(r));
-   const count=!b?'Not loaded':b.status==='error'?'Unavailable · tap to retry':b.status==='loading'?`Loading · ${people} players so far`:rows.length?`${people} players · ${rows.length} lines${stale?' · saved prices':''}`:b.emptyConfirmed?'No offers confirmed':'No offers received · coverage unconfirmed';
+   const count=config.getSession?.().parked?(rows.length?`${people} players · ${rows.length} saved lines`:'No saved prices'):!b?'Not loaded':b.status==='error'?'Unavailable · tap to retry':b.status==='loading'?`Loading · ${people} players so far`:rows.length?`${people} players · ${rows.length} lines${stale?' · saved prices':''}`:b.emptyConfirmed?'No offers confirmed':'No offers received · coverage unconfirmed';
    a.querySelector('.mobile-market-count').textContent=count;
    const expanded=open===key;
    a.querySelector('button').setAttribute('aria-expanded',String(expanded));a.querySelector('.mobile-market-body').hidden=!expanded;a.classList.toggle('is-open',expanded);
