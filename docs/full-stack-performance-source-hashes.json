@@ -2,6 +2,7 @@
   "baselineCommit": "4f987e8ebb935d6bf03cf51b640fc64f2a5ba380",
   "scope": "Measured HTTP accept queue, eager module preload hints and bounded shadow settlement I/O. No models, odds, constraints, grading rules, schedules, retention or schema changes.",
   "sourceHashes": {
+    ".gitleaks.toml": "7752e668c8214bba1b2e00997ad7a12b57889348e71490f43fd4d670ec6141e2",
     "docs/courtside-influence-map.json": "d559c64c4786f274da91a411460e42e387582638e7913411f5896676ce40679f",
     "docs/full-stack-performance.md": "338603329575dc7746a9c004212f9d1adc5dba4a163fcada19653e5ad4e02bd1",
     "server.py": "cc534dd41209c1adee6a16fe71eeccdec6477c0df4f063f219cbb4c45d0c3d3d",
@@ -24,6 +25,7 @@
     "web_assets.py": "4d6daa6e7200cf1c5b6f39d0fd6167d8017e924541dbc501078350529f5ddab3"
   },
   "priorHashes": {
+    ".gitleaks.toml": "86c4a016fe0caf139f29f36caafd0e715b42f1703c51f7d70727efe5a63c4279",
     "docs/courtside-influence-map.json": "af11a32bcdc3aa28c9947eed37fc07d34c4767f7c590908473bc8afccb6ba067",
     "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
     "shadow_forecasts.py": "0da902a1a3cfd27535d0856eefd67341e8e91bd3fe8462255fffe45c8efc6afb",
@@ -36,6 +38,12 @@
     "web_assets.py": "cbf2a6363b87546eac1fef484e48a6345358ef542d13d2f4517cf966281300a3"
   },
   "sourceReversals": {
+    ".gitleaks.toml": [
+      {
+        "addedText": "condition = \"AND\"\nregexTarget = \"secret\"\npaths = ['''^docs/lab-transfer-source-hashes\\.json$''']\nregexes = ['''^(7c557ad7d27956d70b55ad5a98120e5b830b6586|d23441a48e516b6c34aea4fa41551a30e30af803|ece7cb06caefa5fff74198d8649806c4678c61a1|249970729cb0ef3589644e2896645e5dc5ba9c38)$''']\n\n# Recomputed file identity, not a credential: the api_probe filename triggers\n# the generic API-key heuristic in the exact source-audit hash mapping.\n[[allowlists]]\ndescription = \"Verified API benchmark source checksum in performance audit\"\ncondition = \"AND\"\nregexTarget = \"secret\"\npaths = ['''^docs/full-stack-performance-source-hashes\\.json$''']\nregexes = ['''^61af86a384fd4ea88d1a252dbac7109f96c0842406f456a9e619dbbb47f2b23c$''']\n",
+        "priorText": "condition = \"AND\"\nregexTarget = \"secret\"\npaths = ['''^docs/lab-transfer-source-hashes\\.json$''']\nregexes = ['''^(7c557ad7d27956d70b55ad5a98120e5b830b6586|d23441a48e516b6c34aea4fa41551a30e30af803|ece7cb06caefa5fff74198d8649806c4678c61a1|249970729cb0ef3589644e2896645e5dc5ba9c38)$''']\n"
+      }
+    ],
     "docs/courtside-influence-map.json": [
       {
         "addedText": "        \"recommendations.py\": \"67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd\",\n        \"points_feed.py\": \"a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848\"\n      },\n      \"sourceHashes\": {\n        \"server.py\": \"cc534dd41209c1adee6a16fe71eeccdec6477c0df4f063f219cbb4c45d0c3d3d\",\n        \"recommendations.py\": \"67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd\",\n        \"points_feed.py\": \"482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4\"\n      },\n      \"executionEvidence\": \"reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; reviewed data-quality intake/monitor integration, reports/data-quality/; additive pricing collection audit reports/adaptive-sgp-pricing/\"\n",
