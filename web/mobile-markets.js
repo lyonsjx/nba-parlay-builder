@@ -11,7 +11,7 @@ export function setupMobileMarkets(config){
  const toolbar=document.createElement('div');toolbar.className='mobile-builder-toolbar';document.querySelector('.points-panel').prepend(toolbar);
  const parking=document.createElement('div');parking.hidden=true;host.append(parking);
  const more=document.createElement('details');more.className='mobile-more-markets';more.innerHTML='<summary>Additional markets</summary>';host.append(more);
- const tools=document.createElement('details');tools.className='mobile-market-options';tools.innerHTML='<summary>Market filters &amp; odds format</summary><p class="mobile-market-key">Cell markers: E model edge · R review · H historical reference · S saved price. Tap a player for estimates, availability and research.</p>';
+ const tools=document.createElement('details');tools.className='mobile-market-options';tools.innerHTML='<summary>Market filters &amp; odds format</summary><p class="mobile-market-key">Review estimates have weaker support. Model edge requires the existing evidence and price checks; it does not establish profitability. Saved prices are references. Tap a player for estimates, availability and research.</p>';
  const reveal=document.createElement('button');reveal.type='button';reveal.className='mobile-market-all';
  const hint=document.createElement('p');hint.className='mobile-grid-hint';hint.textContent='Swipe odds ↔ · Tap player for details';
  const origin=new Map();
@@ -20,7 +20,7 @@ export function setupMobileMarkets(config){
  const restore=el=>origin.get(el).after(el);
  const saved=history.state?.courtsideMarket;
  let open=Object.hasOwn(history.state||{},'courtsideMarket')?saved:new URLSearchParams(location.search).has('prop')?config.getState().prop:null;
- let lastMetric=config.getState().prop,signature='',activeInfo=null,infoTarget=null;
+ let signature='',activeInfo=null,infoTarget=null;
  const expandedPlayers=new Set(),scrolls=new Map();
  const context=()=>{const s=config.getState();return [s.game,s.book,s.season,s.type,s.prop].join('|');};
  let lastContext=context();
@@ -32,7 +32,7 @@ export function setupMobileMarkets(config){
   for(const a of articles.values())a.remove();articles.clear();
   for(const c of categories){
    const a=document.createElement('article');a.className='mobile-market';a.dataset.market=c.metric;
-   a.innerHTML=`<h3><button type="button" class="mobile-market-toggle" data-market-toggle="${esc(c.metric)}" id="market-toggle-${esc(c.metric)}" aria-expanded="false" aria-controls="market-body-${esc(c.metric)}"><span>${esc(names[c.metric]||'Player '+c.label+' X+')}<small class="mobile-market-count">Not loaded</small></span><span class="mobile-market-chevron" aria-hidden="true">⌄</span></button></h3><div class="mobile-market-body" id="market-body-${esc(c.metric)}" role="region" aria-labelledby="market-toggle-${esc(c.metric)}" hidden></div>`;
+   a.innerHTML=`<h3 class="mobile-market-disclosure"><button type="button" class="mobile-market-toggle" data-market-toggle="${esc(c.metric)}" id="market-toggle-${esc(c.metric)}" aria-expanded="false" aria-controls="market-body-${esc(c.metric)}"><span>${esc(names[c.metric]||'Player '+c.label+' X+')}<small class="mobile-market-count">Not loaded</small></span><span class="mobile-market-chevron" aria-hidden="true">⌄</span></button></h3><h3 class="mobile-market-heading" id="market-heading-${esc(c.metric)}">${esc(names[c.metric]||'Player '+c.label+' X+')}</h3><div class="mobile-market-body" id="market-body-${esc(c.metric)}" role="region" aria-labelledby="market-heading-${esc(c.metric)}" hidden></div>`;
    if(primary.includes(c.metric))host.insertBefore(a,more);else more.append(a);
    articles.set(c.metric,a);
   }
@@ -41,8 +41,7 @@ export function setupMobileMarkets(config){
   if(!mobileBetting.matches){if(activeInfo)renderInfo();return;}
   build();
   const metric=config.getState().prop;
-  if(metric!==lastMetric&&open!==null)open=metric;
-  lastMetric=metric;
+  open=metric; // The stat chips own market selection; there is no accordion state.
   if(open&&!articles.has(open))open=null;
   const id=context();
   if(lastContext!==id){scrolls.set(lastContext,grid.scrollLeft);activeInfo=null;lastContext=id;}

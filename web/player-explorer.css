@@ -2,3 +2,25 @@
 @media(max-width:700px){header{padding:16px 12px}.court-wordmark{font-size:20px}header a:last-child{font-size:11px}main{padding:18px 10px}.pe-heading{align-items:start}h1{font-size:25px}.eyebrow{font-size:8px;letter-spacing:1px}#pe-matchup .matchup-identity{font-size:11px;gap:4px}#pe-matchup .team-mark{display:none}.pe-controls{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pe-controls label:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}.pe-controls label:last-child select{max-width:180px}.pe-toolbar{gap:6px}.pe-filters{width:100%;gap:6px}.pe-filters>label{flex:1;max-width:none}.pe-filters .pe-target{flex:0 0 78px}#pe-tabs{width:100%;justify-content:space-between}#pe-tabs button{flex:1;padding:13px 8px}.pe-profiles{gap:8px}.pe-profiles:not(.is-single) .panel{padding:10px 8px}.pe-profiles:not(.is-single) .pe-player-heading{display:grid;gap:7px}.pe-profiles:not(.is-single) .pe-player-heading h2{font-size:13px;overflow-wrap:anywhere}.pe-profiles:not(.is-single) .pe-season-averages{grid-template-columns:1fr 1fr;gap:4px}.pe-profiles:not(.is-single) .pe-season-averages b{font-size:17px}.pe-profiles:not(.is-single) .pe-summary{grid-template-columns:1fr 1fr}.pe-profiles:not(.is-single) .pe-summary b{font-size:18px}.pe-profiles:not(.is-single) .pe-opponent-grid{grid-template-columns:1fr}.pe-profiles:not(.is-single) .pe-opponent-grid b{float:none;display:block}.pe-profiles:not(.is-single) .pe-chart{height:125px}.pe-profiles:not(.is-single) .pe-market-odds{font-size:12px}.pe-profiles:not(.is-single) h3{font-size:12px}.panel{padding:14px 12px}.pe-chart{height:145px}select,input{min-height:44px}.pe-warning{font-size:9px;padding:7px}.pe-definition{font-size:10px}}
 
 .pe-directory-filter{display:block;max-width:450px;margin-top:14px}.pe-directory-filter input{margin-top:5px}
+
+/* Keep a compact shared comparison; give detailed evidence the full phone width. */
+.pe-comparison{display:none}.pe-game-picker{display:grid;gap:6px;font-size:12px;margin:12px 0;color:var(--md-sys-color-on-surface-variant)}.pe-game-picker select{min-height:44px;font-size:14px}
+@media(max-width:700px){
+ .md-app .pe-profiles{grid-template-columns:minmax(0,1fr)}
+ .md-app .pe-comparison{display:block;margin-bottom:0}
+ .md-app:not([data-player-tab=overview]) .pe-comparison{display:none}
+ .md-app .pe-comparison table{table-layout:fixed;font-size:14px}
+ .md-app .pe-comparison th,.md-app .pe-comparison td{white-space:normal;overflow-wrap:anywhere;padding:10px 6px}
+ .md-app .pe-comparison th{font-size:12px}.md-app .pe-comparison th:first-child{width:36%}
+ .md-app .pe-profiles:not(.is-single) .panel{padding:16px}
+ .md-app .pe-profiles:not(.is-single) .pe-player-heading{display:flex}
+ .md-app .pe-profiles:not(.is-single) .pe-player-heading h2{font-size:18px}
+ .md-app .pe-profiles:not(.is-single) .pe-season-averages{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .md-app .pe-profiles:not(.is-single) .pe-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .md-app .pe-profiles:not(.is-single) h3{font-size:16px}
+ .md-app .pe-profiles .note{font-size:13px}.md-app .pe-profiles .pe-warning{font-size:12px}
+ .md-app .pe-profiles:not(.is-single) .pe-chart{height:160px}
+ .md-app .pe-profiles .pe-legend{flex-wrap:wrap}.md-app .pe-profiles table{font-size:12px}
+ .md-app .pe-profiles th,.md-app .pe-profiles td small{font-size:11px}
+ .md-app .pe-profiles .pe-season-averages>span{padding:6px;overflow-wrap:anywhere}
+}
