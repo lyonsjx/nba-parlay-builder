@@ -20,7 +20,9 @@ def attach_automatic(base,parlay,root,research):
   return None
  from sgp_feedback import CompatibilityStore
  executor=ThreadPoolExecutor(max_workers=1,thread_name_prefix='selected-game-interactive')
- service=SelectedGameLab(parlay,root/'data/automatic_parlay.sqlite3',lambda:research.schedule if research else None,CompatibilityStore(root/'data/sgp_compatibility.sqlite3'),boost=getattr(getattr(base,'boost',None),'store',None),guard=guard,dispatch=executor.submit,cache_only=True)
+ # Use the same current, nonblocking schedule cache as the interactive UI.
+ # The research snapshot can lag a completed refresh until its next tick.
+ service=SelectedGameLab(parlay,root/'data/automatic_parlay.sqlite3',parlay.schedule,CompatibilityStore(root/'data/sgp_compatibility.sqlite3'),boost=getattr(getattr(base,'boost',None),'store',None),guard=guard,dispatch=executor.submit,cache_only=True)
  if research:research.maintenance=IdleMaintenance(research.maintenance,service)
  prefix='/api/parlay/automatic'
  class AutomaticHandler(base):

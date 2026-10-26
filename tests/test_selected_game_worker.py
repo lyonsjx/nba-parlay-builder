@@ -1,5 +1,5 @@
 """Real subprocess transport checks, independent of paid feeds or scheduler."""
-import json,os,shutil,tempfile,time,unittest
+import hashlib,json,os,shutil,tempfile,time,unittest
 from pathlib import Path
 import selected_game_worker as worker
 
@@ -26,6 +26,26 @@ class WorkerTransportTests(unittest.TestCase):
  def test_no_checkpoint_is_a_timeout(self):
   with self.assertRaisesRegex(TimeoutError,'could not prepare'):
    self.solve('time.sleep(5)',remaining=.2)
+ def test_large_input_survives_slow_reader_and_simultaneous_output(self):
+  # Production Python 3.12 loses pending stdin on a repeated communicate(None)
+  # after its first timeout. Force that boundary without relying on host speed.
+  rows=[{'padding':'x'*800000}];settings={'book':'fanduel'}
+  raw=worker.encode({'rows':rows,'settings':settings}).encode()
+  payload={'primary':None,'search':{'proven':False},'padding':'y'*200000}
+  child=self.root/'slow-reader'
+  child.write_text('#!'+shutil.which('python3')+'\nimport sys,time,json,hashlib\n'
+   +'print(json.dumps('+repr({'type':'checkpoint','result':payload})+'),flush=True)\n'
+   +'sys.stderr.write("diagnostic"*10000);sys.stderr.flush()\ntime.sleep(.3)\n'
+   +'raw=sys.stdin.buffer.read()\nprint(json.dumps({"type":"result","result":{"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}}),flush=True)\n')
+  child.chmod(0o700)
+  result=worker.solve(rows,settings,str(child),3,lambda:False)
+  self.assertEqual(result,{'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)})
+ def test_cancellation_while_child_has_not_consumed_large_input(self):
+  marker=self.root/'started';child=self.root/'blocked-reader'
+  child.write_text('#!'+shutil.which('python3')+'\nimport time\nopen('+repr(str(marker))+',"w").close()\ntime.sleep(5)\n');child.chmod(0o700)
+  start=time.monotonic()
+  with self.assertRaises(BlockingIOError):worker.solve([{'padding':'x'*800000}],{},str(child),3,marker.exists)
+  self.assertLess(time.monotonic()-start,2)
  def test_selection_cancellation_discards_even_a_valid_checkpoint(self):
   marker=self.root/'emitted'
   body='print(json.dumps({"type":"checkpoint","result":{"search":{},"primary":{"id":"old"}}}),flush=True)\nopen('+repr(str(marker))+',"w").close()\ntime.sleep(5)'

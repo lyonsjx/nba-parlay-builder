@@ -6,3 +6,12 @@ id = "fanlinewire-key"
 description = "FanLine Wire provider credential"
 regex = '''fw_[a-fA-F0-9]{48,64}'''
 keywords = ["fw_"]
+
+# Verified baseline Git identity and the existing pinned Action commits copied
+# into this exact reversible source audit. No provider credential exceptions.
+[[allowlists]]
+description = "Known Git commit identities in Lab transfer audit"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^docs/lab-transfer-source-hashes\.json$''']
+regexes = ['''^(7c557ad7d27956d70b55ad5a98120e5b830b6586|d23441a48e516b6c34aea4fa41551a30e30af803|ece7cb06caefa5fff74198d8649806c4678c61a1|249970729cb0ef3589644e2896645e5dc5ba9c38)$''']

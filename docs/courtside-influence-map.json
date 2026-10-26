@@ -144,19 +144,19 @@
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
         "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
+        "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
         "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
         "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
       },
       "sourceHashes": {
         "advisor_http.py": "1cca0c0a1f5fa425d65e8f5456e1b16e5f2181db2d239c51e958996c562f3e0c",
-        "automatic_http.py": "5c103ce6e7e8416de4e6f7d16a8dae2d62a3e803f08ad588262dddf5c444e6d0",
+        "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
         "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb",
         "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
         "selected_game_lab.py": "dbd1154488751c56cb13a14ed34175d6ffdbe5aa191eec3e452c0e48d96ba82c",
-        "selected_game_worker.py": "571ef9152fa47002a79e85e62993ef84372609d88215eb4ab4756b84cb1bb2c4",
+        "selected_game_worker.py": "4c5a02fdb727442984a13a23a97ec86bf297b2de36df20baa17e9c921a41bfe1",
         "lab_optimizer.mjs": "9ff1a14c78d14fac941510dbe43936ef08de3862c2fa42defaf9cd8976f16ef6",
         "web/lab-frontier.mjs": "7645681697570321e6ee39f8e731e6bd52167602c303c0f7a14eb4ae2477e005",
         "web/lab-pricing.mjs": "2398fba91e4f9a1e85364c1d255104f34631bd7ca9163c1ce069244be9c747a3",
@@ -1647,7 +1647,7 @@
     "tests/test_slate_boost.py": "27481b6801349e4944c286cb9f6966e757136b1396a287238fe3227fb5ab40d8",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
     "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
-    "automatic_http.py": "5707f6af186fd9678d6f93ec634f1a2093c9a6fa3c63779180053a1f59bffa6e",
+    "automatic_http.py": "8d8458faa89161ff15a4fbe5bfbe03816e2de257726284703e5b61197dd39956",
     "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
     "tests/test_automatic_parlay.py": "4e107fabcfc9953e2727870b7749db820b1817ae33512ba31b8c5f759f519610",
     "tests/test_automatic_optimizer.mjs": "2a1e7c0d4d82127b830f077be766addb2822312de98f3b814f46a6b44fb19f76",
@@ -1686,5 +1686,9 @@
   "reviewedPairAudit": {
     "scope": "Combine the independently reviewed advisor and Suggested Legs repairs without changing their runtime code. Preserve both prior review snapshots and historical guards.",
     "audit": "docs/reviewed-pair-source-hashes.json"
+  },
+  "labTransferAudit": {
+    "scope": "Resume large worker input on Python 3.12 and use the current interactive schedule cache; preserve search, forecast and production resource guards.",
+    "audit": "docs/lab-transfer-source-hashes.json"
   }
 }

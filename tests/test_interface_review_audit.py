@@ -30,10 +30,20 @@ class SuggestedCardsTests(unittest.TestCase):
 class ReviewedPairTests(unittest.TestCase):
  def test_both_reviewed_snapshots_and_frozen_sources_are_preserved(self):
   from reviewed_pair_audit_guard import before_reviewed_pair
+  from lab_transfer_audit_guard import before_lab_transfer
   a=json.loads((ROOT/'docs/reviewed-pair-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256(before_lab_transfer(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for review,prior in a['reviews'].items():
    for p,want in prior['priorHashes'].items():
     self.assertEqual(hashlib.sha256(before_reviewed_pair(p,(ROOT/p).read_bytes(),review)).hexdigest(),want,(review,p))
     with self.assertRaises(AssertionError):before_reviewed_pair(p,(ROOT/p).read_bytes()+b'\n// unrelated drift',review)
+
+class LabTransferTests(unittest.TestCase):
+ def test_exact_delta_preserves_previous_source_and_frozen_authorities(self):
+  from lab_transfer_audit_guard import before_lab_transfer
+  a=json.loads((ROOT/'docs/lab-transfer-source-hashes.json').read_text())
+  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_transfer(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_lab_transfer('selected_game_worker.py',(ROOT/'selected_game_worker.py').read_bytes()+b'\n# unrelated drift')

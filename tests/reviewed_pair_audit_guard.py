@@ -1,8 +1,10 @@
 """Project combined source back to either independently reviewed PR snapshot."""
 import hashlib,json
 from pathlib import Path
+from lab_transfer_audit_guard import before_lab_transfer
 ROOT=Path(__file__).resolve().parents[1]
 def before_reviewed_pair(rel,raw,review):
+ raw=before_lab_transfer(rel,raw)
  audit=json.loads((ROOT/'docs/reviewed-pair-source-hashes.json').read_text())
  prior=audit['reviews'][review]
  if rel not in prior['sourceReversals']:return raw
