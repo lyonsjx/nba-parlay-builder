@@ -54,9 +54,10 @@ def version_asset(source, suffix, revision):
 _GRAPH_CACHE={}
 
 class CourtsideHTTPServer(ThreadingHTTPServer):
-    # Python 3.12 defaults to five pending connections. Browser module bursts
-    # behind the private proxy overflow that queue and wait for TCP retries.
-    request_queue_size=64
+    # Pages load about 100 resources through the private proxy. The previous
+    # 64-slot queue filled during live loads, forcing TCP retries. Leave bounded
+    # headroom for overlapping page bursts; this does not add background workers.
+    request_queue_size=256
 
 
 def module_preloads(graph,directory,html):
