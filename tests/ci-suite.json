@@ -45,6 +45,7 @@
     "test_sgp_pricing_intelligence",
     "test_sgp_service",
     "test_slate_rollover_audit",
+    "test_startup_assets",
     "test_startup_loading",
     "test_ux_intelligence_audit",
     "test_visual_refinement_audit",

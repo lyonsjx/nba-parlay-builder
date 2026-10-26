@@ -10,6 +10,7 @@ from http_payload import compressed,accepts_gzip
 from urllib.parse import urlsplit,parse_qs
 from access_policy import allowed_request
 from release_state import RUNTIME,read_release
+from startup_assets import MANIFEST,load_bundle,bundle_html
 
 
 APP_SUFFIXES = {'.html', '.css', '.js', '.mjs'}
@@ -20,7 +21,7 @@ MODULE_IMPORT = re.compile(r'(?P<prefix>\b(?:from\s*|import\s*(?:\(\s*)?)[\"\'])
 def asset_revision(directory):
     digest = hashlib.sha256()
     for path in sorted(Path(directory).rglob('*')):
-        if path.is_file() and path.suffix in APP_SUFFIXES:
+        if path.is_file() and (path.suffix in APP_SUFFIXES or path.name==MANIFEST):
             digest.update(str(path.relative_to(directory)).encode())
             digest.update(path.read_bytes())
     return digest.hexdigest()[:16]
@@ -34,7 +35,7 @@ def cached_asset_revision(directory):
     # every CSS/module request. The release's hash algorithm is unchanged.
     directory=Path(directory).resolve()
     with _REVISION_LOCK:
-        paths=sorted(p for p in directory.rglob('*') if p.suffix in APP_SUFFIXES and p.is_file())
+        paths=sorted(p for p in directory.rglob('*') if (p.suffix in APP_SUFFIXES or p.name==MANIFEST) and p.is_file())
         signature=tuple((str(p.relative_to(directory)),p.stat().st_mtime_ns,p.stat().st_size,p.stat().st_ino) for p in paths)
         old=_REVISION_CACHE.get(str(directory))
         if old and old[0]==signature:return old[1]
@@ -92,7 +93,10 @@ def asset_graph(directory,path=None,refresh=False):
             revision=cached_asset_revision(directory)
             if graph is None or graph['revision']!=revision:
                 sources={str(p):p.read_text() for p in sorted(directory.rglob('*')) if p.suffix in APP_SUFFIXES and p.is_file()}
-                graph={'revision':revision,'sources':sources,'signatures':{p:file_signature(Path(p)) for p in sources},'bodies':{},'preloads':{}}
+                signatures={p:file_signature(Path(p)) for p in sources}
+                bundle=load_bundle(directory,sources)
+                bundled={str(directory/name):body for name,body in bundle['files'].items()} if bundle else {}
+                graph={'revision':revision,'sources':{**sources,**bundled},'signatures':signatures,'bundle':bundle,'bundled':bundled,'bodies':{},'preloads':{}}
                 if len(_GRAPH_CACHE)>=8:_GRAPH_CACHE.pop(next(iter(_GRAPH_CACHE)))
                 _GRAPH_CACHE[key]=graph
         return graph
@@ -121,7 +125,13 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
         path = Path(self.translate_path(self.path))
         if path.is_dir():
             path = path / 'index.html'
-        if not path.is_file() or path.suffix not in APP_SUFFIXES:
+        if path.name==MANIFEST:
+            self.send_error(404,'File not found');return None
+        graph=None
+        if not path.is_file() and path.suffix in APP_SUFFIXES:
+            graph=asset_graph(self.directory)
+            if str(path.resolve()) not in graph['bundled']:return super().send_head()
+        if path.suffix not in APP_SUFFIXES:
             return super().send_head()
         if read_release(RUNTIME.root).get('status') in ('activating', 'rolling-back'):
             self.send_response(503)
@@ -131,7 +141,7 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
             return None
         try:
             path=path.resolve()
-            graph=asset_graph(self.directory,path,refresh=path.suffix=='.html')
+            graph=graph or asset_graph(self.directory,path,refresh=path.suffix=='.html')
             revision=graph['revision']
             requested=parse_qs(urlsplit(self.path).query).get('v',[None])[0]
             if requested and requested!=revision:
@@ -146,6 +156,7 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
             if path.suffix == '.html' and (Path(self.directory)/'data-quality.js').is_file():
                 source = source.replace('</head>', f'<script type="module" src="/data-quality.js?v={revision}"></script></head>')
             if path.suffix == '.html':
+                if path==Path(self.directory).resolve()/'index.html':source=bundle_html(source,graph['bundle'],revision,version_asset)
                 preloads=graph['preloads'].get(str(path))
                 if preloads is None:
                     preloads=module_preloads(graph,self.directory,source);graph['preloads'][str(path)]=preloads
