@@ -91,8 +91,18 @@ class HTTPBurstTests(unittest.TestCase):
 class StartupPackagingTests(unittest.TestCase):
  def test_exact_scope_and_frozen_authorities(self):
   from startup_bundle_audit_guard import before_startup_bundle
+  from lab_comparison_audit_guard import before_lab_comparison
   a=json.loads((ROOT/'docs/startup-bundle-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_lab_comparison(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_startup_bundle(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_startup_bundle('web_assets.py',(ROOT/'web_assets.py').read_bytes()+b'\n# unrelated drift')
+
+class LabComparisonTests(unittest.TestCase):
+ def test_presentation_delta_preserves_prior_source_and_frozen_authorities(self):
+  from lab_comparison_audit_guard import before_lab_comparison
+  a=json.loads((ROOT/'docs/lab-comparison-source-hashes.json').read_text())
+  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_comparison(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_lab_comparison('web/ux-analytics.mjs',(ROOT/'web/ux-analytics.mjs').read_bytes()+b'\n// unrelated drift')
