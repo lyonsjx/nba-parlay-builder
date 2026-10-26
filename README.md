@@ -1146,3 +1146,12 @@ prices or calculations. Compact native charts distinguish model estimates,
 historical observations, hypothetical returns and exact quotes. See
 [workspace component notes](docs/ux-intelligence.md) and the local
 [verification report](reports/ux-intelligence/completion.md).
+
+### Automatic tracked P/L
+
+The Bet Log and Daily Briefing now show settled NBA results at logged odds and
+boosts automatically; recorded actual payouts override calculated returns.
+Pending wagers are excluded from P/L. Payout corrections are optional and saving
+one needs no redundant confirmation checkbox. Calculated and recorded cash remain
+clearly distinguished. See [accounting behaviour](docs/automatic-pl.md) and the
+local verification in `reports/automatic-pl/`.
