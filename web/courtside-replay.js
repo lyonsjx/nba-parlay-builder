@@ -27,12 +27,13 @@ async function load(id){
   if(!Array.isArray(data.frames)||!data.frames.length)throw Error('Replay evidence is unavailable.');
   report=data;mountTicketComfort($('cr-achievements'),id);index=followFinal?data.frames.length-1:position(index,data.frames.length);render();
   if(data.loading&&!document.hidden)timer=setTimeout(()=>load(id),3000);
- }catch(error){if(v===version&&error.name!=='AbortError')$('cr-status').textContent=error.message;}
+ }catch(error){if(v===version)$('cr-status').textContent=error.name==='AbortError'?'Replay request timed out. Use Refresh saved replay to retry.':error.message;}
  finally{clearTimeout(timeout);}
 }
 $('cr-range').addEventListener('input',e=>navigate(e.target.value));$('cr-prev').addEventListener('click',()=>navigate(index-1));$('cr-next').addEventListener('click',()=>navigate(index+1));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(b&&report)navigate(b.dataset.jump);});
 $('cr-ticket').addEventListener('change',()=>{report=null;index=0;followFinal=true;$('cr-lab').hidden=true;$('cr-summary').replaceChildren();const u=new URL(location.href);u.searchParams.set('ticket',$('cr-ticket').value);history.replaceState(null,'',u);void load($('cr-ticket').value);});
 document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(document.hidden)controller?.abort();else if(report?.loading)void load($('cr-ticket').value);});
-async function start(){try{const r=await fetch('/api/game-replay',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'Replay unavailable.');const rows=d.tickets||[];$('cr-empty').hidden=rows.length>0;$('cr-ticket').replaceChildren(...rows.map(t=>new Option(`${t.label} · ${t.book==='fanduel'?'FanDuel':t.book} · ${t.legs} legs · ${String(t.date).slice(0,10)}`,t.id)));if(!rows.length){$('cr-status').textContent='No supported completed games.';return;}const wanted=new URL(location.href).searchParams.get('ticket');$('cr-ticket').value=rows.some(t=>t.id===wanted)?wanted:rows[0].id;await load($('cr-ticket').value);}catch(e){$('cr-status').textContent=e.message;}}
+async function start(){if($('cr-refresh').disabled)return;$('cr-refresh').disabled=true;try{const r=await fetch('/api/game-replay',{cache:'no-store',signal:AbortSignal.timeout(10000)}),d=await r.json();if(!r.ok)throw Error(d.error||'Replay unavailable.');const rows=d.tickets||[];$('cr-empty').hidden=rows.length>0;$('cr-ticket').replaceChildren(...rows.map(t=>new Option(`${t.label} · ${t.book==='fanduel'?'FanDuel':t.book} · ${t.legs} legs · ${String(t.date).slice(0,10)}`,t.id)));if(!rows.length){report=null;$('cr-lab').hidden=true;$('cr-summary').replaceChildren();$('cr-status').textContent='No supported completed games.';return;}const wanted=new URL(location.href).searchParams.get('ticket');$('cr-ticket').value=rows.some(t=>t.id===wanted)?wanted:rows[0].id;await load($('cr-ticket').value);}catch(e){$('cr-status').textContent=e.message+(report?' · Previous saved replay retained.':'');}finally{$('cr-refresh').disabled=false;}}
+$('cr-refresh').addEventListener('click',()=>void start());
 void start();

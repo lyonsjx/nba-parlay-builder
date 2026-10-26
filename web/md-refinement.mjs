@@ -12,8 +12,45 @@ export function marketStatusSummary(message){
 export function boostStatusSummary(message){
  const text=String(message||'').trim();
  if(/no upcoming games remain/i.test(text))return 'Boost picks closed · No upcoming games';
- if(/failed|unavailable|refresh/i.test(text))return 'Boost picks updating · Details';
+ if(/failed|unavailable|error/i.test(text))return 'Boost picks unavailable · Details';
+ if(/loading|checking|updating|refreshing/i.test(text))return 'Boost picks updating · Details';
  return 'Slate boost status · Details';
+}
+// Display the existing classification in words; never recalculate eligibility.
+export function marketEvidenceLabel(status){
+ const labels={'Review':'Review estimate','Insufficient history':'Limited history','Model unavailable':'No estimate'};
+ return labels[status]||String(status||'Unrated');
+}
+function refineMobileMarketContext(){
+ const panel=document.querySelector('.points-panel'),toolbar=document.querySelector('.mobile-builder-toolbar');
+ if(!panel||!toolbar)return;
+ const phone=matchMedia('(max-width:767px)'),origins=new Map();
+ const checks=document.createElement('details');checks.className='md-mobile-checks';checks.hidden=true;
+ checks.innerHTML='<summary><span>Data checks</span><span class="md-mobile-checks-status"></span></summary><div class="md-mobile-checks-content"></div>';
+ toolbar.after(checks);const content=checks.lastElementChild,label=checks.querySelector('.md-mobile-checks-status');
+ const sync=()=>{
+  const boost=document.getElementById('boost-slate-status')?.closest('.md-status');
+  const nodes=[document.getElementById('live-game'),document.getElementById('points-coverage'),boost].filter(Boolean);
+  if(phone.matches){
+   for(const node of nodes){if(!origins.has(node)){const marker=document.createComment('mobile data checks origin');node.before(marker);origins.set(node,marker);}if(node.parentElement!==content)content.append(node);}
+   const hidden=!nodes.some(n=>!n.hidden);if(checks.hidden!==hidden)checks.hidden=hidden;
+   const phase=document.getElementById('live-phase')?.textContent||'',coverage=document.getElementById('points-coverage');
+   const failed=/unavailable|failed|error/i.test(phase+' '+(boost?.textContent||''));
+   const saved=/saved|stale/i.test(phase+' '+(document.getElementById('live-check')?.textContent||''));
+   const coverageState=coverage&&!coverage.hidden?coverage.dataset.status:null;
+   const text=[failed?'Some sources unavailable':saved?'Saved data':phase||'Checking sources',coverageState?'Coverage '+coverageState:''].filter(Boolean).join(' · ');
+   if(label.textContent!==text)label.textContent=text;
+   checks.classList.toggle('has-warning',failed||saved||coverageState==='unknown'||coverageState==='incomplete');
+  }else{
+   for(const[node,marker]of origins)if(marker.isConnected&&node.parentElement===content)marker.after(node);
+   if(!checks.hidden)checks.hidden=true;
+  }
+ };
+ new MutationObserver(sync).observe(panel,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','data-status','aria-selected']});
+ const schedule=document.querySelector('.tonight-section');if(schedule)new MutationObserver(sync).observe(schedule,{childList:true,subtree:true,characterData:true});
+ phone.addEventListener('change',sync);
+ document.addEventListener('courtside:panelchange',e=>{if(phone.matches&&e.detail?.panel==='matchup')checks.open=true;});
+ sync();
 }
 // Existing nodes are moved, not cloned: IDs, listeners, draft values and controllers survive.
 export function statusDisclosure(node,summaryFor){
@@ -52,5 +89,6 @@ export function refineWorkspace(){
  const schedule=document.querySelector('.tonight-section');
  const boosts=()=>{const node=$('boost-slate-status');if(node&&!node.closest('.md-status'))statusDisclosure(node,boostStatusSummary);};
  boosts();if(schedule)new MutationObserver(boosts).observe(schedule,{childList:true});
+ refineMobileMarketContext();
 
 }

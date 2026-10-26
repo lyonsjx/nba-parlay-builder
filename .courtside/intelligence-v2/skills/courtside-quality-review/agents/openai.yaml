@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Quality Review"
+  short_description: "Map readiness claims to concrete evidence"
+  default_prompt: "Use $courtside-quality-review to review a probability badge and its supporting evidence."

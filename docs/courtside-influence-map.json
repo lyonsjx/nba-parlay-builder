@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "4d7593bbb8b6e6f674d868abce9789a58520376252b0cc269562d157e4eb5bf5",
+        "web/points.js": "22e7237a1281c8fd6fc08cb7e02ac69fe7e16629cc46352add67dd3d794d2633",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1419,7 +1419,7 @@
         "game_lab_http.py": "f09abaf3f1dd4e77e293fca935ab02363e92f50295607f5d6d2f4237d0143095",
         "web/game-lab-engine.mjs": "eb520f5310d8fcc71997a6680b546b4ea7f4f10202c20ff40636b5c989e5bd04",
         "web/game-lab-worker.mjs": "70fd8eff2db86389e727ebf08006bebfd2aecab596c7dcc180738d22f5b5fc2f",
-        "web/game-lab.js": "b2b2bc806a3616056e0f96c2f36ea6ec5254d0cfe8c51b366357f01fc1244b35",
+        "web/game-lab.js": "1e85bdf66d44175693523c193b00d7a3c92b3d9fed2d55049ebcc013e2b37ecf",
         "web/game-lab.html": "663860a962a7afc4dbdf9e3cb5b1876981df1efdd92677241fea14a364576d64",
         "web/game-lab.css": "e847d9981e313df6fe53dcec3b980a269d81e09e5a4fc3c5c85042435d2b0037",
         "web/game-lab-link.js": "c43e46d5e418889b613e6ce460edc628d6de1dbd185cf8ac28a7eeb7d98945dc",
@@ -1496,7 +1496,7 @@
         "player_explorer.py": "636b8f61b68c7034e33e78ac14e88dfaac7db14a896c25092b827bc96047f53c",
         "player_explorer_http.py": "743fc6e6b282a89dd9e2089a3026b24fd25ade4311eeefaa20d3e84dc2163fdd",
         "web/player-explorer.mjs": "9497b5e0c603aa4c790dbece3b0b621fcd9ea0a8d4f77d65810e0987fef9a7d6",
-        "web/player-explorer.js": "4e9d7f9acdc6c054adf46e8f507101ecc5e32b85acb8a95bad1972a0841900d8",
+        "web/player-explorer.js": "ae3c851fc418d3a4854361983363dbca2e1f8159cf9c8a283414fd364b88c6df",
         "web/player-explorer-context-v1.json": "11e7cc72e6f4ad2544ca3f96e25394274f01e1880e3b460e1cc6a1ad389e09a2"
       },
       "inputs": "Cached NBA history, current rosters, selected game/book market observations and published inactive research",
@@ -1530,8 +1530,8 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "4d7593bbb8b6e6f674d868abce9789a58520376252b0cc269562d157e4eb5bf5",
-        "web/index.html": "d34966cf2f56c99ef792d5d4717fa8586fd5b60524fa7505944a211de42924df",
+        "web/points.js": "22e7237a1281c8fd6fc08cb7e02ac69fe7e16629cc46352add67dd3d794d2633",
+        "web/index.html": "e01b11f15d6bcc59910e02a42a8adbf26eb5bd9d8fcf80185ac3981e69cbf06b",
         "server.py": "baf48fa42e30f8e7f811c6c261172d2dfcd7536a637b52fdf802c60921f0aaf5",
         "web/betslip-advisor.mjs": "4f2448008b1f8656568601a0899fa9340fed28e552fea96e164e621ce5d1d994",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",

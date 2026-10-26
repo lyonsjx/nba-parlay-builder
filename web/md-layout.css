@@ -58,3 +58,43 @@ body.md-app{--mobile-shell-height:0px;padding:0 0 0 var(--md-rail-width);min-wid
 @media(max-width:767px){.md-app .md-topbar{height:calc(56px + env(safe-area-inset-top));min-height:56px;padding:env(safe-area-inset-top) 12px 0;gap:4px}.md-app .pe-controls select{height:44px;min-height:44px;width:100%;padding:8px 30px 8px 10px}.md-app .pe-controls label{min-width:0}}
 
 .md-app .heading>button{min-height:44px;min-width:74px;padding:8px 14px;flex-shrink:0;line-height:1.4}
+
+/* Phone market browsing: one source disclosure and the existing market accordions. */
+.md-mobile-checks[hidden]{display:none!important}
+@media(max-width:767px){
+ .md-app .md-mobile-checks{margin:0;border:0;border-top:1px solid var(--md-sys-color-outline-variant);border-radius:0;background:var(--md-sys-color-surface-container-low);padding:0}
+ .md-app .md-mobile-checks>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;font-size:12px}
+ .md-app .md-mobile-checks>summary>span:first-child{flex:none}
+ .md-app .md-mobile-checks-status{font-size:10px;line-height:1.4;color:var(--md-sys-color-on-surface-variant);text-align:right}
+ .md-app .md-mobile-checks.has-warning .md-mobile-checks-status{color:var(--md-sys-color-tertiary)}
+ .md-app .md-mobile-checks-content{padding:0 8px 8px}
+ .md-app .md-mobile-checks-content #live-game{margin:0}
+ .md-app .md-mobile-checks-content .md-status{border:0;margin:0}
+ .md-app .md-mobile-checks-content #points-coverage{margin:0}
+ .md-app .tonight-section{margin-bottom:6px}
+}
+
+@media(max-width:900px){
+ .md-app #mobile-markets .points-grid th:not(:first-child),.md-app #mobile-markets .points-grid td:not(:first-child){min-width:88px;width:88px}
+ .md-app #mobile-markets .point-price{display:flex;flex-direction:column;gap:4px;min-width:78px;width:78px;min-height:60px;height:auto;padding:6px 3px}
+ .md-app #mobile-markets .market-cell-mark{position:static;display:block;font-size:10px;line-height:1.2;font-weight:500;white-space:normal;overflow-wrap:normal;width:100%;color:var(--md-sys-color-on-surface-variant)}
+ .md-app #mobile-markets .point-price.review .market-cell-mark{color:var(--md-sys-color-tertiary)}
+ .md-app #mobile-markets .point-price.strong .market-cell-mark{color:var(--md-sys-color-primary)}
+}
+@media(max-width:767px){
+ .md-app #mobile-markets .points-grid th:first-child,.md-app #mobile-markets .points-grid td:first-child{width:148px;min-width:148px;max-width:148px}
+ .md-app #mobile-markets .market-player-cell{width:132px;max-width:100%}
+}
+@media(max-width:767px){
+ body.md-app #mobile-markets .compact-player-grid>tbody>tr[data-market-player]>td:first-child,body.md-app #mobile-markets .compact-player-grid>thead>tr>th:first-child{width:148px;min-width:148px;max-width:148px}
+ body.md-app #mobile-markets .compact-player-grid .points-player-name{overflow-wrap:anywhere}
+}
+
+/* Stat chips select one market; no second accordion navigation on mobile. */
+.mobile-market-heading{display:none}
+@media(max-width:900px){
+ body.md-app #mobile-markets .mobile-market:not(.is-open){display:none}
+ body.md-app #mobile-markets .mobile-market-disclosure,body.md-app #mobile-markets .mobile-more-markets>summary{display:none}
+ body.md-app #mobile-markets .mobile-market>.mobile-market-heading{display:block;position:static;padding:12px 10px 4px;margin:0;box-shadow:none;font-size:15px;color:var(--md-sys-color-on-surface)}
+ body.md-app #mobile-markets .mobile-more-markets{margin:0;border:0;padding:0;background:transparent}
+}

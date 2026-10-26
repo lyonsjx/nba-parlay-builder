@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Task Routing"
+  short_description: "Choose disciplines and integrate the outcome"
+  default_prompt: "Use $courtside-task-routing to route a stale recommendation investigation."

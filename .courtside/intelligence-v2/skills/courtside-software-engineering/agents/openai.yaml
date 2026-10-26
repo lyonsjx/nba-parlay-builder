@@ -1,0 +1,4 @@
+interface:
+  display_name: "Courtside Software Engineering"
+  short_description: "Implement reliable application behavior"
+  default_prompt: "Use $courtside-software-engineering to fix a late-response player selection race."
