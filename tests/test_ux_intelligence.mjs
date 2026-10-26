@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {CONTEXT_KEY,sanitizeContext,readContext,rememberContext,resolveContext,contextURL,contextValidity,positionKey,savePosition} from '../web/workspace-context.mjs';
-import {probabilityComparison,completionCurve,minutesDistribution,ticketComparison,calibrationChart,completionDistribution,modelComparison} from '../web/ux-analytics.mjs';
+import {probabilityComparison,completionCurve,minutesDistribution,ticketComparison,calibrationChart,completionDistribution,modelComparison,percentProbability} from '../web/ux-analytics.mjs';
 import {marketEmptyState,stateView,STATE_LABELS} from '../web/ux-states.mjs';
 import {densityValue} from '../web/ux-workspace.mjs';
 const storage=()=>{const m=new Map();return{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}};
@@ -30,3 +30,5 @@ test('density and motion use shared tokens, preserve touch targets and reduced m
 
 test('completion histogram excludes misses and labels overtime',()=>{const h=completionDistribution([12,34,48,52],{misses:2,overtimeHits:1});assert.match(h,/4 verified hits only/);assert.match(h,/2 misses have no completion time/);assert.match(h,/1 overtime hits/);assert.match(completionDistribution([]),/No distribution was inferred/);});
 test('joint score comparison preserves event and cohort labels',()=>{const h=modelComparison({A:{brier:.2,n:50,logLoss:.6},B:{brier:.18,n:50,logLoss:.55}},{tickets:50,dates:8,blocks:6});assert.match(h,/same supported cohort/);assert.match(h,/50 tickets/);assert.match(h,/Visual differences alone do not establish/);assert.match(h,/0.1800/);assert.match(modelComparison({}),/unavailable/);});
+
+test('missing percentage estimates never become zero-probability forecasts',()=>{for(const x of [null,undefined,NaN,'80',-1,101])assert.equal(percentProbability(x),null);assert.equal(percentProbability(80),.8);assert.equal(percentProbability(0),0);});
