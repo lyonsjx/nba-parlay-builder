@@ -56,7 +56,7 @@ export function setupBetslipAdvisor({getSlip,getMinHit=()=>70,apply,notify=()=>{
   if(busy){$('[data-status]').textContent='Analysis is already running. You can cancel below.';return;}
   let snap;try{requestId=newRequestId();snap=request(mode);}catch(e){$('[data-status]').textContent=e.message;return;}
   const deadline=performance.now()+45000;
-  const turn=++generation;job=requestId;controller=new AbortController();busy=true;stale=false;analyzed=snap;sourceKey=snapshotKey(originalSnapshot());$('[data-results]').innerHTML='';$('[data-progress]').hidden=false;$('[data-analyze]').disabled=true;$('[data-status]').textContent='Loading all four categories for this game and sportsbook…';
+  const turn=++generation;job=requestId;controller=new AbortController();busy=true;stale=false;analyzed=snap;sourceKey=snapshotKey(originalSnapshot());$('[data-results]').innerHTML='';$('[data-progress]').hidden=false;$('[data-analyze]').disabled=true;$('[data-status]').textContent='Checking available prices and forecasts for this game and sportsbook…';
   try{
    let j=await fetcher('/api/parlay/advisor',snap,controller.signal);job=j.id;
    if(turn!==generation){void fetcher('/api/parlay/advisor/cancel',{analysisId:job}).catch(()=>{});return;}

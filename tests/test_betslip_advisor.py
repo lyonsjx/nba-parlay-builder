@@ -1,12 +1,21 @@
 import copy,json,shutil,tempfile,time,unittest
 from datetime import timedelta
 from pathlib import Path
-from betslip_advisor import AdvisorService,validate_request,run_engine,discovery_only,digest
+from betslip_advisor import AdvisorService,validate_request,run_engine,discovery_only,digest,advisor_board_verified
+from recommendations import model_context
 from parlay_service import ParlayService
 from test_parlay_service import NOW,game,board
 from matchups import tonight_date
 
 class AdvisorTests(unittest.TestCase):
+ def test_repair_scope_preserves_prior_source_and_rejects_unreviewed_drift(self):
+  import hashlib
+  from advisor_context_audit_guard import before_advisor_context
+  root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/advisor-context-source-hashes.json').read_text())
+  for path,want in audit['priorHashes'].items():
+   self.assertEqual(hashlib.sha256(before_advisor_context(path,(root/path).read_bytes())).hexdigest(),want,path)
+   with self.assertRaises(AssertionError):before_advisor_context(path,(root/path).read_bytes()+b'\n# unreviewed drift')
+  for path,want in audit['preservedFrozen'].items():self.assertEqual(hashlib.sha256((root/path).read_bytes()).hexdigest(),want,path)
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.now=NOW;self.g=game(1);self.calls=[];self.priors={};self.mode={}
   def scan(g,m,day,season,kind,book,cfg,cancel):
@@ -39,6 +48,42 @@ class AdvisorTests(unittest.TestCase):
  def test_scheduler_priors_reused_without_market_calls(self):
   for metric in ('PTS','REB','AST','FG3M'):self.priors[(self.g['id'],metric)]=[self.scan(self.g,metric,'2026-10-23','2026-27','Regular Season','fanduel',{},lambda:False)[0]]
   self.calls.clear();j=self.analyze();self.assertEqual(self.calls,[]);self.assertTrue(all(c['reused'] for c in j['result']['coverage']))
+ def display_history_priors(self):
+  self.service.cache_only=True
+  context=model_context('2026-10-23',self.g)
+  for metric in ('PTS','REB','AST','FG3M'):
+   b=self.scan(self.g,metric,'2026-10-23','2026-27','Regular Season','fanduel',{},lambda:False)[0]
+   b.update(season='2025-26',seasonType='Playoffs',model=copy.deepcopy(context))
+   for row in b['rows']:row['recommendation'].update(context)
+   self.priors[(self.g['id'],metric)]=[b]
+  self.calls.clear()
+ def test_production_cache_only_accepts_current_forecasts_with_different_display_history(self):
+  self.display_history_priors();before=copy.deepcopy(self.priors);snap=copy.deepcopy(self.snap)
+  r=self.analyze()['result']
+  self.assertTrue(r['coverageComplete']);self.assertIsNotNone(r['original']['probability']);self.assertTrue(r['proposals'])
+  self.assertEqual(r['assessment'][0]['label'],'Below preference')
+  self.assertTrue(self.service.verify(r['analysisId'],r['proposals'][0]['id'],self.snap)['verified'])
+  self.assertEqual(self.calls,[]);self.assertEqual(self.priors,before);self.assertEqual(self.snap,snap)
+ def test_display_history_reuse_requires_board_and_row_forecast_provenance(self):
+  self.display_history_priors();b=self.priors[(self.g['id'],'PTS')][0]
+  def accepted(value):return advisor_board_verified(value,self.g,'2026-10-23','2026-27','Regular Season','fanduel','PTS',NOW)
+  self.assertTrue(accepted(b))
+  for target in ('model','row'):
+   for key,value in [('currentSeason','2025-26'),('priorSeason','2024-25'),('seasonType','Playoffs'),('asOfDate','2026-10-22'),('version','old-model'),('basePriorGames',10)]:
+    with self.subTest(target=target,key=key):
+     changed=copy.deepcopy(b);context=changed['model'] if target=='model' else changed['rows'][0]['recommendation'];context[key]=value
+     self.assertFalse(accepted(changed))
+  missing=copy.deepcopy(b);missing.pop('model');self.assertFalse(accepted(missing))
+ def test_display_history_reuse_keeps_freshness_and_newest_snapshot_guards(self):
+  self.display_history_priors();original=self.priors[(self.g['id'],'PTS')][0]
+  for change in [{'warning':'Suspended'}, {'status':'loading'}, {'pricesAt':(NOW-timedelta(minutes=16)).isoformat()}, {'book':'bet365'}]:
+   with self.subTest(change=change):
+    b={**copy.deepcopy(original),**change}
+    self.assertFalse(advisor_board_verified(b,self.g,'2026-10-23','2026-27','Regular Season','fanduel','PTS',NOW))
+  newer=copy.deepcopy(original);newer.update(warning='Suspended',finishedAt=NOW.timestamp()+1)
+  self.priors[(self.g['id'],'PTS')].append(newer);r=self.analyze()['result']
+  self.assertEqual(next(c for c in r['coverage'] if c['metric']=='PTS')['status'],'unavailable')
+  self.assertIsNone(r['assessment'][0]['probability']);self.assertEqual(self.calls,[])
  def test_missing_market_incomplete_not_confirmed_empty(self):
   self.mode['missing']='AST';r=self.analyze()['result'];self.assertFalse(r['coverageComplete']);self.assertEqual(next(c for c in r['coverage'] if c['metric']=='AST')['status'],'unavailable')
  def test_confirmed_empty_counts_as_coverage(self):
