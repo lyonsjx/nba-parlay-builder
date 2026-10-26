@@ -55,3 +55,4 @@ body.md-app{--mobile-shell-height:0px;padding:0 0 0 var(--md-rail-width);min-wid
 @media(max-width:767px){.md-app .db-heading select{width:134px;max-width:134px;flex-basis:134px}.md-app .db-heading h2{font-size:16px}}
 
 @media(min-width:768px) and (max-width:1279px){.md-app .md-rail nav a>span{display:grid}.md-app .md-rail nav a>b{display:none}}
+@media(max-width:767px){.md-app .md-topbar{height:calc(56px + env(safe-area-inset-top));min-height:56px;padding:env(safe-area-inset-top) 12px 0;gap:4px}.md-app .pe-controls select{height:44px;min-height:44px;width:100%;padding:8px 30px 8px 10px}.md-app .pe-controls label{min-width:0}}
