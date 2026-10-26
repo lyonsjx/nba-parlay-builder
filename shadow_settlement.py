@@ -46,7 +46,7 @@ class ShadowSettler:
         now=now or stamp();self.state.update(running=True,error=None,gamesChecked=0)
         try:
             rows=[]
-            for r in self.store.records():
+            for r in self.store.settlement_records():
                 if not r['eligible']:continue
                 if r['state'] in ('won','lost','ungradable') and now-instant(r['predictedAt'])>timedelta(days=7):continue
                 if r['checkedAt'] and (now-instant(r['checkedAt'])).total_seconds()<self.store.controls.settlement:continue
@@ -68,7 +68,7 @@ class ShadowSettler:
                     except ValueError:games[key]={'id':'mismatch','status':None}
                     except Exception:games[key]=saved
                     self.state['gamesChecked']+=1
-            for r in rows:self.store.save_settlement(r['id'],settle(r['legs'],games,now),now)
+            self.store.save_settlements(((r['id'],settle(r['legs'],games,now)) for r in rows),now)
             self.store.maintain(now)
         except Exception as e:self.state['error']=str(e)
         finally:

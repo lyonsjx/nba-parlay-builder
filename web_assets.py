@@ -1,5 +1,5 @@
 """Serve a coherent versioned module graph with immutable source caching."""
-from http.server import SimpleHTTPRequestHandler
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import hashlib
 import io
@@ -52,6 +52,28 @@ def version_asset(source, suffix, revision):
 
 
 _GRAPH_CACHE={}
+
+class CourtsideHTTPServer(ThreadingHTTPServer):
+    # Python 3.12 defaults to five pending connections. Browser module bursts
+    # behind the private proxy overflow that queue and wait for TCP retries.
+    request_queue_size=64
+
+
+def module_preloads(graph,directory,html):
+    """Discover eager local imports only; inactive tools remain lazy."""
+    root=Path(directory).resolve();seen=set()
+    def visit(path):
+        path=path.resolve();key=str(path)
+        if not path.is_relative_to(root) or key in seen or key not in graph['sources']:return
+        seen.add(key)
+        for match in MODULE_IMPORT.finditer(graph['sources'][key]):
+            if '(' not in match['prefix']:visit(path.parent/match['url'])
+    for tag in re.findall(r'<script\b[^>]*>',html):
+        if not re.search(r'\btype=[\"\']module[\"\']',tag):continue
+        match=re.search(r'\bsrc=[\"\'](/[^\"\']+)[\"\']',tag)
+        if match:visit(root/urlsplit(match[1]).path.lstrip('/'))
+    return ''.join(f'<link rel="modulepreload" href="/{Path(p).relative_to(root)}?v={graph["revision"]}">' for p in sorted(seen))
+
 def file_signature(path):
     s=path.stat();return (s.st_mtime_ns,s.st_size,s.st_ino)
 
@@ -69,7 +91,7 @@ def asset_graph(directory,path=None,refresh=False):
             revision=cached_asset_revision(directory)
             if graph is None or graph['revision']!=revision:
                 sources={str(p):p.read_text() for p in sorted(directory.rglob('*')) if p.suffix in APP_SUFFIXES and p.is_file()}
-                graph={'revision':revision,'sources':sources,'signatures':{p:file_signature(Path(p)) for p in sources},'bodies':{}}
+                graph={'revision':revision,'sources':sources,'signatures':{p:file_signature(Path(p)) for p in sources},'bodies':{},'preloads':{}}
                 if len(_GRAPH_CACHE)>=8:_GRAPH_CACHE.pop(next(iter(_GRAPH_CACHE)))
                 _GRAPH_CACHE[key]=graph
         return graph
@@ -122,6 +144,11 @@ class AppAssetHandler(SimpleHTTPRequestHandler):
                 source = source.replace('</head>', metadata+'</head>')
             if path.suffix == '.html' and (Path(self.directory)/'data-quality.js').is_file():
                 source = source.replace('</head>', f'<script type="module" src="/data-quality.js?v={revision}"></script></head>')
+            if path.suffix == '.html':
+                preloads=graph['preloads'].get(str(path))
+                if preloads is None:
+                    preloads=module_preloads(graph,self.directory,source);graph['preloads'][str(path)]=preloads
+                source=source.replace('</head>',preloads+'</head>')
             raw=source.encode();cacheable=bool(requested) and path.suffix in ('.css','.js','.mjs')
             accept=self.headers.get('Accept-Encoding','')
             # Cache only application source, never HTML or personalized API data.
