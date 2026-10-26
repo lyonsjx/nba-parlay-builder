@@ -32,3 +32,19 @@ condition = "AND"
 regexTarget = "secret"
 paths = ['''^docs/lab-loading-source-hashes\.json$''']
 regexes = ['''^dddcd45885ec9f8cba8045707ddc80f487fff94d$''']
+
+# Independently verified Git/source hashes. Restrict each exception to its exact
+# artifact path and hash; no source code or credential rule is broadly excluded.
+[[allowlists]]
+description = "Verified Git baseline in startup packaging audit"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^docs/startup-bundle-source-hashes\.json$''']
+regexes = ['''^ef2b71952685789ee9649e762bb513fdd8f42a1d$''']
+
+[[allowlists]]
+description = "Recomputed md-tokens stylesheet checksum in startup artifact"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^web/startup-assets\.json$''']
+regexes = ['''^a83185a67563f7760dcad94c8ad6dd7817f96b5789fd8adbebe8f6b21257f904$''']
