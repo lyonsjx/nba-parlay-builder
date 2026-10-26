@@ -14,4 +14,4 @@
 :root[data-density=compact] .md-app :is(.pe-technical,.auto-completed){display:none}
 
 .ux-score-track{height:6px;background:var(--md-sys-color-surface-container-high);margin-top:5px}.ux-score-track i{height:100%;display:block;background:var(--md-sys-color-secondary)}
-.md-app .md-settings-form [data-ux-density]{min-height:44px;width:100%}
+.md-app .md-settings-form select[data-ux-density]{min-height:44px;width:100%}
