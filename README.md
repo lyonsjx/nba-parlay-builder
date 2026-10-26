@@ -1179,3 +1179,8 @@ for full model/availability evidence and player research. Unknown role labels an
 initial-circle avatars are omitted from these rows; reliable availability concerns
 remain compact text warnings. See `reports/compact-player-rows/` for visual QA,
 regressions and deployment verification. Bet-log layout changes remain a preview.
+
+The Material shell subscribes to the existing authoritative context-change event,
+so automatic slate selection reveals its loaded markets without another game click.
+The follow-up `docs/player-context-sync-source-hashes.json` audit preserves this
+listener-only correction separately from the original compact-row release.
