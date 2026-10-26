@@ -68,3 +68,24 @@ class SelectedLabTests(unittest.TestCase):
   r=self.select();self.parlay.context=lambda row,game=None:{**row,'pregame':{'assessedAt':self.now.isoformat(),'availability':{'status':'Unknown'}}};self.now+=timedelta(seconds=1);self.lab.maintain()
   self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['id'],r['run']['id'])
   self.assertEqual(self.lab.report('fanduel',game(1)['id'])['run']['primary']['legs'][0]['pregame']['availability']['status'],'Unknown')
+ def test_partial_incumbent_is_validated_and_published_with_bounded_startup_allowance(self):
+  import selected_game_worker
+  from unittest.mock import patch
+  original=selected_game_worker.solve;seen=[]
+  def partial(rows,c,node,remaining,cancel):
+   seen.append(remaining);result=original(rows,c,node,remaining,cancel);result['status']='timed-out';result['search'].update(timedOut=True,proven=False,checkpointUsed=True);return result
+  with patch('selected_game_worker.solve',side_effect=partial):r=self.select()
+  self.assertIsNone(r['error']);self.assertTrue(r['run']['primary']);self.assertFalse(r['run']['searchProven']);self.assertEqual(self.lab.progress['outcome'],'ready');self.assertIn('Best available',self.lab.progress['message']);self.assertGreater(seen[0],5.5);self.assertLessEqual(seen[0],14.5)
+ def test_partial_empty_search_does_not_claim_infeasibility(self):
+  from unittest.mock import patch
+  result={'status':'timed-out','primary':None,'alternatives':[],'search':{'proven':False,'timedOut':True}}
+  with patch('selected_game_worker.solve',return_value=result):r=self.select()
+  self.assertIsNone(r['error']);self.assertIsNotNone(r['run']);self.assertEqual(self.lab.progress['outcome'],'search-limited');self.assertIn('does not establish',self.lab.progress['message'])
+ def test_partial_invalid_ticket_cannot_publish(self):
+  import selected_game_worker
+  from unittest.mock import patch
+  original=selected_game_worker.solve
+  def corrupt(rows,c,node,remaining,cancel):
+   r=original(rows,c,node,remaining,cancel);r['primary']['legs'][0]['gameId']=game(2)['id'];r['search']['checkpointUsed']=True;return r
+  with patch('selected_game_worker.solve',side_effect=corrupt):r=self.select()
+  self.assertIsNone(r['run']);self.assertEqual(self.lab.progress['status'],'failed')

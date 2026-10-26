@@ -25,6 +25,7 @@ export async function requestJSON(url,{data,signal,timeoutMs=12000,method=data==
 export function labStatus(report,waitMs=0){
  const p=report?.progress||{},status=p.outcome||p.status||'queued';
  if(report?.error)return {terminal:true,kind:'failed',message:`Recommendation failed: ${report.error}`};
+ if(status==='search-limited')return {terminal:true,kind:status,message:p.message||'Search time limit reached before finding a qualifying ticket. This does not establish that no ticket exists.'};
  const messages={ready:'Recommendations ready.',complete:'Recommendation check completed.',failed:'The recommendation check failed.',unavailable:'Recommendation inputs are unavailable.',deferred:'Recommendation analysis is temporarily deferred.', 'timed-out':'The recommendation check exceeded its time limit.','incomplete-markets':'Loaded markets do not support a qualifying ticket. Missing or stale categories remain unavailable.','no-candidate':'No compatible ticket meets these preferences in the available markets.','select-game':'Select a matchup from Tonight’s Games.'};
  if(status in messages)return {terminal:true,kind:status,message:p.message||messages[status]};
  if(waitMs>=45000)return {terminal:true,kind:'timed-out',message:'This recommendation request exceeded 45 seconds. No ticket was changed; review market coverage or retry.'};

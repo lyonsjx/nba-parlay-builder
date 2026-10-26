@@ -131,7 +131,8 @@ class SelectedGameLab(AutomaticParlay):
    else:
     # Same nice/taskset/192-MiB limits as the existing automatic optimizer.
     import selected_game_worker
-    result=selected_game_worker.solve(pool['rows'],settings,self.parlay.node(),c['maxRuntimeMs']/1000+3,cancel)
+    remaining=min(c['maxRuntimeMs']/1000+12,max(.05,self.wait_limit-(time.monotonic()-self.started)-1))
+    result=selected_game_worker.solve(pool['rows'],settings,self.parlay.node(),remaining,cancel)
    for t in [result.get('primary'),*result.get('alternatives',[])]:
     if t:validate_ticket(t,{**settings,'legCount':len(t['legs'])},game,pool['rows'])
    if cancel():raise BlockingIOError('Selection changed; old results discarded')
@@ -156,8 +157,10 @@ class SelectedGameLab(AutomaticParlay):
       db.execute('INSERT OR REPLACE INTO game_cache VALUES(?,?)',(self.view_key(book,game),encode(run)))
     self.view_cache[(book,game)]=run
     while len(self.view_cache)>16:self.view_cache.pop(next(iter(self.view_cache)))
-   outcome='ready' if result.get('primary') else 'incomplete-markets' if any(v['status'] not in ('ready','empty') for v in pool['coverage']) else 'no-candidate'
-   self.progress.update(status='complete',outcome=outcome,terminal=True,message='Recommendations ready.' if outcome=='ready' else 'Available markets do not support a qualifying ticket; missing or stale categories are listed below.' if outcome=='incomplete-markets' else 'No compatible ticket meets these preferences in the available markets.',elapsedMs=(time.monotonic()-self.started)*1000,cached=bool(saved))
+   limited=bool(result['search'].get('timedOut'))
+   outcome='ready' if result.get('primary') else 'search-limited' if limited else 'incomplete-markets' if any(v['status'] not in ('ready','empty') for v in pool['coverage']) else 'no-candidate'
+   message=('Best available recommendations; the search time limit was reached.' if limited else 'Recommendations ready.') if outcome=='ready' else 'Search time limit reached before finding a qualifying ticket. This does not establish that no ticket exists.' if outcome=='search-limited' else 'Available markets do not support a qualifying ticket; missing or stale categories are listed below.' if outcome=='incomplete-markets' else 'No compatible ticket meets these preferences in the available markets.'
+   self.progress.update(status='complete',outcome=outcome,terminal=True,message=message,elapsedMs=(time.monotonic()-self.started)*1000,cached=bool(saved))
   except BlockingIOError as e:self.progress.update(status='timed-out' if time.monotonic()-self.started>=self.wait_limit else 'deferred',message=str(e),terminal=True)
   except (TimeoutError,subprocess.TimeoutExpired) as e:self.last_error=str(e)[:220];self.progress.update(status='timed-out',message=self.last_error or 'The bounded optimizer timed out.',terminal=True)
   except Exception as e:self.last_error=str(e)[:220];self.progress.update(status='failed',message=self.last_error,errorType=type(e).__name__,terminal=True)

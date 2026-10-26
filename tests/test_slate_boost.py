@@ -156,4 +156,5 @@ class HttpAndProtectionTests(unittest.TestCase):
    h=json.loads((root/'docs/application-stability-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/mobile-performance-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    h=json.loads((root/'docs/material3-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
+   h=json.loads((root/'docs/selected-game-timeout-source-hashes.json').read_text())['sourceHashes'].get(rel,h)
    if rel not in allowed:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),h,rel)

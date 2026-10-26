@@ -29,9 +29,10 @@ export function chooseRecommendations(frontier,c){
  return out;
 }
 function dp(groups,K,weight){const n=groups.length,d=Array.from({length:n+1},()=>Array(K+1).fill(-Infinity));d[n][0]=0;for(let i=n-1;i>=0;i--){d[i][0]=0;const w=Math.max(...groups[i].map(weight));for(let k=1;k<=K;k++)d[i][k]=Math.max(d[i+1][k],w+d[i+1][k-1]);}return d;}
-export function optimizeFrontier(rows,input={},algorithm='bounded'){
- const started=performance.now(),{c,now,locked,groups,compat,removed,eligible}=prepare(rows,labSettings(input));
- const clock=c.clock||(()=>performance.now()),begin=clock(),K=c.maxLegs-locked.length,N=groups.length;
+export function optimizeFrontier(rows,input={},algorithm='bounded',checkpoint=null){
+ const started=performance.now(),clock=input.clock||(()=>performance.now()),begin=clock();
+ const {c,now,locked,groups,compat,removed,eligible}=prepare(rows,labSettings(input));
+ const K=c.maxLegs-locked.length,N=groups.length;
  // A bounded, declared grid: no claim to enumerate the continuous frontier.
  const thresholds=[c.stake*1.01,c.minimumReturn,...[.25,.375,.5,.625,.75,.875,1,1.125,1.25,1.5,2,3,4].map(x=>x*c.returnGoal)].filter(x=>x>0).sort((a,b)=>a-b).filter((x,i,a)=>!i||Math.abs(x-a[i-1])>1e-8);
  const minD=thresholds.map(r=>preferenceTerms({...c,returnGoal:r}).logTarget),best=thresholds.map(()=>null);
@@ -47,11 +48,14 @@ export function optimizeFrontier(rows,input={},algorithm='bounded'){
   }
  }
  // Suffix support optima seed good feasible incumbents before bounded search.
- for(let j=0;j<mus.length;j++)for(let count=Math.max(c.minLegs,locked.length);count<=c.maxLegs;count++){
+ seed:for(let j=0;j<mus.length;j++)for(let count=Math.max(c.minLegs,locked.length);count<=c.maxLegs;count++){
   let k=count-locked.length;if(k>N)continue;
   for(let i=0;i<N&&k;i++){const weight=e=>e.lp+mus[j]*e.ld,e=groups[i].reduce((a,b)=>weight(a)>=weight(b)?a:b);if(weight(e)+tables[j][i+1][k-1]>=tables[j][i][k]-EPS){selected.push(e);chosen.push(e.row);k--;}}
   if(!k&&!compat.blocked(chosen,false))consider(selected.reduce((s,e)=>s+e.lp,0),selected.reduce((s,e)=>s+e.ld,0));selected.length=locked.length;chosen.length=locked.length;
+  if(clock()-begin>=c.maxRuntimeMs){timedOut=true;break seed;}
  }
+ // Publish only validated feasible incumbents; a checkpoint never proves optimality.
+ if(typeof checkpoint==='function')checkpoint(result(true));
  function visit(i,lp,d){
   if((nodes++&63)===0&&clock()-begin>=c.maxRuntimeMs){timedOut=true;return;}
   const count=selected.length;if(count>=c.minLegs)consider(lp,d);if(count>=c.maxLegs||i>=N)return;
@@ -72,8 +76,11 @@ export function optimizeFrontier(rows,input={},algorithm='bounded'){
    for(const e of groups[j]){selected.push(e);chosen.push(e.row);if(!compat.blocked(chosen,false))visit(j+1,lp+e.lp,d+e.ld);else pruned++;selected.pop();chosen.pop();if(timedOut)break;}
   }
  }
- visit(0,lp0,d0);
+ if(!timedOut)visit(0,lp0,d0);
+ return result(timedOut);
+ function result(partial){
  const frontier=nonDominated(best.filter(Boolean));for(const t of frontier){t.logScore=balanceScore(t,c);t.score=Math.exp(t.logScore);}
  const recommendations=chooseRecommendations(frontier,c),primary=recommendations[0]?.ticket||null;
- return {version:LAB_VERSION,status:timedOut?'timed-out':primary?'completed':'no-valid-ticket',primary,alternatives:frontier.filter(t=>t.id!==primary?.id),recommendations:recommendations.map(({role,ticket})=>({role,ticketId:ticket.id})),frontier:frontier.map(t=>t.id),thresholdResults:thresholds.map((minimumReturn,i)=>({minimumReturn,ticketId:best[i]?.id||null,proven:!timedOut})),diagnostics:{received:rows.length,eligible:eligible.length,groups:N+locked.length,removed},search:{proven:!timedOut,balancedProvenOptimal:false,frontierComplete:false,timedOut,nodes,pruned,observedFeasibleTickets:feasible,elapsedMs:performance.now()-started,scope:'Maximum mean independence probability at each declared payout threshold within received valid selected-game offers. Balanced is best preference among sampled non-dominated tickets, not a globally proven utility optimum.'},assumptions:'Hypothetical multiplied prices; actual exact-ticket quotes required. No calibrated joint uncertainty interval. Evidence and marginal intervals are descriptive.'};
+ return {version:LAB_VERSION,status:partial?'timed-out':primary?'completed':'no-valid-ticket',primary,alternatives:frontier.filter(t=>t.id!==primary?.id),recommendations:recommendations.map(({role,ticket})=>({role,ticketId:ticket.id})),frontier:frontier.map(t=>t.id),thresholdResults:thresholds.map((minimumReturn,i)=>({minimumReturn,ticketId:best[i]?.id||null,proven:!partial})),diagnostics:{received:rows.length,eligible:eligible.length,groups:N+locked.length,removed},search:{proven:!partial,balancedProvenOptimal:false,frontierComplete:false,timedOut:partial,nodes,pruned,observedFeasibleTickets:feasible,elapsedMs:performance.now()-started,scope:'Maximum mean independence probability at each declared payout threshold within received valid selected-game offers. Balanced is best preference among sampled non-dominated tickets, not a globally proven utility optimum.'},assumptions:'Hypothetical multiplied prices; actual exact-ticket quotes required. No calibrated joint uncertainty interval. Evidence and marginal intervals are descriptive.'};
+}
 }

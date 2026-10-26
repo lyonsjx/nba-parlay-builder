@@ -17,3 +17,15 @@ test('scope keys, stale async responses and malformed cross-game runs',()=>{cons
 test('zero-probability contracts stay eligible with finite serialization',()=>{const rows=Array.from({length:4},(_,i)=>leg(i,{recommendation:{...leg(i).recommendation,estimatedHit:0}})),r=optimizeFrontier(rows,cfg);assert.ok(r.primary);assert.equal(r.primary.probability,0);assert.ok(JSON.parse(JSON.stringify(r)).primary);assert.equal(scopedRun(null,{book:cfg.book,game:cfg.gameId}),null);});
 test('logical redundancy, withdrawn offers, pair rejection and exact exceptions',async()=>{const {ticketIdentity}=await import('../web/candidate-pool.mjs');const rows=[leg(1,{metric:'FG3M',threshold:5}),leg(2,{playerId:'101',threshold:10}),...Array.from({length:7},(_,i)=>leg(i+10))];const pair=rows.slice(2,4),accepted=rows.slice(2,5),evidence=[{id:'pair',book:cfg.book,status:'rejected',scope:'pair',pairExplicit:true,sourceType:'user-observation',ticketId:ticketIdentity(pair),legs:pair,observedAt:new Date(now).toISOString()},{id:'exact',book:cfg.book,status:'accepted',scope:'ticket',sourceType:'user-observation',ticketId:ticketIdentity(accepted),legs:accepted,observedAt:new Date(now).toISOString()}];const c={...cfg,evidence};assert.deepEqual(optimizeFrontier(rows,c).thresholdResults,optimizeFrontier(rows,c,'exhaustive').thresholdResults);const closed={...rows[2],offerUnavailable:true,checkedAt:new Date(now+1).toISOString()};const r=optimizeFrontier([...rows,closed],c);assert.ok([r.primary,...r.alternatives].filter(Boolean).every(t=>!t.legs.some(l=>l.id===closed.id)));});
 test('quote invalidates at tipoff even inside its timestamp TTL',()=>{const t=optimizeFrontier(Array.from({length:4},(_,i)=>leg(i)),cfg).primary;const time=Date.parse(t.legs[0].startsAt);assert.equal(pricingFor(t,cfg,[],time).valid,false);});
+test('checkpoint is feasible, scoped and never carries an optimality claim',()=>{
+ const rows=Array.from({length:9},(_,i)=>leg(i));let checkpoint;
+ const final=optimizeFrontier([...rows,leg(99,{book:'bet365'})],cfg,'bounded',r=>{checkpoint=structuredClone(r);});
+ assert.ok(checkpoint.primary);assert.equal(checkpoint.search.proven,false);assert.equal(checkpoint.search.timedOut,true);assert.ok(checkpoint.thresholdResults.every(t=>!t.proven));
+ assert.ok([checkpoint.primary,...checkpoint.alternatives].every(t=>t.legs.length>=3&&t.legs.length<=8&&t.legs.every(l=>l.gameId===cfg.gameId&&l.book===cfg.book)));
+ assert.equal(final.search.proven,true);assert.ok(final.primary.probability>=checkpoint.primary.probability||final.primary.returned!==checkpoint.primary.returned);
+});
+test('preparation and seeding are charged before branch search',()=>{
+ let calls=0;const checkpoints=[];
+ const r=optimizeFrontier(Array.from({length:40},(_,i)=>leg(i)),{...cfg,maxRuntimeMs:1,clock:()=>calls++*2},'bounded',x=>checkpoints.push(x));
+ assert.equal(r.search.timedOut,true);assert.equal(r.search.nodes,0);assert.equal(calls,2);assert.ok(checkpoints[0].primary);assert.equal(r.search.proven,false);
+});
