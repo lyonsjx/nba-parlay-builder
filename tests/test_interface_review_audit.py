@@ -136,7 +136,16 @@ class RuntimeInfluenceTests(unittest.TestCase):
     self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),want,(component['id'],path))
  def test_narrow_identity_review_preserves_historical_audits_and_frozen_authorities(self):
   from runtime_influence_audit_guard import before_runtime_influence
+  from fanduel_cache_audit_guard import before_fanduel_cache
   a=json.loads((ROOT/'docs/runtime-influence-source-hashes.json').read_text())
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_fanduel_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_runtime_influence(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_runtime_influence('docs/courtside-influence-map.json',(ROOT/'docs/courtside-influence-map.json').read_bytes()+b'\n')
+
+class FanDuelCacheRecoveryTests(unittest.TestCase):
+ def test_recovery_delta_preserves_historical_audits_and_frozen_authorities(self):
+  from fanduel_cache_audit_guard import before_fanduel_cache
+  a=json.loads((ROOT/'docs/fanduel-cache-source-hashes.json').read_text())
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_fanduel_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_fanduel_cache('fanline_feed.py',(ROOT/'fanline_feed.py').read_bytes()+b'\n# unrelated drift')

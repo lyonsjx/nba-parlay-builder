@@ -272,7 +272,7 @@
       },
       "sourceHashes": {
         "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
-        "fanline_feed.py": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea",
+        "fanline_feed.py": "1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc",
         "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
@@ -1709,6 +1709,20 @@
             "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd"
           ],
           "current": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea"
+        }
+      }
+    },
+    {
+      "reviewedAt": "2026-10-27T01:54:45.209934+00:00",
+      "sourceCommit": "ade5940891fe73c899562cd8db42d1250fba4043",
+      "scope": "Durable derived parser-cache repair, archival copy and newer-source publication guard. Saved-only recovery retains source age; model and eligibility unchanged.",
+      "evidence": "docs/fanduel-cache-source-hashes.json",
+      "changes": {
+        "fanline_feed.py": {
+          "previous": [
+            "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea"
+          ],
+          "current": "1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc"
         }
       }
     }

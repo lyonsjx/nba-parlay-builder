@@ -33,11 +33,41 @@ class SavedSnapshotTests(unittest.TestCase):
   self.raw={'data':payload([market(name='20+ Points'),market('TO_SCORE_45+_POINTS','To Score 45+ Points',market_id='734.124')]),'keyId':hashlib.sha256(b'synthetic-label-key').hexdigest()[:16],'fetchedAt':NOW,'fetchedEpoch':EPOCH}
   self.saved={'rows':f.normalize([self.raw['data']['markets'][1]],GAME,'PTS',NOW)[0],'metric':'PTS','fetchedAt':NOW,'cachedAt':EPOCH}
   self.path=self.root/f'{"2026-10-23"}_{GAME["id"]}_PTS.json';f.write(self.path,self.saved);f.write(self.root/'board.json',self.raw)
- def test_outage_reparses_accepted_raw_snapshot_without_request_write_or_age_reset(self):
-  before={p.name:p.read_bytes() for p in self.root.iterdir()}
+ def test_outage_reparses_and_persists_grid_without_request_or_age_reset(self):
+  before=self.path.read_bytes();raw_before=(self.root/'board.json').read_bytes()
   with patch.object(f,'snapshot',side_effect=f.FeedError('Synthetic outage')),patch.object(f.requests,'get') as network:
    result=f.load_prices(GAME,'2026-10-23');network.assert_not_called()
-  self.assertEqual({r['threshold'] for r in result['rows']},{20,45});self.assertEqual(result['fetchedAt'],NOW);self.assertEqual(result['cachedAt'],EPOCH);self.assertTrue(result['stale']);self.assertEqual(result['refreshErrorCode'],'FANLINE_UNAVAILABLE');self.assertTrue(all(r['checkedAt']==NOW for r in result['rows']));self.assertEqual(before,{p.name:p.read_bytes() for p in self.root.iterdir()})
+  self.assertEqual({r['threshold'] for r in result['rows']},{20,45});self.assertEqual(result['fetchedAt'],NOW);self.assertEqual(result['cachedAt'],EPOCH);self.assertTrue(result['stale']);self.assertEqual(result['refreshErrorCode'],'FANLINE_UNAVAILABLE');self.assertTrue(all(r['checkedAt']==NOW for r in result['rows']))
+  self.assertEqual((self.root/'board.json').read_bytes(),raw_before)
+  self.assertEqual((self.root/'normalization-recovery'/(hashlib.sha256(before).hexdigest()+'.json')).read_bytes(),before)
+  persisted=f.read(self.path);self.assertEqual(persisted['rows'],result['rows']);self.assertEqual(persisted['cachedAt'],EPOCH)
+ def test_repaired_grid_survives_raw_board_replacement_reload_and_final_game(self):
+  with patch.object(f,'snapshot',side_effect=f.FeedError('Synthetic outage')):
+   repaired=f.load_prices(GAME,'2026-10-23')
+  # The next accepted board has only game markets; all native props disappeared.
+  replacement={**self.raw,'data':payload([market(market_type='MONEY_LINE',market_name='Moneyline')])}
+  f.write(self.root/'board.json',replacement)
+  for game in [GAME,{**GAME,'status':3}]:
+   with patch.object(f,'snapshot',return_value=(replacement,{})) as feed:
+    again=f.load_prices(game,'2026-10-23')
+    if game['status']==3:feed.assert_not_called()
+   self.assertEqual(again['rows'],repaired['rows']);self.assertEqual(again['fetchedAt'],NOW);self.assertEqual(again['cachedAt'],EPOCH);self.assertTrue(again['stale'])
+ def test_final_game_repairs_old_parser_cache_without_contacting_feed(self):
+  with patch.object(f,'snapshot') as feed:
+   result=f.load_prices({**GAME,'status':3},'2026-10-23');feed.assert_not_called()
+  self.assertEqual(len(result['rows']),2);self.assertTrue(result['stale']);self.assertEqual(f.read(self.path)['rows'],result['rows'])
+ def test_recovery_cannot_overwrite_concurrently_published_newer_prices(self):
+  repaired=f.reparse_saved_snapshot(GAME,'PTS',self.saved,{})
+  newer={**repaired,'fetchedAt':'2026-10-23T20:32:00Z','cachedAt':EPOCH+3600}
+  f.write(self.path,newer)
+  self.assertEqual(f.store_prices(self.path,repaired,expected=self.saved,preserve=True),newer)
+  self.assertEqual(f.read(self.path),newer);self.assertFalse((self.root/'normalization-recovery').exists())
+ def test_success_cannot_replace_newer_cache_and_conflicting_same_time_repair_is_not_published(self):
+  repaired=f.reparse_saved_snapshot(GAME,'PTS',self.saved,{})
+  newer={**repaired,'fetchedAt':'2026-10-23T20:32:00Z','cachedAt':EPOCH+3600};f.write(self.path,newer)
+  self.assertEqual(f.store_prices(self.path,repaired),newer)
+  current={**repaired,'normalizationVersion':'later-parser'};f.write(self.path,current)
+  self.assertEqual(f.store_prices(self.path,repaired,expected=self.saved,preserve=True),current)
  def test_other_key_older_future_wrong_game_and_bad_raw_snapshots_do_not_replace_saved(self):
   for variant in [{**self.raw,'keyId':'other'},{**self.raw,'fetchedAt':'2026-10-23T19:00:00Z'},{**self.raw,'fetchedAt':'2026-10-24T19:32:00Z'},{**self.raw,'data':payload([market(away_team='Boston Celtics')])},{**self.raw,'data':{'ok':False,'state':'nj','markets':[]}},{**self.raw,'data':None},{**self.raw,'data':payload([None])}]:
    with self.subTest(variant=list(variant)):

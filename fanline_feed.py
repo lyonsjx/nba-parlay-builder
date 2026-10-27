@@ -206,9 +206,42 @@ def reparse_saved_snapshot(game,metric,saved,meter):
   return {'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':at,'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','normalizationVersion':NORMALIZATION_VERSION,'coverage':coverage_for(data['markets'],game,metric,board['fetchedAt'],rows,data)}
  except (FeedError,KeyError,ValueError,TypeError):return saved
 
+def store_prices(path,value,expected=None,preserve=False):
+ """Serialize derived-cache publication; never replace a newer price snapshot.
+
+ A parser repair retains its original cache bytes and source timestamps. The
+ shared raw board can subsequently lose in-game props without undoing repair.
+ """
+ CACHE.mkdir(parents=True,exist_ok=True)
+ with LOCK,(CACHE/'prices.lock').open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  current=read(path)
+  if current:
+   try:
+    if instant(current['fetchedAt'])>instant(value['fetchedAt']):return current
+   except (KeyError,ValueError,TypeError):return value
+  if expected is not None and current!=expected:return current or value
+  if current==value:return value
+  if preserve and path.exists():
+   raw=path.read_bytes();archive=CACHE/'normalization-recovery'/(hashlib.sha256(raw).hexdigest()+'.json')
+   archive.parent.mkdir(parents=True,exist_ok=True)
+   if archive.exists():
+    if archive.read_bytes()!=raw:raise OSError('Price recovery archive mismatch')
+   else:archive.write_bytes(raw)
+  write(path,value)
+  return value
+
+def recover_saved_prices(path,game,metric,saved,meter):
+ recovered=reparse_saved_snapshot(game,metric,saved,meter)
+ if recovered is not saved and recovered!=saved:
+  return store_prices(path,recovered,expected=saved,preserve=True)
+ return saved
+
 def load_prices(game,day,metric='PTS',refresh=False):
  path=CACHE/f'{day}_{game["id"]}_{metric}.json';saved=read(path)
- if saved and game.get('status')==3:return {**saved,'warning':'Final game · saved prices remain available for reference and logging.'}
+ if saved and game.get('status')==3:
+  saved=recover_saved_prices(path,game,metric,saved,usage(read(CACHE/'usage.json') or {}))
+  return {**saved,'stale':True,'warning':'Final game · saved prices remain available for reference and logging.'}
  if metric not in CORE:return {'rows':[],'metric':metric,'source':SOURCE,'fetchedAt':None,'warning':f'FanLine Wire does not currently provide a mapped full-game {PROP_CATEGORIES[metric]["label"]} X+ market.','emptyConfirmed':False}
  try:
   board,meter=snapshot(refresh);rows,event,present=normalize(board['data']['markets'],game,metric,board['fetchedAt'])
@@ -218,9 +251,9 @@ def load_prices(game,day,metric='PTS',refresh=False):
    return {'rows':[],'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'source':SOURCE,'feedUsage':meter,'coverage':coverage,'sourceProvider':'fanlinewire','emptyConfirmed':False,'warning':'FanLine Wire has no priced full-game milestones for this category right now.'}
   result={'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':board['fetchedEpoch'],'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','coverage':coverage,'normalizationVersion':NORMALIZATION_VERSION}
   if time.time()-board['fetchedEpoch']>MAX_SNAPSHOT_AGE:raise FeedError('FanLine Wire snapshot is too old. Saved prices are references only.')
-  write(path,result);return result
+  return store_prices(path,result)
  except FeedError as error:
   state=read(CACHE/'usage.json') or {}
-  saved=reparse_saved_snapshot(game,metric,saved,usage(state))
+  saved=recover_saved_prices(path,game,metric,saved,usage(state))
   if not saved:raise
   return {**saved,'stale':True,'refreshError':str(error),'refreshErrorCode':error.code,'feedUsage':usage(state),'warning':str(error)+' Showing saved FanDuel prices.'}
