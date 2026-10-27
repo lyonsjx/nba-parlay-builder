@@ -280,6 +280,104 @@ class SelectedCalibrationTests(unittest.TestCase):
             self.assertEqual(result['modeledPrimaryCoverage'],1)
             self.assertEqual(sum(result['states'].values()),1)
 
+class MinutesSupportTests(unittest.TestCase):
+    def games(self,n=10,minutes=12):
+        return [dict(g,MIN=minutes,team='AAA') for g in history()[:n]]
+
+    def test_bench_and_two_game_history_are_supported_without_inventing_games(self):
+        from minutes_support import context
+        for n in (2,10):
+            c=context(self.games(n),[],'2024-12-01','AAA','PTS')
+            self.assertEqual(c['historyN'],n)
+            self.assertAlmostEqual(c['projectedMinutes'],12)
+            self.assertFalse(c['v1Supported'])
+        with self.assertRaises(ValueError):context([],[],'2024-12-01','AAA','PTS')
+        with self.assertRaises(ValueError):context(self.games(2),[],'2024-12-01','BBB','PTS')
+
+    def test_minutes_repair_refuses_future_duplicate_and_invalid_history(self):
+        from minutes_support import context
+        for gs in (self.games()+[self.games()[0]], [dict(self.games()[0],MIN=0)],
+                   [dict(self.games()[0],date='2024-12-01')]):
+            with self.assertRaises(ValueError):context(gs,[],'2024-12-01','AAA','PTS')
+
+    def test_existing_supported_context_values_are_preserved(self):
+        from minutes_support import context
+        from minutes_challenger import context as frozen_context
+        gs=sorted(self.games(10,30),key=lambda g:g['date'],reverse=True)
+        a=context(gs[:3],gs[3:],'2024-12-01','AAA','PTS')
+        b=frozen_context(gs[:3],gs[3:],'AAA','PTS')
+        np.testing.assert_allclose(a['values'],b['values'])
+        self.assertTrue(a['v1Supported'])
+
+    def test_target_outcome_minutes_cannot_change_minutes_repair_features(self):
+        from minutes_support import build
+        past={'p':self.games(10)}
+        g={'id':'new','date':'2024-12-01','team':'AAA','MIN':1,'PTS':0,'REB':0,'AST':0,'FG3M':0}
+        a,_=build({'p':[g]},past)
+        b,_=build({'p':[dict(g,MIN=48,PTS=60,REB=30,AST=25,FG3M=10)]},past)
+        np.testing.assert_equal(a['X'],b['X'])
+        np.testing.assert_equal(a['representative'],b['representative'])
+        self.assertFalse(np.array_equal(a['y'],b['y']))
+
+    def test_broad_minutes_model_stays_monotone_and_does_not_need_labels(self):
+        from minutes_support import context,vector,fit,probabilities
+        c=context(self.games(2),[],'2024-12-01','AAA','PTS')
+        p=np.linspace(.1,.9,100)
+        X=np.array([vector(float(v),'PTS',c) for v in p]);y=(np.arange(100)%3==0).astype(float)
+        m=fit({'X':X,'y':y,'w':np.ones(100)})
+        q=probabilities(m,X)
+        self.assertTrue(np.all(np.diff(q)>0))
+        self.assertTrue(np.all(np.isfinite(q)))
+        self.assertFalse(m['productionActive'])
+
+class MinutesInputTests(unittest.TestCase):
+    def test_history_requires_matching_identity_counts_hash_and_availability(self):
+        from datetime import datetime,timezone
+        from minutes_trial import history_for
+        from probability_repair_data import digest
+        from recommendations import posterior_parameters
+        now=datetime(2026,10,27,23,tzinfo=timezone.utc)
+        games=[dict(g,date=g['date'].replace('2024','2026').replace('-11-','-10-')) for g in history()[:2]]
+        a,b,_=posterior_parameters(1,2,0,0,False)
+        leg={'playerId':'p','metric':'PTS','threshold':2,'team':'AAA','recommendation':{
+            'currentSeason':'2026-27','priorSeason':'2025-26','seasonType':'Regular Season','asOfDate':'2026-10-27',
+            'current':{'n':2,'hits':1},'prior':{'n':0,'hits':0},'roleChanged':False,'estimatedHit':100*a/(a+b)}}
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);records=[]
+            for season,gs in [('2026-27',games),('2025-26',[])]:
+                name=f'p_{season}_Regular_Season.json';data={'player':{'id':'p'},'season':season,'seasonType':'Regular Season',
+                    'fetchedAt':'2026-10-27T22:00:00Z','games':gs}
+                (root/name).write_text(json.dumps(data));records.append({'name':name,'status':'copied','sha256':digest(root/name)})
+            manifest=root/'manifest.json';manifest.write_text(json.dumps({'records':records}))
+            cur,old,refs=history_for(leg,root,now);self.assertEqual((len(cur),len(old)),(2,0))
+            path=root/records[0]['name'];data=json.loads(path.read_text());data['player']['id']='wrong';path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError,'hash_changed'):history_for(leg,root,now)
+            records[0]['sha256']=digest(path);manifest.write_text(json.dumps({'records':records}))
+            with self.assertRaisesRegex(ValueError,'player_or_season'):history_for(leg,root,now)
+            data['player']['id']='p';data['fetchedAt']='2026-10-28T01:00:00Z';path.write_text(json.dumps(data))
+            records[0]['sha256']=digest(path);manifest.write_text(json.dumps({'records':records}))
+            with self.assertRaisesRegex(ValueError,'not_available_yet'):history_for(leg,root,now)
+
+class StratifiedMinutesTests(unittest.TestCase):
+    def test_support_regimes_are_exclusive_and_frozen_v1_is_preserved(self):
+        from minutes_stratified import regimes, probabilities
+        from minutes_support import FEATURES
+        from minutes_challenger import MinutesChallenger
+        old=MinutesChallenger().model
+        plain={'features':list(FEATURES),'coefficients':[1.]+[0.]*(len(FEATURES)-1),
+               'means':[0.]*len(FEATURES),'scales':[1.]*len(FEATURES)}
+        model={'models':{'v1':old,**{k:plain for k in ('bench','newteam','sparse')}}}
+        X=np.zeros((4,len(FEATURES)));X[:,0]=1.;X[:,1]=1.;X[:,7]=1.;X[:,12]=4.
+        X[1,14]=1.;X[2,7]=.2;X[3,15]=1.;X[3,7]=.2;X[3,14]=1.
+        self.assertEqual(regimes(X).tolist(),['v1','bench','newteam','sparse'])
+        q=probabilities(model,X)
+        z=(X[0,:12]-old['means'])/old['scales']@np.array(old['coefficients'])
+        self.assertAlmostEqual(q[0],1/(1+np.exp(-np.clip(z,-35,35))))
+        np.testing.assert_allclose(q[1:],1/(1+np.exp(-1)))
+        for row in X:
+            xx=np.tile(row,(10,1));xx[:,0]=np.linspace(-3,3,10)
+            self.assertTrue(np.all(np.diff(probabilities(model,xx))>0))
+
 
 if __name__ == '__main__':
     unittest.main()

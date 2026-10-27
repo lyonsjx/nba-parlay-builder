@@ -1,0 +1,40 @@
+{
+  "version": "minutes-role-coverage-v2",
+  "purpose": "Separate offline research challenger covering bench and short-history players excluded by frozen minutes v1. Never relax v1 support or rewrite its forecasts.",
+  "declaredOn": "2026-10-27",
+  "target": "Probability of a recorded milestone conditional on confirmed appearance. Ticket product is an independence benchmark, not a learned same-game dependence model.",
+  "training": "2024-25 completed appearances using strictly earlier current-season games and 2023-24 history; never 2026-27 outcomes.",
+  "historicalEvaluation": "2025-26 is reused development evidence, not a pristine holdout. Freeze before scoring it; do not retune this version from its results.",
+  "availability": "At least one strictly earlier appearance with finite positive minutes and valid core stats. At least one contiguous earlier appearance on the known current team. Zero-history/new-team-with-no-history cases remain explicitly unavailable. No 20-minute minimum and no invented history.",
+  "features": "Frozen v1 minutes/rate features generalized to 1-9 appearances, plus history size, no-prior indicator, low-minutes indicator and short-history indicator. Missing-support flags are observed before the target game. No injury/lineup inputs or target-game minutes.",
+  "method": "One ridge logistic model with baseline-logit slope constrained to [0.1,3], stat intercepts and target-independent history features. Ridge 5, maximum 35 iterations; no hyperparameter search. Every player appearance has equal weight, four stats equal weight, milestones equal weight within stat.",
+  "trialBudget": 1,
+  "historicalPrimaryUnit": "One threshold nearest baseline 80% per player/game/stat, chosen without target outcomes; all thresholds secondary. Compare production baseline on all eligible rows and frozen v1 only on its own supported intersection.",
+  "slices": [
+    "stat",
+    "fewer than 10 appearances",
+    "latest-10 mean below 20 minutes",
+    "1-2 current-team appearances",
+    "first 20 current-season appearances"
+  ],
+  "prospective": "New immutable pre-tip predictions on actual recorded Lab contract sets, followed by matching final outcomes. Retain original v1 unavailability, compare v2 with production and frozen selected-calibration-v3 where supported. New inputs must be fetched before the new prediction and reconstruct the recorded baseline exactly. Never backdate the new prediction to the original ticket capture.",
+  "stopping": "Fixed final slate 2026-11-30; interim reports cannot select or promote this version. No automatic extension or retuning.",
+  "minimumEvaluation": {
+    "uniqueTickets": 200,
+    "dates": 30,
+    "games": 60,
+    "wins": 20,
+    "losses": 20,
+    "pairedPerComparator": 100
+  },
+  "gate": "At least 80% modeled coverage; paired Brier improvement >=0.001 with upper 95% below zero in both 2-day and 7-day calendar moving-block analyses; no log-loss/ECE/absolute-mean-bias regression; no unexplained subgroup harm. Leg calibration must also pass review. Missing/insufficient comparator support stays unverified.",
+  "promotion": "Always false; no runtime integration, server import, production write, restart, scheduler activation, automatic wager change or overwrite of any frozen model/cohort.",
+  "resources": {
+    "machine": "Black-Box",
+    "threads": 1,
+    "estimatedPeakGiB": 2,
+    "estimatedRuntimeMinutes": 8,
+    "production": "Only small existing-cache reads and exact-ticket SQLite online backup; no training or provider refresh."
+  },
+  "secondaryCohort": "Existing automatic displayed/objective selections on additional games, kept separate from current Lab outputs. Their source receipts must be valid; no random/sample tickets may substitute for actual selected outputs."
+}
