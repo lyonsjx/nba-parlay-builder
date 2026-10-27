@@ -1,0 +1,177 @@
+# Historical probability research — 27 October 2026
+
+**Decision: research candidate only; no validated production repair yet.**
+Historical player statistics are sufficient to train and evaluate milestone
+probabilities without odds. They cannot reconstruct historical sportsbook
+availability, value-based selection, executable parlay prices or profit.
+
+The new historical-distribution stack improves individual Brier and log-loss
+scores on later dates and the following season. It does **not** establish improved
+parlay forecasts: the following-season six-leg stress test slightly worsens,
+and some calibration slices regress. No model or selection policy was promoted.
+
+## Diagnosis from the verified local production snapshot
+
+The completed 27 October backup was verified off-host on Black-Box at 20:13 UTC.
+Hashes of the two databases used here still match that verified generation.
+All analysis used read-only connections to the local copies.
+
+| Cohort | Count | Average forecast | Observed hit rate |
+| --- | ---: | ---: | ---: |
+| Individual representative contracts | 3,786 | 69.11% | 69.65% |
+| Unique contracts selected into research tickets, earliest across books | 334 | 79.97% | 66.47% |
+| Same selected contracts, changed-role subset | 80 | 82.41% | 61.25% |
+| Complete prospective research tickets, independence | 575 | 30.02% | 7.30% |
+| Same tickets, existing frozen hybrid | 575 | 24.83% | 7.30% |
+
+The individual aggregate hides calibration errors: its 80–90% bin predicts
+84.67% and observes 79.41%; lower-probability bins underpredict. Selected tickets
+concentrate error, and repeatedly select some of the same losing contracts.
+These are overlapping research observations across five dates, not 575 independent
+bets and not an audit of the user's actual wagers. The evidence supports a
+selection-specific problem; it does not establish a causal explanation for all
+future losses.
+
+Regrading all 575 tickets and 3,738 leg entries against their saved final NBA box
+scores found no outcome/identity mismatches. All 575 stored independence values
+equaled the product of the saved leg probabilities. This checks internal
+consistency against the retained provider evidence, not a second independent
+score source. Separate backup databases are individually consistent, not an
+atomic cross-database snapshot.
+
+## Historical experiment
+
+Protocol: `docs/probability-repair-v1.json`. Three hash-pinned seasons provide
+79,358 raw player-game rows and 3,690 regular-season games. No odds, injury feeds,
+target-game minutes, current-season outcomes or provider requests enter fitting.
+
+The frozen production baseline is reproduced exactly. Candidate inputs combine
+its probability with distributions from the previous 10 and 30 appearances,
+exponentially weighted earlier appearances, and earlier minutes/sample/role
+context. Nonnegative distribution slopes preserve milestone ordering. The
+candidate must never assign a harder milestone a higher probability.
+
+Four settings per stat were registered before scoring evaluation periods. Fit:
+22 October–31 December 2024. Selection: 1 January–14 February 2025. Chosen settings
+were refitted through the selection cutoff and all four artifacts frozen before
+evaluation. All four selected the history stack with ridge 0.01. Actual last
+training game date was 13 February 2025.
+
+Each primary observation is one pre-outcome threshold nearest the baseline's
+80% estimate per player/game/stat. Candidate and baseline use exactly the same
+rows. Histories have at least 10 appearances and five mean minutes in their last
+10. Unexpectedly low target-game minutes remain scored. DNP is outside this
+conditional-on-appearance target, not a miss.
+
+| Stat | Later 2024–25 Brier, baseline → candidate | Relative reduction | 2025–26 Brier, baseline → candidate | Relative reduction |
+| --- | --- | ---: | --- | ---: |
+| Points | 0.185950 → 0.180957 | 2.69% | 0.187337 → 0.183742 | 1.92% |
+| Rebounds | 0.192623 → 0.188370 | 2.21% | 0.190830 → 0.187339 | 1.83% |
+| Assists | 0.204084 → 0.200704 | 1.66% | 0.198299 → 0.195970 | 1.17% |
+| Threes | 0.180305 → 0.179332 | 0.54% | 0.185439 → 0.184369 | 0.58% |
+
+Counts: 8,359 primary observations per stat in 15 February–13 April 2025;
+25,102 per stat in 2025–26. Log loss also improves in every primary comparison.
+Paired two- and four-week moving-block Brier intervals exclude zero for each
+primary comparison. Those are temporal sensitivity estimates, not proof of
+independent player observations or a remedy for historical reuse.
+
+**Failures and limits are material:**
+
+- Every historical season was already inspected in earlier research. Neither
+  evaluation is an untouched final test. Earlier-date outcomes never enter later
+  model fitting beyond the declared cutoff, but the research programme has seen
+  these evaluation results before.
+- Brier improvement does not establish improved calibration. Following-season
+  ECE rises from 0.0255 to 0.0281 for points, 0.0223 to 0.0291 for assists, and
+  0.0240 to 0.0259 for threes. Rebounds improve from 0.0250 to 0.0234.
+- The later-2024–25 sparse 0–4-appearance subgroup has only 73 cases per stat;
+  points Brier worsens by 0.02259 and threes by 0.00464. This subgroup contains
+  later-season debutants, not only October season openers. The corresponding
+  2025–26 subgroup has 2,131 cases per stat and improves across all four stats.
+- On the fixed synthetic six-leg selection proxy in 2025–26, candidate marginal
+  products worsen Brier from 0.248253 to 0.248800 and log loss from 0.689735 to
+  0.690705 across 1,230 games. Mean probability rises from 47.74% to 49.71% against
+  41.38% observed. The paired Brier difference is +0.000548; two-week interval
+  [−0.001552, +0.002602]. This fails to demonstrate a parlay improvement.
+- The proxy selects fixed synthetic contracts by baseline probability, at most
+  two stats per player. It cannot reproduce the app's payout-constrained choices
+  without historical offers and odds. No comparison against the existing hybrid
+  is claimed for this proxy.
+- Archived final stats can include later corrections; historical publication
+  timestamps are unavailable. Historical team membership is taken from the
+  appearance record, without a timestamped pregame roster feed. Date lagging
+  prevents direct future-game leakage but is not a perfect point-in-time replay.
+
+## New, unexposed observations
+
+An isolated one-shot batch contains 29 distinct selected leg predictions across
+three upcoming games, committed at **2026-10-27 22:07:47 UTC**, before the first
+tipoff at **23:30 UTC**. Four other contracts were excluded for insufficient
+earlier history, with the denominator retained. The adapter reconstructs the
+saved baseline and hit counts exactly before computing the candidate.
+
+These forecasts are recorded only in local research files. They do not enter
+the app, existing shadow cohorts, scheduler, user's ticket or training. This is
+one batch, not a newly activated continuous collector. Outcomes are pending;
+even a good result from three games cannot justify promotion. Scoring rules and
+the artifact identities are saved with the receipt before outcomes occur.
+
+## Reproduction and evidence
+
+Run on Black-Box with the verified historical archives and an isolated environment:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+  .venv/bin/python -B probability_repair.py \
+  --output reports/probability-repair/<new-exclusive-run>
+```
+
+Every run records its exact protocol, sources, input hashes, selection trials,
+frozen artifacts, per-contract predictions, slices, uncertainty and manifest.
+Existing run directories cannot be overwritten. `probability_audit.py` reads a
+verified backup; `probability_forward.py capture` writes a one-shot pregame receipt;
+its `evaluate` command later grades against another verified local backup.
+No command starts a server, collector or scheduler, calls a feed, or deploys.
+
+Private evidence retained locally under `reports/probability-repair/`:
+`diagnosis-verified.json`, `snapshot-verification.json`, `historical-v1/plan.json`,
+`historical-v1/freeze.json`, `historical-v1/results.json`,
+`historical-v1/manifest.json`, and `forward-20261027/receipt.json`.
+No databases, per-contract forecasts, fitted artifacts or private snapshots are
+included in Git. Aggregate research results are documented here.
+
+The historical run took 326.4 seconds on Black-Box with one numerical thread,
+0.914 GiB maximum resident memory and no swaps. Development, tests and research
+all ran on Black-Box. No hoxbox research computation, database migration, deployment or
+service restart occurred. The initial read-only production audit found the
+existing service running with one owned scheduler lease and no execution error.
+
+Validation: all 562 portable Python cases pass, including nine new research and
+receipt tests. Syntax checks pass for Python and 492 JavaScript files; all 54
+frozen/support artifact checks pass. Repository private-data checks and the
+staged-file secret scan pass. The first portable run exposed the changed CI
+inventory's historical hash; a narrowly scoped reversible audit records that
+addition without altering old manifests. The final suite passes with that audit.
+The full legacy local regression and browser tests were not run: this changes
+isolated research tools and test registration, with no runtime or UI change and
+no release. No policy deviation was needed. Settlement was not independently
+rechecked on production; local saved outcomes were regraded as described above.
+
+Modified source is limited to the five new `probability_*.py` research tools,
+this report and two protocol/audit JSON files, one new test module and audit
+guard, and the existing CI inventory/audit-chain hook. Frozen models, forecasts,
+historical audits, runtime code, and production data remain unchanged.
+
+## Next decision
+
+**PASS:** reproducible historical learning, strict date lagging, monotone
+probabilities, exact existing-baseline reproduction and internal settlement audit.
+**FAIL:** demonstrated improvement for selected parlay probabilities and blanket
+calibration improvement. **UNVERIFIED:** unseen-game superiority and profitability.
+
+Grade the saved upcoming batch after its games settle, preserving all forecasts.
+Then develop and validate selection-aware calibration and joint dependence as a
+separate version, with a larger newly reserved prospective cohort. Do not promote
+this candidate merely because individual Brier scores improved. Historical odds
+would improve selection replay; their absence does not prevent the forecasting work.
