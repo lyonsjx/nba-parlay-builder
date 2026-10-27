@@ -115,6 +115,29 @@ class ProbabilityRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'hit_count'):
             reconstruct(leg, ref, past, now)
 
+    def test_joint_stage_rejects_overlap_and_changed_prediction_files(self):
+        from probability_joint_repair import dataset
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); file = root / 'chronologicalReused-PTS.npz'
+            np.savez_compressed(file, representative=np.array([True]), date=np.array(['2025-02-13']))
+            (root / 'manifest.json').write_text(json.dumps({file.name: hashlib.sha256(file.read_bytes()).hexdigest()}))
+            with self.assertRaisesRegex(ValueError, 'overlapping_fit'):
+                dataset(root, 'chronologicalReused', ['2025-02-15','2025-04-13'], '2025-02-14')
+            file.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'changed_prediction_archive'):
+                dataset(root, 'chronologicalReused', ['2025-02-15','2025-04-13'], '2025-02-14')
+
+    def test_joint_calibration_respects_marginal_probability_bounds(self):
+        from probability_joint_repair import bounded
+        model = {'family': 'calibration', 'names': ['season_blend'], 'mean': [0], 'scale': [1],
+                 'coefficients': [10, 0]}
+        rows = [{'q': .5, 'lower': .2, 'upper': .7, 'date': '2025-03-01', 'y': 1}]
+        q, count = bounded(model, rows)
+        self.assertEqual((float(q[0]), count), (.7, 1))
+        model['coefficients'][0] = -10
+        q, count = bounded(model, rows)
+        self.assertEqual((float(q[0]), count), (.2, 1))
+
     def test_outcome_audit_rejects_wrong_identity_and_marginal_product(self):
         from datetime import datetime, timezone
         now = datetime(2026, 1, 2, tzinfo=timezone.utc)

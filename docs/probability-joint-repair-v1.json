@@ -1,0 +1,18 @@
+{
+  "version": "probability-joint-repair-v1",
+  "createdOn": "2026-10-27",
+  "reason": "Individual historical-distribution improvements did not transfer to selected six-leg joint probabilities. Test disjoint second-stage calibration without modifying the first-stage artifacts.",
+  "inputs": "Hash-verified saved predictions from historical-probability-repair-v1, including its unchanged fixed six-leg selection proxy.",
+  "marginalFitThrough": "2025-02-14",
+  "jointCalibrationDates": ["2025-02-15", "2025-04-13"],
+  "evaluationDates": ["2025-10-21", "2026-04-12"],
+  "candidate": "One monotone logistic calibration of the candidate marginal product, ridge 0.01, then clamped to its marginal Frechet bounds.",
+  "trialBudget": 1,
+  "selection": "No hyperparameter search. Evaluate the one registered candidate, even if it fails. Do not change first-stage models or synthetic ticket selection.",
+  "primary": "Paired Brier difference against the unchanged baseline product on identical six-leg contracts.",
+  "guardrails": "Log loss, calibration bins/ECE and mean prediction versus outcome, two- and four-week paired temporal block intervals, bound-clipping count, equal coverage.",
+  "historicalStatus": "Both periods already inspected. This is an explicitly reused retrospective follow-up prompted by the first-stage result; no untouched-test claim.",
+  "scope": "Exactly six synthetic same-game legs selected by baseline probability, at most two stats per player. No historical odds or payout constraints; not a validation of current live optimizer selections or other ticket sizes.",
+  "promotion": "Disabled regardless of retrospective scores. New prospective joint evidence and approval required. Current season is not a training or calibration input.",
+  "seed": 20261027
+}

@@ -6,9 +6,11 @@ probabilities without odds. They cannot reconstruct historical sportsbook
 availability, value-based selection, executable parlay prices or profit.
 
 The new historical-distribution stack improves individual Brier and log-loss
-scores on later dates and the following season. It does **not** establish improved
-parlay forecasts: the following-season six-leg stress test slightly worsens,
-and some calibration slices regress. No model or selection policy was promoted.
+scores on later dates and the following season. Multiplying those new marginal
+probabilities slightly worsens the following-season six-leg stress test. A
+separate ticket calibrator fitted on disjoint later games improves that synthetic
+test, but does **not** validate actual live optimizer selections. Some individual
+calibration slices still regress. No model or selection policy was promoted.
 
 ## Diagnosis from the verified local production snapshot
 
@@ -103,6 +105,34 @@ independent player observations or a remedy for historical reuse.
   appearance record, without a timestamped pregame roster feed. Date lagging
   prevents direct future-game leakage but is not a perfect point-in-time replay.
 
+## Disjoint ticket-calibration follow-up
+
+After the first-stage failure, `docs/probability-joint-repair-v1.json` registered
+one follow-up candidate with no hyperparameter search. The individual models
+remain frozen through 13 February 2025. Their **later** predictions on 416 games
+from 15 February–13 April 2025 train a separate monotone ticket calibrator with
+ridge 0.01. Thus the two fitted stages use disjoint outcome dates. The joint
+artifact was frozen before its following-season evaluation. This is still
+explicitly reused retrospective research, prompted by the earlier failure.
+
+On the identical 1,230 synthetic six-leg tickets in 2025–26:
+
+| Measure | Existing independence baseline | New marginal product | Separately calibrated ticket |
+| --- | ---: | ---: | ---: |
+| Brier | 0.248253 | 0.248800 | 0.244599 |
+| Log loss | 0.689735 | 0.690705 | 0.682374 |
+| ECE | 0.078010 | 0.083892 | 0.057253 |
+| Mean probability | 47.74% | 49.71% | 45.90% |
+| Observed | 41.38% | 41.38% | 41.38% |
+
+The combined candidate reduces Brier by **1.47%** versus the original baseline.
+The paired Brier difference is −0.003654; two-week interval
+[−0.005966, −0.001780], four-week interval [−0.006057, −0.001353]. No probabilities
+needed clipping to the marginal probability bounds. Calibration improves but
+the mean remains 4.52 percentage points too high. This result applies only to the
+registered synthetic six-leg selection rule. Other sizes, real payout constraints,
+current selected tickets and the existing hybrid have not passed this comparison.
+
 ## New, unexposed observations
 
 An isolated one-shot batch contains 29 distinct selected leg predictions across
@@ -137,7 +167,8 @@ No command starts a server, collector or scheduler, calls a feed, or deploys.
 Private evidence retained locally under `reports/probability-repair/`:
 `diagnosis-verified.json`, `snapshot-verification.json`, `historical-v1/plan.json`,
 `historical-v1/freeze.json`, `historical-v1/results.json`,
-`historical-v1/manifest.json`, and `forward-20261027/receipt.json`.
+`historical-v1/manifest.json`, `joint-calibration-v1/results.json`,
+`joint-calibration-v1/manifest.json`, and `forward-20261027/receipt.json`.
 No databases, per-contract forecasts, fitted artifacts or private snapshots are
 included in Git. Aggregate research results are documented here.
 
@@ -147,7 +178,7 @@ all ran on Black-Box. No hoxbox research computation, database migration, deploy
 service restart occurred. The initial read-only production audit found the
 existing service running with one owned scheduler lease and no execution error.
 
-Validation: all 562 portable Python cases pass, including nine new research and
+Validation: all 564 portable Python cases pass, including eleven new research and
 receipt tests. Syntax checks pass for Python and 492 JavaScript files; all 54
 frozen/support artifact checks pass. Repository private-data checks and the
 staged-file secret scan pass. The first portable run exposed the changed CI
@@ -158,8 +189,8 @@ isolated research tools and test registration, with no runtime or UI change and
 no release. No policy deviation was needed. Settlement was not independently
 rechecked on production; local saved outcomes were regraded as described above.
 
-Modified source is limited to the five new `probability_*.py` research tools,
-this report and two protocol/audit JSON files, one new test module and audit
+Modified source is limited to the six new `probability_*.py` research tools,
+this report and three protocol/audit JSON files, one new test module and audit
 guard, and the existing CI inventory/audit-chain hook. Frozen models, forecasts,
 historical audits, runtime code, and production data remain unchanged.
 
@@ -167,11 +198,13 @@ historical audits, runtime code, and production data remain unchanged.
 
 **PASS:** reproducible historical learning, strict date lagging, monotone
 probabilities, exact existing-baseline reproduction and internal settlement audit.
-**FAIL:** demonstrated improvement for selected parlay probabilities and blanket
-calibration improvement. **UNVERIFIED:** unseen-game superiority and profitability.
+**PASS:** the separate calibrator improves the registered retrospective synthetic
+six-leg benchmark. **FAIL:** blanket individual calibration improvement.
+**UNVERIFIED:** superiority on new games, actual selected parlay probabilities,
+other ticket sizes and profitability.
 
 Grade the saved upcoming batch after its games settle, preserving all forecasts.
-Then develop and validate selection-aware calibration and joint dependence as a
-separate version, with a larger newly reserved prospective cohort. Do not promote
-this candidate merely because individual Brier scores improved. Historical odds
+Then validate the separately fitted joint calibration on a larger newly reserved
+prospective cohort with real ticket selection. Do not promote this candidate merely
+because individual Brier scores or a synthetic ticket benchmark improved. Historical odds
 would improve selection replay; their absence does not prevent the forecasting work.
