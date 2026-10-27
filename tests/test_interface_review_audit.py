@@ -101,8 +101,18 @@ class StartupPackagingTests(unittest.TestCase):
 class LabComparisonTests(unittest.TestCase):
  def test_presentation_delta_preserves_prior_source_and_frozen_authorities(self):
   from lab_comparison_audit_guard import before_lab_comparison
+  from compact_slip_audit_guard import before_compact_slip
   a=json.loads((ROOT/'docs/lab-comparison-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_compact_slip(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_comparison(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_lab_comparison('web/ux-analytics.mjs',(ROOT/'web/ux-analytics.mjs').read_bytes()+b'\n// unrelated drift')
+
+class CompactSlipTests(unittest.TestCase):
+ def test_presentation_delta_preserves_prior_source_and_frozen_authorities(self):
+  from compact_slip_audit_guard import before_compact_slip
+  a=json.loads((ROOT/'docs/compact-slip-source-hashes.json').read_text())
+  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_compact_slip(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_compact_slip('web/points.js',(ROOT/'web/points.js').read_bytes()+b'\n// unrelated drift')

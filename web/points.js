@@ -1,3 +1,4 @@
+import {slipLegMarkup} from './slip-leg.mjs';
 import {marketEvidenceLabel} from './md-refinement.mjs';
 import {marketSession} from './market-session.mjs';
 import {marketPlayerCell} from './market-player-row.mjs';
@@ -393,7 +394,7 @@ function renderSlip(){
  $('points-slip-refresh').disabled=slipRefreshing||!legs.length||statuses.every(status=>status==='final');
  $('points-slip-refresh').textContent=slipRefreshing?'↻ Checking…':'↻ Refresh odds';
  $('points-slip-updated').textContent=!legs.length?'':slipRefreshing?'Checking prices':checkFailed?'Saved odds':statuses.includes('unavailable')?'Some unavailable':statuses.every(status=>status==='final')?'Final · saved odds':saved?'Saved odds':stamps.length?'Checked '+priceTime(Math.min(...stamps)):'';
- const slipMarkup=legs.map((r,i)=>`<div class="point-slip-leg"><div><strong>${researchLink(r,esc(r.name)+' · '+r.threshold+'+ '+esc(unit(r)))}</strong><small>${esc(r.gameLabel)} · ${esc(formatAmerican(r.american))}${statuses[i]==='current'?(isInPlay(r)?' · Live feed':''):statuses[i]==='final'?' · Final · saved price':statuses[i]==='unavailable'?' · Not currently offered':' · Saved price'}</small>${pregameMarkup(r)}${currentText(r)?`<small class="slip-current">${esc(currentText(r))}</small>`:''}</div><button data-remove="${esc(r.id)}" aria-label="Remove ${esc(r.name)} milestone">×</button></div>`).join('')||`<p class="points-empty">Click a ${esc(bookName())} price to build your shortlist.</p>`;
+ const slipMarkup=legs.map((r,i)=>slipLegMarkup(r,{unit:unit(r),status:statuses[i],live:isInPlay(r),progress:currentText(r)})).join('')||`<p class="points-empty">Click a ${esc(bookName())} price to build your shortlist.</p>`;
  const slipRoot=$('points-slip-legs');if(lastSlipHTML!==slipMarkup){const priorIds=new Set([...slipRoot.querySelectorAll('[data-remove]')].map(n=>n.dataset.remove));lastSlipHTML=slipMarkup;setIdentityHTML(slipRoot,slipMarkup);slipRoot.querySelectorAll('[data-remove]').forEach(n=>{if(!priorIds.has(n.dataset.remove))n.closest('.point-slip-leg').classList.add('ux-row-added');});}
  $('points-slip-legs').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{legs=legs.filter(l=>l.id!==b.dataset.remove);quoted='';quoteNeedsCheck=false;quoteMeta=null;$('ticket-quote').value='';remember();render();renderSlip();const next=$('points-slip-legs').querySelector('[data-remove]')||document.querySelector('.md-slip-empty button');next?.focus({preventScroll:true});options.notify('Selection removed. '+legs.length+' remaining.');});
  bindResearchLinks($('points-slip-legs'));
