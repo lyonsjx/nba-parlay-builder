@@ -15,7 +15,7 @@ from shadow_settlement import settle
 from shadow_pilot import IDS,usable
 from shadow_pilot_evaluation import overlap_blocks
 
-EVALUATOR_VERSION='model-health-v2'
+EVALUATOR_VERSION='model-health-v3-complete-groups'
 CORE=('PTS','REB','AST','FG3M');MAX_CONTRACTS=20000;MAX_TICKETS=5000
 
 def utc():return datetime.now(timezone.utc)
@@ -100,17 +100,33 @@ class HealthStore:
                     db.execute('UPDATE mh_contracts SET state=?,outcome=?,checked_at=? WHERE key=?',(graded['status'],graded['outcome'],now.isoformat(),r['key']));changed+=1
                 db.execute('INSERT INTO mh_game_checks VALUES(?,?,?) ON CONFLICT(game_id) DO UPDATE SET source_sha=excluded.source_sha,checked_at=excluded.checked_at',(game_id,source,now.isoformat()))
         return changed
-    def individual(self):
+    def individual(self,summary_only=False,model=None):
         # Exactly one representative per model-policy/player/game/stat/book.
+        # Bound complete groups, not arbitrary threshold rows. Stream every
+        # threshold in the chosen groups so the nearest-80% choice is unchanged
+        # when the archive passes the former 20,000-contract boundary.
+        from model_health_stream import DescriptiveScores
+        groups={};allrows=[];descriptive=defaultdict(DescriptiveScores);loaded=0
         with connection(self.path) as db:
-            raw=db.execute('SELECT * FROM mh_contracts ORDER BY day DESC,key LIMIT ?',(MAX_CONTRACTS,)).fetchall();total=db.execute('SELECT count(*) FROM mh_contracts').fetchone()[0]
-        groups={};allrows=[]
-        for r in raw:
-            v={**json.loads(r['payload']),'state':r['state'],'y':r['outcome']};allrows.append(v)
-            old=groups.get(r['group_key']);sort=(abs(v['p']-.8),v['threshold'],v['predictedAt'],v['id'])
-            if old is None or sort<old[0]:groups[r['group_key']]=(sort,v)
+            db.execute('BEGIN')
+            total,total_groups=db.execute('SELECT count(*),count(DISTINCT group_key) FROM mh_contracts').fetchone()
+            cursor=db.execute('''WITH selected AS (SELECT group_key,max(day) AS newest FROM mh_contracts
+                GROUP BY group_key ORDER BY newest DESC,group_key LIMIT ?)
+                SELECT c.* FROM mh_contracts c JOIN selected s ON s.group_key=c.group_key
+                ORDER BY c.group_key,c.key''',(MAX_CONTRACTS,))
+            while True:
+                raw=cursor.fetchmany(500)
+                if not raw:break
+                for r in raw:
+                    loaded+=1;v={**json.loads(r['payload']),'state':r['state'],'y':r['outcome']}
+                    if not summary_only:allrows.append(v)
+                    elif v['y'] in (0,1) and v['state'] in ('won','lost') and (model is None or (v['modelVersion'],v['sourceSha256'])==model):
+                        descriptive[v['metric']+' '+str(v['threshold'])].add(v)
+                    old=groups.get(r['group_key']);sort=(abs(v['p']-.8),v['threshold'],v['predictedAt'],v['id'])
+                    if old is None or sort<old[0]:groups[r['group_key']]=(sort,v)
         selected=[v for _,v in groups.values()];scored=[r for r in selected if r['y'] in (0,1) and r['state'] in ('won','lost')]
-        return scored,[r for r in allrows if r['y'] in (0,1) and r['state'] in ('won','lost')],{'contracts':total,'loadedContracts':len(raw),'representatives':len(selected),'settledRepresentatives':len(scored),'states':dict(Counter(r['state'] for r in selected)),'limited':total>MAX_CONTRACTS,'snapshotIngestion':self.get('ingestion',{}),'policy':POLICY}
+        thresholds={k:v.report() for k,v in descriptive.items()} if summary_only else [r for r in allrows if r['y'] in (0,1) and r['state'] in ('won','lost')]
+        return scored,thresholds,{'contracts':total,'loadedContracts':loaded,'totalRepresentativeGroups':total_groups,'representatives':len(selected),'settledRepresentatives':len(scored),'states':dict(Counter(r['state'] for r in selected)),'limited':total_groups>MAX_CONTRACTS,'limitUnit':'complete representative groups','snapshotIngestion':self.get('ingestion',{}),'policy':POLICY}
 
 def joint_records(path):
     raw=read_db(path,'SELECT f.*,c.payload AS receipt FROM forecasts f LEFT JOIN pilot_commits c ON c.forecast_id=f.id WHERE f.is_primary=1 ORDER BY f.predicted_at DESC,f.id LIMIT ?',(MAX_TICKETS,));out=[]
@@ -153,7 +169,7 @@ class ModelHealth:
             self.fetch_missing(now)
             last=self.store.get('lastEvaluation')
             if last is None or self.store.get('evaluationVersion')!=EVALUATOR_VERSION or not ingest['remaining'] and (self.store.get('backlog',True) or (now-datetime.fromisoformat(last)).total_seconds()>=900):
-                report=self.evaluate(now,complete=not ingest['remaining']);self.store.put('report',report);self.store.put('lastEvaluation',now.isoformat());self.store.put('evaluationVersion',EVALUATOR_VERSION);self.write_reports(report,now,complete=not ingest['remaining'])
+                report=self.evaluate(now,complete=not ingest['remaining']);self.store.put('report',report);self.store.put('lastEvaluation',now.isoformat());self.store.put('evaluationVersion',EVALUATOR_VERSION);self.write_reports(report,now,complete=report['complete'])
             self.store.put('backlog',ingest['remaining']);self.store.put('lastSuccess',now.isoformat());self.store.put('lastError',None);self.next_tick=time.monotonic()+(0 if ingest['remaining'] else 120)
         except Exception as e:
             self.error=str(e);self.store.put('lastError',{'at':now.isoformat(),'error':str(e)});self.store.event('evaluation_failure',{'error':str(e)},now);self.next_tick=time.monotonic()+300
@@ -182,10 +198,11 @@ class ModelHealth:
         return result
     def evaluate(self,now=None,complete=True):
         from model_health_pricing import sportsbook_report
-        now=now or self.clock();as_of=day(now.isoformat());registry=self.registry.records();scored,allthresholds,quality=self.store.individual();
+        now=now or self.clock();as_of=day(now.isoformat());registry=self.registry.records();ingestion_complete=complete
         production=next((r for r in registry if r['modelId']=='season-blend-v1' and r['status']=='production'),None)
+        scored,allthresholds,quality=self.store.individual(summary_only=True,model=(production['version'],production['sourceCodeSha256'].get('recommendations.py')) if production else ('',''))
         def current(r):return production and r['modelVersion']==production['version'] and r['sourceSha256']==production['sourceCodeSha256'].get('recommendations.py')
-        quality['otherModelPoliciesScored']=sum(not current(r) for r in scored);scored=[r for r in scored if current(r)];allthresholds=[r for r in allthresholds if current(r)]
+        quality['otherModelPoliciesScored']=sum(not current(r) for r in scored);scored=[r for r in scored if current(r)]
         records,jquality=joint_records(self.shadow_path);joint,forward,graded=joint_report(records)
         individual=individual_report(scored,allthresholds);pricing=sportsbook_report(self.compatibility_path,self.bet_path,self.shadow_path,now,root=self.root,forecast_path=self.store.path,records=records)
         complete=complete and not quality['limited'] and not jquality['limited'];historical={r['modelId']:r.get('historical') for r in registry};drift={};readiness=[]
@@ -220,7 +237,7 @@ class ModelHealth:
         from model_health_metrics import coverage_periods
         coverage_windows=coverage_periods(forward,as_of)
         statuses=[v['30d']['status'] for v in drift.values()];overall='Drift detected' if 'Drift detected' in statuses else 'Watch' if 'Watch' in statuses else 'Healthy' if statuses and all(s=='Healthy' for s in statuses) else 'Insufficient evidence'
-        return {'schemaVersion':1,'evaluationVersion':EVALUATOR_VERSION,'sourceCodeSha256':{p:hashlib.sha256((self.root/p).read_bytes()).hexdigest() for p in ['model_health.py','model_health_metrics.py','model_drift.py','retraining_readiness.py','model_health_pricing.py','model_registry.py']},'generatedAt':now.isoformat(),'asOfDate':as_of,'complete':complete,'operations':self.operations(),'overview':{'drift':overall,'individualSettled':len(scored),'jointSettled':joint['settled'],'individualDates':individual['overall']['dates'],'jointDates':joint['cohorts'][next(iter(joint['cohorts']))]['dates'],'retraining':Counter(r['recommendation'] for r in readiness)},'registry':registry,'individual':individual,'joint':joint,'manualExact':manual_exact,'jointCoverageWindows':coverage_windows,'drift':drift,'readiness':readiness,'sportsbook':pricing,'quality':{'individual':quality,'joint':jquality,'ingestionComplete':complete},'limits':{'maxContracts':MAX_CONTRACTS,'maxPrimaryTickets':MAX_TICKETS,'cappedAnalysisDisablesStrongAlerts':True},'policy':{'noAutomaticRetraining':True,'noProductionReplacement':True,'historicalReferenceComparable':False,'individualPolicy':POLICY,'uncertainty':'Shared players, games and dates union two-week blocks transitively. Raw observation counts are not independent sample size.'},'limitations':['Prospective sample is selected by market availability and collection, not every NBA milestone.','Historical synthetic tickets and selected live cohorts are not exchangeable.','Missing/DNP appearances never become losses.','Model-implied EV, hypothetical pricing and manually confirmed wager outcomes are separate.','Repeated monitoring is exploratory; alerts require human investigation.','No classifier, retraining, model activation or optimizer changes.']}
+        return {'schemaVersion':1,'evaluationVersion':EVALUATOR_VERSION,'sourceCodeSha256':{p:hashlib.sha256((self.root/p).read_bytes()).hexdigest() for p in ['model_health.py','model_health_metrics.py','model_health_stream.py','model_drift.py','retraining_readiness.py','model_health_pricing.py','model_registry.py']},'generatedAt':now.isoformat(),'asOfDate':as_of,'complete':complete,'operations':self.operations(),'overview':{'drift':overall,'individualSettled':len(scored),'jointSettled':joint['settled'],'individualDates':individual['overall']['dates'],'jointDates':joint['cohorts'][next(iter(joint['cohorts']))]['dates'],'retraining':Counter(r['recommendation'] for r in readiness)},'registry':registry,'individual':individual,'joint':joint,'manualExact':manual_exact,'jointCoverageWindows':coverage_windows,'drift':drift,'readiness':readiness,'sportsbook':pricing,'quality':{'individual':quality,'joint':jquality,'ingestionComplete':ingestion_complete,'evaluationComplete':complete},'limits':{'maxRepresentativeGroups':MAX_CONTRACTS,'maxPrimaryTickets':MAX_TICKETS,'cappedAnalysisDisablesStrongAlerts':True},'policy':{'noAutomaticRetraining':True,'noProductionReplacement':True,'historicalReferenceComparable':False,'individualPolicy':POLICY,'uncertainty':'Shared players, games and dates union two-week blocks transitively. Raw observation counts are not independent sample size.'},'limitations':['Prospective sample is selected by market availability and collection, not every NBA milestone.','Historical synthetic tickets and selected live cohorts are not exchangeable.','Missing/DNP appearances never become losses.','Model-implied EV, hypothetical pricing and manually confirmed wager outcomes are separate.','Repeated monitoring is exploratory; alerts require human investigation.','No classifier, retraining, model activation or optimizer changes.']}
     def write_reports(self,report,now,complete=True):
         if not complete:return
         local=now.astimezone(ZoneInfo('America/Toronto'));scheduled=local-timedelta(days=1) if local.hour<6 else local

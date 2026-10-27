@@ -154,7 +154,8 @@ class FanDuelCacheRecoveryTests(unittest.TestCase):
 class SweatScorePresentationTests(unittest.TestCase):
  def test_exact_presentation_scope_preserves_models_and_prior_audits(self):
   from sweat_score_audit_guard import before_sweat_score
+  from shadow_collection_audit_guard import before_shadow_collection
   a=json.loads((ROOT/'docs/sweat-score-source-hashes.json').read_text())
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_shadow_collection(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_sweat_score(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_sweat_score('web/points.js',(ROOT/'web/points.js').read_bytes()+b'\n// unrelated drift')

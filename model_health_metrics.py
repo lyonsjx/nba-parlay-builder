@@ -18,7 +18,8 @@ def individual_report(rows,all_thresholds=None):
     labels=overlap_blocks(block_rows(rows));groups=defaultdict(list)
     for r in rows:
         for k in ('metric','book','threshold','evidence','currentGamesBand','roleChanged','teamChanged','priorWeightBand','evaluationPolicy'):groups[k+': '+str(r.get(k,'unknown'))].append(r)
-    return {'policy':POLICY,'overall':performance(rows,labels),'breakdowns':{k:performance(v,labels) for k,v in sorted(groups.items())},'allThresholdDescriptive':{str(k):performance(v) for k,v in _group(all_thresholds or [],lambda r:r['metric']+' '+str(r['threshold'])).items()},'note':'One pre-outcome representative threshold per player/game/stat/book/model policy, nearest 80% with deterministic ties. Other thresholds and books share outcomes; breakdowns are descriptive, not independent trials. Repeated snapshots remain in the source archive.'}
+    descriptive=all_thresholds if isinstance(all_thresholds,dict) else {str(k):performance(v) for k,v in _group(all_thresholds or [],lambda r:r['metric']+' '+str(r['threshold'])).items()}
+    return {'policy':POLICY,'overall':performance(rows,labels),'breakdowns':{k:performance(v,labels) for k,v in sorted(groups.items())},'allThresholdDescriptive':descriptive,'note':'One pre-outcome representative threshold per player/game/stat/book/model policy, nearest 80% with deterministic ties. Other thresholds and books share outcomes; breakdowns are descriptive, not independent trials. Repeated snapshots remain in the source archive.'}
 def _group(rows,key):
     out=defaultdict(list)
     for r in rows:out[key(r)].append(r)

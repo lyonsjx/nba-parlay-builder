@@ -217,10 +217,19 @@ class ShadowStore:
                 if any(instant(l['startsAt'])<=checked+timedelta(seconds=5) for _,p,_,_ in snapshots for l in p['legs']):raise ValueError('Pregame commit deadline reached; automated batch discarded')
             fence()
             automatic_count=db.execute("SELECT count(*) FROM forecasts WHERE slate=? AND json_extract(payload,'$.collection.origin')='automated'",(context['slate'],)).fetchone()[0] if automatic else 0
+            budget=collection.get('archiveBudget') if automatic else None
+            if budget:
+                from research_budget import usage
+                used=usage(db,context['slate'],budget,context['book'])
+                result['archiveBudget']=budget;result['reservationLimited']=0
             count=db.execute('SELECT count(*) FROM forecasts WHERE substr(predicted_at,1,10)=?',(received.date().isoformat(),)).fetchone()[0]
             for key,payload,groups,objectives in snapshots:
                 exists=db.execute('SELECT eligible FROM forecasts WHERE id=?',(key,)).fetchone()
                 if exists:result['duplicates']+=1
+                elif budget and payload['identity'] in used['seen']:
+                    result['duplicates']+=1;continue
+                elif budget and (used['count']>=budget['limit'] or used['window']>=budget['bookWindowLimit'] or used['sizes'].get(str(settings['legCount']),0)>=budget['ticketSizeLimits'].get(str(settings['legCount']),0)):
+                    result['limited']+=1;result['reservationLimited']+=1;continue
                 elif count>=self.controls.daily or automatic and automatic_count>=collection['dailyArchiveLimit']:result['limited']+=1;continue
                 else:
                     previous=db.execute('SELECT id,predicted_at FROM forecasts WHERE identity=? AND book=? AND slate=? AND is_primary=1',(payload['identity'],payload['book'],payload['slate'])).fetchone()
@@ -230,13 +239,17 @@ class ShadowStore:
                         (key,payload['identity'],payload['book'],payload['slate'],payload['predictedAt'],int(payload['eligible']),int(bool(primary)),encode(payload)))
                     result['stored']+=1;count+=1
                     if automatic:automatic_count+=1
+                    if budget:
+                        used['seen'].add(payload['identity']);used['count']+=1;used['window']+=1
+                        size=str(settings['legCount']);used['sizes'][size]=used['sizes'].get(size,0)+1
                     if payload.get('pilot'):inserted_pilot.append((key,payload))
                 result['eligible']+=int(payload['eligible']);result['unavailableDependency']+=int(payload['dependency']['status']!='available')
                 if payload.get('pilot'):processed_pilot.append((key,payload))
                 for group in groups:
                     for objective in (objectives if group=='objective' else {''}):
                         db.execute('INSERT OR IGNORE INTO memberships VALUES(?,?,?,?,?)',(key,generation_id,group,'worker-reported '+payload['samplingVersion'],objective))
-            if result['limited']:result['warnings'].append('Daily archive cap reached; some tickets were not archived')
+            if result.get('reservationLimited'):result['warnings'].append('Book/window/game reservation filled; capacity is preserved for other samples')
+            if result['limited']>result.get('reservationLimited',0):result['warnings'].append('Daily archive cap reached; some tickets were not archived')
             db.execute('INSERT INTO generations VALUES(?,?,?)',(generation_id,received.isoformat(),encode(result)))
             fence()
         # The forecast transaction has committed and closed. A separate immutable

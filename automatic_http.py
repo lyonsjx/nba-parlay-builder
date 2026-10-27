@@ -14,7 +14,8 @@ def attach_automatic(base,parlay,root,research):
   if parlay.active or getattr(base,'advisor',None) and base.advisor.active:return 'Another interactive analysis is running. This request is deferred, not still loading.'
   if not research:return 'Automatic research scheduler unavailable'
   if research.health.get('error') or not research.state.owns(research.owner):return 'Scheduler health is unavailable or recovering; cached analysis is deferred.'
-  # This worker never collects markets or writes research/settlement records.
+  # Cache-only market reads; new validated Lab runs may capture the existing
+  # minutes challenger in its separate archive, without settlement or feed I/O.
   # Its existing nice/taskset/192-MiB child limits protect collection while
   # avoiding the circular wait on the collector's own one-thread executor.
   return None

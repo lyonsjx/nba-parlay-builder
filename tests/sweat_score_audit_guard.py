@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_sweat_score(rel,raw):
+ from shadow_collection_audit_guard import before_shadow_collection
+ raw=before_shadow_collection(rel,raw)
  audit=json.loads((ROOT/'docs/sweat-score-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw
