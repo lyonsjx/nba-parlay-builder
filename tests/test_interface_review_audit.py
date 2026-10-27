@@ -121,8 +121,22 @@ class CompactSlipTests(unittest.TestCase):
 class MilestoneLabelsTests(unittest.TestCase):
  def test_exact_contract_delta_preserves_prior_source_and_frozen_authorities(self):
   from milestone_labels_audit_guard import before_milestone_labels
+  from runtime_influence_audit_guard import before_runtime_influence
   a=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_runtime_influence(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_milestone_labels(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_milestone_labels('fanline_feed.py',(ROOT/'fanline_feed.py').read_bytes()+b'\n# unrelated drift')
+
+class RuntimeInfluenceTests(unittest.TestCase):
+ def test_live_reader_identities_match_current_source_without_historical_projection(self):
+  audit=json.loads((ROOT/'docs/courtside-influence-map.json').read_text())
+  for component in audit['components']:
+   for path,want in component.get('sourceHashes',{}).items():
+    self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),want,(component['id'],path))
+ def test_narrow_identity_review_preserves_historical_audits_and_frozen_authorities(self):
+  from runtime_influence_audit_guard import before_runtime_influence
+  a=json.loads((ROOT/'docs/runtime-influence-source-hashes.json').read_text())
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_runtime_influence(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_runtime_influence('docs/courtside-influence-map.json',(ROOT/'docs/courtside-influence-map.json').read_bytes()+b'\n')

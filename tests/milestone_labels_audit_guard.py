@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_milestone_labels(rel,raw):
+ from runtime_influence_audit_guard import before_runtime_influence
+ raw=before_runtime_influence(rel,raw)
  audit=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw
