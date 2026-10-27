@@ -15,6 +15,7 @@
     "test_deployment",
     "test_duplicate_bets",
     "test_fanline_feed",
+    "test_fanline_labels",
     "test_full_stack_performance",
     "test_github_setup_audit",
     "test_github_workflow",
