@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2",
+        "web/points.js": "f1251347c48e8b289d5e5283f9f0844f9ea2b6293e947d9cac10ee61c53f7524",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -1530,8 +1530,8 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2",
-        "web/index.html": "09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e",
+        "web/points.js": "f1251347c48e8b289d5e5283f9f0844f9ea2b6293e947d9cac10ee61c53f7524",
+        "web/index.html": "b477c2075ea802b790a2c6a58af911c04fc0e30ce4e423fbefa8f8ece7ea30c5",
         "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "web/betslip-advisor.mjs": "8fb05629b77e88b36fb076424fbbdebf9e7eab0ef94d2fd37cfe53f75df1992c",
         "playground_http.py": "abbf3c4b4fdbbb7bdfbb8495979d2906934f0797aa033e9dcee2bd632ad9fb0f",
@@ -1723,6 +1723,26 @@
             "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea"
           ],
           "current": "1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc"
+        }
+      }
+    },
+    {
+      "reviewedAt": "2026-10-27T03:11:00.512292+00:00",
+      "sourceCommit": "ce4315b985486ae49a83833c82fde9e189297e5c",
+      "scope": "Main-market per-milestone historical Sweat Score presentation. Existing score definition, recommendation ranking, prices, probability models and selections unchanged. Visible timing reads share one bounded request per player/category/cutoff.",
+      "evidence": "docs/sweat-score-source-hashes.json",
+      "changes": {
+        "web/points.js": {
+          "previous": [
+            "39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2"
+          ],
+          "current": "f1251347c48e8b289d5e5283f9f0844f9ea2b6293e947d9cac10ee61c53f7524"
+        },
+        "web/index.html": {
+          "previous": [
+            "09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e"
+          ],
+          "current": "b477c2075ea802b790a2c6a58af911c04fc0e30ce4e423fbefa8f8ece7ea30c5"
         }
       }
     }

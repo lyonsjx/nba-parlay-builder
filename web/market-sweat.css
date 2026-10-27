@@ -1,0 +1,21 @@
+/* Each timing descriptor belongs to the exact milestone above it, never a player-wide risk rating. */
+.market-sweat-key{position:sticky;left:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;box-sizing:border-box;width:100%;padding:9px 12px;color:var(--md-sys-color-on-surface-variant);font-size:11px;line-height:1.5;background:var(--md-sys-color-surface-container-low)}
+.market-sweat-key strong{color:var(--md-sys-color-on-surface);font-weight:600}
+body .points-grid .market-sweat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-width:72px;min-height:44px;padding:5px 4px;border:0;border-radius:4px;background:transparent;color:var(--md-sys-color-on-surface-variant);font-family:inherit;font-size:11px;line-height:1.25;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+body .points-grid .market-sweat>span:first-child{font-size:11px;line-height:14px}
+body .points-grid .market-sweat b{font-size:12px;color:var(--md-sys-color-on-surface)}
+body .points-grid .market-sweat small{display:block;font-size:10px;line-height:12px;color:inherit}
+.sweat-track{display:block;width:54px;height:4px;border-radius:4px;overflow:hidden;background:var(--md-sys-color-outline-variant)}
+.sweat-track i{display:block;height:100%;background:var(--md-sys-color-primary);border-radius:inherit}
+body .compact-player-grid .point-price{min-height:44px;padding:6px;gap:3px}
+body .points-grid .market-sweat:hover{background:var(--md-sys-color-surface-container-high)}
+.market-sweat:focus-visible,.sweat-dialog button:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
+.sweat-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 32px);margin:auto;padding:20px;overflow:auto;border:1px solid var(--md-sys-color-outline);border-radius:16px;background:var(--md-sys-color-surface-container);color:var(--md-sys-color-on-surface);font:14px/1.5 system-ui}
+.sweat-dialog::backdrop{background:#0009}
+.sweat-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sweat-dialog h2{margin:0;font-size:20px}
+.sweat-dialog header button{width:44px;height:44px;min-width:44px;border:0;background:transparent;color:inherit;font-size:26px}
+.sweat-pick{font-weight:650;margin:8px 0 0}.sweat-context,.sweat-method{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+.sweat-detail-score{display:flex;flex-direction:column;gap:2px;margin:16px 0}.sweat-detail-score>b{font-size:32px;font-variant-numeric:tabular-nums}.sweat-detail-score small{font-size:16px;font-weight:400}.sweat-detail-score>span{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+.sweat-dialog dl{margin:16px 0}.sweat-dialog dl>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--md-sys-color-outline-variant);font-size:12px}.sweat-dialog dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}.sweat-dialog dt{color:var(--md-sys-color-on-surface-variant)}
+@media(max-width:900px){body.md-app #mobile-markets .market-sweat{width:78px;min-width:78px}body.md-app #mobile-markets .compact-player-grid .point-price{min-height:44px;padding:4px 3px;gap:2px}.market-sweat-key{font-size:10px;padding:8px;gap:2px 8px}}

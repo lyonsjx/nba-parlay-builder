@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_fanduel_cache(rel,raw):
+ from sweat_score_audit_guard import before_sweat_score
+ raw=before_sweat_score(rel,raw)
  audit=json.loads((ROOT/'docs/fanduel-cache-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw
