@@ -48,3 +48,10 @@ condition = "AND"
 regexTarget = "secret"
 paths = ['''^web/startup-assets\.json$''']
 regexes = ['''^a83185a67563f7760dcad94c8ad6dd7817f96b5789fd8adbebe8f6b21257f904$''']
+
+[[allowlists]]
+description = "Verified Git baseline in shadow collection audit"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^docs/shadow-collection-source-hashes\.json$''']
+regexes = ['''^fd8c543115ff08d29db99407667b0f1cb69c9134$''']
