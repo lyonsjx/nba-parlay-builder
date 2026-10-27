@@ -1,0 +1,68 @@
+{
+  "protocolId": "controlled-prospective-review-v1",
+  "status": "draft-for-review-not-enrolled",
+  "activationApproved": false,
+  "productionPromotionApproved": false,
+  "candidates": [
+    {
+      "modelId": "controlled-joint-SGP",
+      "version": "controlled-v1-049cdd2a1d3b",
+      "artifactLocation": "reports/model-challengers/runs/controlled-v1-049cdd2a1d3b/artifact-SGP.json",
+      "artifactSha256": "ac4b5f6288644aea74e6c53ffc10d539dcc0d748d3e98a5569dd2d594dd2a1e9"
+    },
+    {
+      "modelId": "controlled-milestone-AST",
+      "version": "controlled-v1-049cdd2a1d3b",
+      "artifactLocation": "reports/model-challengers/runs/controlled-v1-049cdd2a1d3b/artifact-AST.json",
+      "artifactSha256": "b3cd6bf85488ca98fe432a20226dccb830891ec01850f48c01cb5d734991a433"
+    },
+    {
+      "modelId": "controlled-milestone-PTS",
+      "version": "controlled-v1-049cdd2a1d3b",
+      "artifactLocation": "reports/model-challengers/runs/controlled-v1-049cdd2a1d3b/artifact-PTS.json",
+      "artifactSha256": "c9da58b6ac81abaf8295b349b2563cfaa262e732f2e0fa8a9fb75afd0b79ca05"
+    }
+  ],
+  "purpose": "Evaluate frozen candidates on genuinely future same-contract forecasts without changing live selections or the existing A/B/C/H pilot.",
+  "priorKnowledge": "Candidate selection was informed by reused historical comparisons and Oct22\u201326 live baseline/shadow diagnostics. Those observations are development evidence, not prospective validation.",
+  "start": "Only new forecasts after explicit protocol and exact-artifact approval; freeze activation timestamp and protocol/source hashes before the first capture. No retroactive capture, old-run rescore or invented timestamps.",
+  "baseline": {
+    "individual": "season-blend-v1",
+    "joint": "independence-baseline-v1",
+    "sourceRule": "Pin source/configuration hashes at enrollment; code/model/optimizer changes create separate cohorts."
+  },
+  "predictionContract": {
+    "target": "Conditional-on-appearance milestone hit; joint SGP requires every leg to hit. DNP/missing outcomes remain reason-coded ungradable, not losses.",
+    "cutoff": "Durable forecast receipt before earliest tipoff, using only cache/history versions actually available then.",
+    "individualUnit": "One book/player/game/stat at a declared 120-minute pregame slot, baseline-nearest-80% offered threshold with deterministic threshold/forecast-time/id ties. Keep all paired candidate probabilities on that same contract.",
+    "jointUnit": "Same selected-game production ticket and original legs, earliest eligible capture per book/slate/identity/optimizer cohort. Candidate never selects or reprices the ticket.",
+    "coverage": "Report all baseline-eligible contracts, supported paired count, exclusions, games, dates and successes/failures by book/stat/leg-count and availability/role slices."
+  },
+  "evaluation": {
+    "primary": "Paired mean candidate-minus-baseline Brier loss on identical frozen prospective contracts; negative is better.",
+    "guardrails": [
+      "Non-worsening paired log loss",
+      "Calibration ECE deterioration no greater than 0.005 on prespecified baseline-probability bins",
+      "Coverage and exclusions must reconcile; no selective omission after observing outcomes",
+      "Review both books, 6/7-leg tickets, low-history and changed-role slices"
+    ],
+    "minimumReviewFloors": {
+      "individualRows": 2000,
+      "jointTickets": 500,
+      "slateDates": 60,
+      "games": 100,
+      "successes": 100,
+      "failures": 100,
+      "note": "Inherited research review floors, not a power calculation or a calendar promise."
+    },
+    "stoppingRule": "One scheduled review after all prespecified floors are met and labels matured; operational summaries may be viewed but cannot retune candidates or trigger early promotion.",
+    "uncertainty": "No IID ticket bootstrap. Before enrollment, independently review and freeze a game/slate-aware temporal resampling method, including serial dependence from repeated players and a sensitivity analysis at 2- and 4-week blocks. Validate coverage on synthetic dependence fixtures. The legacy shared-player union diagnostic may collapse a season to one block; retain and explain it, never relabel repeated tickets as independent.",
+    "openGate": "Uncertainty design and its operating characteristics remain unvalidated; this draft does not authorize enrollment or weaken existing readiness gates."
+  },
+  "operatingBoundary": {
+    "storage": "Separate versioned candidate archive and cohort IDs; existing frozen pilot/forecasts untouched",
+    "compute": "Black-Box for evaluation and resampling; bounded cached-input inference on hoxbox only after enrollment approval",
+    "selection": "No wagers, automatic selections, model replacement, training or production promotion"
+  },
+  "decision": "A favorable descriptive result supports review only. Specific enrollment and later production promotion require separate decisions."
+}

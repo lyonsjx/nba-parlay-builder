@@ -47,6 +47,27 @@ class IndividualTests(unittest.TestCase):
  def tearDown(self):self.tmp.cleanup()
  def add(self,**changes):
   r=selection(**changes);self.source.record([r],NOW);return r
+ def test_contract_limit_never_splits_a_representative_group(self):
+  for threshold,p in [(2,65),(4,79),(6,75)]:self.add(threshold=threshold,recommendation={**selection()['recommendation'],'estimatedHit':p})
+  self.store.ingest();box=final([{'gameId':'0022600007','playerId':'1630559'}])['0022600007'];self.store.grade(lambda _:box,NOW+timedelta(days=1))
+  with patch('model_health.MAX_CONTRACTS',1):
+   scored,raw,q=self.store.individual();streamed,summary,sq=self.store.individual(summary_only=True)
+  self.assertFalse(q['limited']);self.assertEqual(q['loadedContracts'],3);self.assertEqual(scored[0]['threshold'],4);self.assertEqual(streamed,scored)
+  expected=individual_report(scored,raw)['allThresholdDescriptive']
+  self.assertEqual(set(expected),set(summary))
+  for key in expected:
+   for metric in ['n','brier','logLoss','predicted','observed','ece','games','players','dates']:self.assertAlmostEqual(expected[key][metric],summary[key][metric])
+ def test_group_cap_remains_explicit_and_stream_filters_model_policy(self):
+  self.add();self.add(book='fanduel');self.store.ingest()
+  with patch('model_health.MAX_CONTRACTS',1):
+   _,summary,q=self.store.individual(summary_only=True,model=('absent','absent'))
+  self.assertTrue(q['limited']);self.assertEqual(q['totalRepresentativeGroups'],2);self.assertEqual(q['representatives'],1);self.assertEqual(summary,{})
+ def test_collection_repair_reversals_preserve_historical_source(self):
+  from shadow_collection_audit_guard import before_shadow_collection
+  audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())
+  for name,want in audit['sourceHashes'].items():
+   raw=(ROOT/name).read_bytes();self.assertEqual(hashlib.sha256(raw).hexdigest(),want,name)
+   if name in audit['priorHashes']:self.assertEqual(hashlib.sha256(before_shadow_collection(name,raw)).hexdigest(),audit['priorHashes'][name],name)
  def test_proper_scores_calibration_counts_and_ranges(self):
   r=rows();x=individual_report(r);self.assertAlmostEqual(x['overall']['brier'],.16);self.assertAlmostEqual(x['overall']['logLoss'],-(.8*math.log(.8)+.2*math.log(.2)));self.assertEqual(x['overall']['calibration'][8]['n'],60);self.assertEqual(x['overall']['dates'],12)
  def test_repeated_forecasts_earliest_snapshot_preserved_per_book_policy(self):

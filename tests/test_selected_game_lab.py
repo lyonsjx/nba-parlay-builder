@@ -17,6 +17,43 @@ class SelectedLabTests(unittest.TestCase):
   self.parlay=ParlayService(lambda:self.schedule,scan,lambda day,book:copy.deepcopy(self.priors[book]),lambda:shutil.which('node'),clock=lambda:self.now,evidence_loader=self.compat.list)
   self.lab=SelectedGameLab(self.parlay,self.root/'auto.db',lambda:self.schedule,self.compat,clock=lambda:self.now)
  def select(self,book='fanduel',index=0):self.lab.select(book,self.games[index]['id']);self.lab.maintain();return self.lab.report(book,self.games[index]['id'])
+ def test_new_frontier_captures_minutes_shadow_but_unchanged_view_does_not(self):
+  from exact_shadow import ExactShadow
+  from test_shadow import history,final
+  from recommendations import assess_leg,model_context
+  cur,prior=history()
+  for boards in self.priors['fanduel'].values():
+   for b in boards:
+    for row in b['rows']:
+     row['breakEven']=100/row['decimal'];row['threshold']={'PTS':20,'REB':6,'AST':4,'FG3M':2}[row['metric']]
+     row['recommendation']=assess_leg(row,model_context(self.schedule['date'],b['game']),cur,prior,now=self.now)
+  shadow=ExactShadow(self.root/'exact.db',lambda pid,s,k:cur if s=='2026-27' else prior,lambda *a:None,clock=lambda:self.now)
+  self.parlay.on_ready=shadow.capture
+  first=self.select();self.assertIsNone(first['error']);self.assertTrue(first['run']['primary'])
+  capture=first['run']['shadow'];self.assertEqual(capture['status'],'saved',capture);self.assertGreater(capture['stored'],0)
+  records=shadow.store.records();self.assertEqual(len(records),capture['stored']);self.assertTrue(all(r['commitReceipt']['eligible'] for r in records))
+  self.assertTrue(all(r['cohort']['captureSource']=='selected-game-lab-v1' for r in records))
+  self.assertTrue(all('selected_game_lab.py' in r['cohort']['sourceHashes'] for r in records))
+  before={r['id']:r['baseline'] for r in records};self.select()
+  self.assertEqual({r['id']:r['baseline'] for r in shadow.store.records()},before)
+  self.now+=timedelta(seconds=5);self.schedule['fetchedAt']=self.now.isoformat()
+  for boards in self.priors['fanduel'].values():
+   for b in boards:
+    b['pricesAt']=self.now.isoformat()
+    for row in b['rows']:row['checkedAt']=self.now.isoformat()
+  fresh=self.select();self.assertNotEqual(fresh['run']['id'],first['run']['id']);self.assertGreater(len(shadow.store.records()),len(before))
+ def test_capture_failure_is_durable_visible_and_does_not_change_ticket(self):
+  def fail(job):raise RuntimeError('synthetic archive unavailable')
+  self.parlay.on_ready=fail
+  out=self.select();self.assertTrue(out['run']['primary']);self.assertEqual(out['run']['shadow']['status'],'failed')
+  with self.lab.db() as db:stored=json.loads(db.execute('SELECT payload FROM runs WHERE id=?',(out['run']['id'],)).fetchone()[0])
+  self.assertIn('synthetic archive unavailable',stored['shadow']['errors'])
+ def test_capture_cap_is_not_reported_as_saved(self):
+  self.parlay.on_ready=lambda job:{'receipts':[{'status':'daily-cap'}]}
+  out=self.select();self.assertEqual(out['run']['shadow']['status'],'capped');self.assertEqual(out['run']['shadow']['stored'],0)
+ def test_capture_crossing_tipoff_never_publishes_actionable_frontier(self):
+  def capture(job):self.now+=timedelta(days=1);return {'receipts':[]}
+  self.parlay.on_ready=capture;out=self.select();self.assertIsNone(out['run']);self.assertIn('changed during comparison',self.lab.progress['message'])
  def test_no_implicit_slate_optimization_and_readonly_get(self):
   self.lab.maintain();self.assertIsNone(self.lab.report('fanduel')['run']);self.assertEqual(self.scans,[])
   r=self.select();self.assertIsNone(self.lab.last_error,r);self.assertEqual(len(r['run']['games']),1);self.assertEqual(r['gameId'],game(1)['id']);self.assertTrue(all(l['gameId']==r['gameId'] for t in [r['run']['primary'],*r['run']['games'][0]['result']['alternatives']] if t for l in t['legs']));self.assertFalse(r['stale']);self.assertEqual(self.scans,[])

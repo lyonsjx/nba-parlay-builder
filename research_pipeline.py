@@ -8,6 +8,7 @@ from research_state import utc
 from shadow_models import CORE
 from shadow_pilot import sha
 from recommendations import model_context
+from research_budget import reservation
 
 ROOT=Path(__file__).resolve().parent
 
@@ -40,8 +41,11 @@ class ResearchPipeline:
         all_games=[g for g in schedule['games'] if eligible(g,now,cfg['minimumLeadSeconds'])]
         anchors=[g for g in all_games if g['id'] in request['anchorGames'] and g['startsAt']==request['anchorStarts'].get(g['id'])]
         if not anchors:return {'status':'skipped','reason':'Anchor started, cancelled, rescheduled or unavailable','coverage':[],'receipts':[]}
+        budget=reservation(schedule,cfg,request,now)
         kind=model_context(schedule['date'],anchors[0])['seasonType']
-        games=[g for g in all_games if model_context(schedule['date'],g)['seasonType']==kind and instant(g['startsAt'])<=now+timedelta(minutes=max(cfg['windowsMinutes'])+cfg['windowGraceMinutes'])]
+        # Each scheduled tipoff group owns its sample; earlier runs must not
+        # repeatedly collect every later game within the four-hour horizon.
+        games=[g for g in anchors if model_context(schedule['date'],g)['seasonType']==kind]
         if not games:return {'status':'skipped','reason':'No eligible future games','coverage':[],'receipts':[]}
         def guard():
             current=self.state.settings()
@@ -66,7 +70,7 @@ class ResearchPipeline:
             'windowMinutes':request['windowMinutes'],'anchorGames':request['anchorGames'],'schedulerPolicy':'automated-pregame-windows-v1',
             'dailyArchiveLimit':cfg['dailyArchiveLimit'],'seed':cfg['seed'],'candidatePolicy':'production-aggregateCandidates-v1-with-trusted-NBA-identifiers',
             'optimizerVersion':'multi-objective-beam-v1','optimizerSha256':sha(ROOT/'web/parlay-optimizer.mjs'),
-            'samplingPolicy':'automated-objectives-displayed-bottom-hash-diversity-v2'}
+            'samplingPolicy':'automated-reserved-anchor-samples-v3','archiveBudget':budget}
         collection['competition']=kind
         context=self.shadow.context({'book':request['book'],'season':schedule['season'],'type':kind,
             'coverage':[{'gameId':v['gameId'],'metric':v['metric'],'status':'ready' if v['status']=='ready' else v['status']} for v in coverage]},

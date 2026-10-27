@@ -158,9 +158,35 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'cancelled|lease'):pipeline.execute(state.run(key),cfg,'test-owner')
             self.assertEqual(len(state.store.records()),before)
     def test_daily_cap_is_durable_across_retries_and_books(self):
-        with TemporaryDirectory() as folder,fixture_pipeline(folder,dailyArchiveLimit=2) as (state,pipeline,cfg):
+        with TemporaryDirectory() as folder,fixture_pipeline(folder,dailyArchiveLimit=2,windowsMinutes=[120]) as (state,pipeline,cfg):
             a,key=run_fixture(state,pipeline,cfg,'fanduel');b,_=run_fixture(state,pipeline,cfg,'bet365')
             self.assertEqual(len(state.store.records()),2);self.assertGreater(a['limited']+b['limited'],0)
+    def test_reservations_preserve_later_books_windows_and_deduplicate_retry(self):
+        with TemporaryDirectory() as folder,fixture_pipeline(folder,dailyArchiveLimit=12) as (state,pipeline,cfg):
+            a,key=run_fixture(state,pipeline,cfg,'fanduel');self.assertEqual(a['archived'],2)
+            request=state.run(key)['request'];retry=state.enqueue(request,cfg,manual=True,now=NOW);state.claim(retry,'test-owner',NOW)
+            repeated=pipeline.execute(state.run(retry),cfg,'test-owner');self.assertEqual(repeated['archived'],0);self.assertGreater(repeated['duplicates'],0)
+            for book,window in [('bet365',120),('fanduel',30),('bet365',30),('fanduel',240),('bet365',240)]:
+                key=state.enqueue({**request,'book':book,'windowMinutes':window},cfg,manual=True,now=NOW);state.claim(key,'test-owner',NOW)
+                result=pipeline.execute(state.run(key),cfg,'test-owner');self.assertEqual(result['archived'],2,(book,window,result))
+            records=state.store.records();self.assertEqual(len(records),12)
+            self.assertEqual(len({(r['book'],r['collection']['archiveBudget']['windowMinutes'],len(r['legs'])) for r in records}),12)
+    def test_budget_splits_whole_slate_and_anchor_scan_does_not_expand_to_later_games(self):
+        from research_budget import reservation
+        s=schedule();s['games']=[{**s['games'][0],'id':str(i),'startsAt':START} for i in range(9)]
+        total=0
+        for book in ['fanduel','bet365']:
+            for w in [240,120,30]:
+                total+=sum(reservation(s,config(),{'book':book,'windowMinutes':w,'anchorGames':[g['id']]},NOW)['limit'] for g in s['games'])
+        self.assertEqual(total,240)
+        with TemporaryDirectory() as folder,fixture_pipeline(folder) as (state,pipeline,cfg):
+            original=pipeline.schedule_loader
+            def source():
+                s=original();s['games'].append({**s['games'][0],'id':'0022600099','startsAt':(NOW+timedelta(hours=3)).isoformat()});return s
+            pipeline.schedule_loader=source
+            result,_=run_fixture(state,pipeline,cfg,'fanduel')
+            self.assertEqual(result['games'],['0022600007']);self.assertEqual(len(result['coverage']),4)
+            self.assertEqual(result['receipts'][0]['archiveBudget']['limit'],20)
     def test_started_or_rescheduled_anchor_is_skipped_without_ingestion(self):
         with TemporaryDirectory() as folder,fixture_pipeline(folder) as (state,pipeline,cfg):
             s=schedule();s['games'][0]['status']=2;pipeline.schedule_loader=lambda:s

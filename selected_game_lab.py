@@ -1,7 +1,7 @@
 """Selected-game Lab with bounded cached-input interactive execution.
 
-No model, wager, forecast or research-policy writes. Existing automatic tables
-hold versioned runs/cache entries; no migration or new scheduler is needed.
+New validated runs also capture the existing minutes challenger in its separate
+archive. Cached views never backfill forecasts or change selections/models.
 """
 import copy,json,math,re,subprocess,time,uuid
 from collections import OrderedDict
@@ -136,6 +136,26 @@ class SelectedGameLab(AutomaticParlay):
       if not old or observation_time(fresh,self.clock())>=observation_time(old,self.clock()):self.parlay.cache[key]=copy.deepcopy(fresh)
    except (OSError,RuntimeError,ValueError):pass # Other valid categories survive.
   return self.selected_pool(schedule,book,c,game)
+ def capture_shadow(self,run,result,settings):
+  hook=getattr(self.parlay,'on_ready',None)
+  if not hook:return {'status':'unavailable','error':'Minutes comparison capture is not configured'}
+  # The frontier has variable ticket sizes. Adapt each actual output separately;
+  # do not invent a fixed-size ticket, rescore old runs or alter its selections.
+  tickets=[t for t in [result.get('primary'),*result.get('alternatives',[])] if t][:8]
+  receipts=[];errors=[]
+  for ticket in tickets:
+   try:
+    reply=hook({'id':run['id'],'slate':run['slate'],'captureSource':'selected-game-lab-v1',
+     'settings':{**settings,'strategy':'selected-game-frontier','gameMode':'same-game','legCount':len(ticket['legs'])},
+     'result':{'optimizerVersion':result['version'],'selectionPolicyVersion':VERSION,
+      'primary':ticket,'alternatives':[]}})
+    receipts.extend(reply.get('receipts',[]))
+    if reply.get('error'):errors.append(reply['error'])
+   except Exception as error:errors.append(str(error)[:200])
+  stored=sum(r.get('status')=='saved' for r in receipts);limited=sum(r.get('status')=='daily-cap' for r in receipts)
+  return {'status':'partial' if stored and (errors or limited) else 'saved' if stored else 'failed' if errors else 'capped' if limited else 'no-tickets',
+   'stored':stored,'limited':limited,'supported':sum(bool(r.get('challengerSupported')) for r in receipts),
+   'receipts':receipts,'errors':errors,'researchOnly':True,'considered':len(tickets)}
  def maintain(self):
   with self.lock:
    if self.active or self.closed or not self.pending:return
@@ -198,12 +218,17 @@ class SelectedGameLab(AutomaticParlay):
    with self.lock:
     if cancel():raise BlockingIOError('Selection changed; old results discarded')
     with self.db() as db:
-     db.execute('INSERT OR IGNORE INTO game_cache VALUES(?,?)',(cache_key,encode(result)))
      old=db.execute('SELECT payload FROM game_cache WHERE key=?',(self.view_key(book,game),)).fetchone()
      prior=json.loads(old[0]) if old else None
-     # No append-only run write when inputs/price timestamps did not change.
-     if prior and prior['inputHash']==fingerprint and prior['games'][0]['marketSnapshot']==current['marketSnapshot']:run=prior
-     else:
+    # Do not hold a Lab database transaction while the separate archive writes.
+    if prior and prior['inputHash']==fingerprint and prior['games'][0]['marketSnapshot']==current['marketSnapshot']:run=prior
+    else:
+     run['shadow']=self.capture_shadow(run,result,settings)
+     # Capture may cross tipoff or a cancellation boundary. Its own durable
+     # receipt gate excludes late forecasts; never publish an actionable ticket.
+     if cancel() or not eligible(pool['game'],self.clock()):raise BlockingIOError('Matchup or selection changed during comparison capture')
+     with self.db() as db:
+      db.execute('INSERT OR IGNORE INTO game_cache VALUES(?,?)',(cache_key,encode(result)))
       db.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(run['id'],book,schedule['date'],fingerprint,encode(run)))
       db.execute('INSERT OR REPLACE INTO game_cache VALUES(?,?)',(self.view_key(book,game),encode(run)))
     self.view_cache[(book,game)]=run
