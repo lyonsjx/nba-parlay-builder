@@ -1,6 +1,7 @@
 import hashlib,json,unittest
 from pathlib import Path
 from material3_audit_guard import before_material3
+from compact_slip_audit_guard import before_compact_slip
 from mobile_performance_audit_guard import before_mobile_performance
 class ScopeTests(unittest.TestCase):
  def test_exact_transport_and_presentation_scope_preserves_all_frozen_models(self):
@@ -12,5 +13,6 @@ class ScopeTests(unittest.TestCase):
   root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/mobile-performance-source-hashes.json').read_text());influence=json.loads((root/'docs/courtside-influence-map.json').read_text())
   for component in influence['components']:
    for rel,expected in component.get('sourceHashes',{}).items():
-    if rel in audit['sourceHashes']:self.assertEqual(hashlib.sha256((root/rel).read_bytes()).hexdigest(),expected,(component['id'],rel))
+    # Preserve the reviewed snapshot; reverse only the separately hashed slip delta.
+    if rel in audit['sourceHashes']:self.assertEqual(hashlib.sha256(before_compact_slip(rel,(root/rel).read_bytes())).hexdigest(),expected,(component['id'],rel))
 if __name__=='__main__':unittest.main()
