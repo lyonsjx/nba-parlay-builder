@@ -103,7 +103,7 @@
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655",
+        "web/points.js": "39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -272,7 +272,7 @@
       },
       "sourceHashes": {
         "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
-        "fanline_feed.py": "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd",
+        "fanline_feed.py": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea",
         "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
@@ -1530,7 +1530,7 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655",
+        "web/points.js": "39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2",
         "web/index.html": "09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e",
         "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "web/betslip-advisor.mjs": "8fb05629b77e88b36fb076424fbbdebf9e7eab0ef94d2fd37cfe53f75df1992c",
@@ -1573,7 +1573,7 @@
     "expanded_report.py": "ae924bbb085cfed3d6ecc9b880b6b5de0a185f41cbcadb62d5451369a6d56338",
     "expanded_research.py": "20c1006e1c4ded79632ed284473b37054abd867151b56577a9517d82838d1d60",
     "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
-    "fanline_feed.py": "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd",
+    "fanline_feed.py": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea",
     "forecast_log.py": "ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144",
     "historical_bets.py": "1e88d568f7efcfd2797382fa1c0bb4d6f1c62f3dc159800254f1892ef0901a0d",
     "install_research_service.py": "9a796e16c2b8a7d367999cbbb5cb6dc8a4633abdaf4d1bb02fe6215c750541b9",
@@ -1690,5 +1690,27 @@
   "labTransferAudit": {
     "scope": "Resume large worker input on Python 3.12 and use the current interactive schedule cache; preserve search, forecast and production resource guards.",
     "audit": "docs/lab-transfer-source-hashes.json"
-  }
+  },
+  "sourceIdentityReviews": [
+    {
+      "reviewedAt": "2026-10-27T01:18:32.162148+00:00",
+      "sourceCommit": "d488b8dfaf0e5ff48116cba511eb61d954d32c6f",
+      "scope": "Current runtime identities for the reviewed compact-slip renderer extraction (PR 20) and exact native milestone label/cache parser repair (PR 21). Existing reader classifications, probabilities, selection rules and historical evidence remain unchanged.",
+      "evidence": "docs/runtime-influence-source-hashes.json; docs/compact-slip-source-hashes.json; docs/milestone-labels-source-hashes.json",
+      "changes": {
+        "web/points.js": {
+          "previous": [
+            "919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655"
+          ],
+          "current": "39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2"
+        },
+        "fanline_feed.py": {
+          "previous": [
+            "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd"
+          ],
+          "current": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea"
+        }
+      }
+    }
+  ]
 }

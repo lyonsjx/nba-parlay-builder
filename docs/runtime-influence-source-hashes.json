@@ -1,0 +1,124 @@
+{
+  "baselineCommit": "d488b8dfaf0e5ff48116cba511eb61d954d32c6f",
+  "scope": "Refresh only the live runtime influence map identities for the reviewed compact-slip renderer extraction and native milestone parser repair. Add direct current-source integrity verification and retain historical audit projections and frozen authorities. No executable application, probability, optimization or deployment-guard change.",
+  "sourceHashes": {
+    "docs/courtside-influence-map.json": "2006af79b11cd7399a924b06a77944b2dcdea36374bf933cdbee9a0eeb5e0193",
+    "tests/milestone_labels_audit_guard.py": "915dc499eb36adc047a340043bd8a80fc8abfc43f5143698d306839857d62943",
+    "tests/runtime_influence_audit_guard.py": "997f082c98449c96fc30be4050c0c7157859796f2c65734aa8d0440403c49d0a",
+    "tests/test_interface_review_audit.py": "bc0b1e42fc02b865c7ed5c350befcd789070c6b97ec1308cd4349003b5645d11",
+    "tests/test_mobile_audit.py": "bfdfeaae5803677b9f19aba84a85f1492f415907b0f27ef878eec85e16e66ac3"
+  },
+  "priorHashes": {
+    "docs/courtside-influence-map.json": "2a976da4dd63ac13cb8bb0fdf1975f4c2ee3bbaccd10f97582f2d014981b081c",
+    "tests/milestone_labels_audit_guard.py": "ed23aa05b74d8c5f500669867dd0aaf9b49eb121e16e8c6adcb12b454c670cda",
+    "tests/test_interface_review_audit.py": "c28f5a933295346562928b1f912779b238cfea571637a06b764c30b584f8de2f",
+    "tests/test_mobile_audit.py": "33555229b57768098c0613e97d4bd1b4ae7528ea9dddad181f4c3cc5c8a5d430"
+  },
+  "sourceReversals": {
+    "docs/courtside-influence-map.json": [
+      {
+        "addedText": "      \"sourceHashes\": {\n        \"web/points.js\": \"39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2\",\n        \"web/interactive-evidence.mjs\": \"407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837\"\n      }",
+        "priorText": "      \"sourceHashes\": {\n        \"web/points.js\": \"919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655\",\n        \"web/interactive-evidence.mjs\": \"407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837\"\n      }"
+      },
+      {
+        "addedText": "\n        \"points_feed.py\": \"482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4\",\n        \"fanline_feed.py\": \"0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea\",\n        \"moviodds_feed.py\": \"6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06\",\n        \"player_identity.py\": \"ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3\",\n",
+        "priorText": "\n        \"points_feed.py\": \"482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4\",\n        \"fanline_feed.py\": \"2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd\",\n        \"moviodds_feed.py\": \"6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06\",\n        \"player_identity.py\": \"ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3\",\n"
+      },
+      {
+        "addedText": "      \"sourceHashes\": {\n        \"web/points.js\": \"39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2\",\n        \"web/index.html\": \"09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e\",\n        \"server.py\": \"fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b\",\n",
+        "priorText": "      \"sourceHashes\": {\n        \"web/points.js\": \"919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655\",\n        \"web/index.html\": \"09829c3e18c00503decf957d917c99a9d4c6d06e87f9b8fde63f512eca0ec67e\",\n        \"server.py\": \"fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b\",\n"
+      },
+      {
+        "addedText": "    \"expanded_research.py\": \"20c1006e1c4ded79632ed284473b37054abd867151b56577a9517d82838d1d60\",\n    \"expanded_settings.py\": \"e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686\",\n    \"fanline_feed.py\": \"0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea\",\n    \"forecast_log.py\": \"ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144\",\n    \"historical_bets.py\": \"1e88d568f7efcfd2797382fa1c0bb4d6f1c62f3dc159800254f1892ef0901a0d\",\n",
+        "priorText": "    \"expanded_research.py\": \"20c1006e1c4ded79632ed284473b37054abd867151b56577a9517d82838d1d60\",\n    \"expanded_settings.py\": \"e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686\",\n    \"fanline_feed.py\": \"2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd\",\n    \"forecast_log.py\": \"ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144\",\n    \"historical_bets.py\": \"1e88d568f7efcfd2797382fa1c0bb4d6f1c62f3dc159800254f1892ef0901a0d\",\n"
+      },
+      {
+        "addedText": "    \"audit\": \"docs/lab-transfer-source-hashes.json\"\n  },\n  \"sourceIdentityReviews\": [\n    {\n      \"reviewedAt\": \"2026-10-27T01:18:32.162148+00:00\",\n      \"sourceCommit\": \"d488b8dfaf0e5ff48116cba511eb61d954d32c6f\",\n      \"scope\": \"Current runtime identities for the reviewed compact-slip renderer extraction (PR 20) and exact native milestone label/cache parser repair (PR 21). Existing reader classifications, probabilities, selection rules and historical evidence remain unchanged.\",\n      \"evidence\": \"docs/runtime-influence-source-hashes.json; docs/compact-slip-source-hashes.json; docs/milestone-labels-source-hashes.json\",\n      \"changes\": {\n        \"web/points.js\": {\n          \"previous\": [\n            \"919035a0b35898b2ea0480a3096211435b9253786937807f8872538c49409655\"\n          ],\n          \"current\": \"39753c01edf2f767e27f560f6cf1ecad37fcd9e7fa6cb72869932c7f2ef72ae2\"\n        },\n        \"fanline_feed.py\": {\n          \"previous\": [\n            \"2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd\"\n          ],\n          \"current\": \"0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea\"\n        }\n      }\n    }\n  ]\n}\n",
+        "priorText": "    \"audit\": \"docs/lab-transfer-source-hashes.json\"\n  }\n}\n"
+      }
+    ],
+    "tests/milestone_labels_audit_guard.py": [
+      {
+        "addedText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_milestone_labels(rel,raw):\n from runtime_influence_audit_guard import before_runtime_influence\n raw=before_runtime_influence(rel,raw)\n audit=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n",
+        "priorText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_milestone_labels(rel,raw):\n audit=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n"
+      }
+    ],
+    "tests/test_interface_review_audit.py": [
+      {
+        "addedText": " def test_exact_contract_delta_preserves_prior_source_and_frozen_authorities(self):\n  from milestone_labels_audit_guard import before_milestone_labels\n  from runtime_influence_audit_guard import before_runtime_influence\n  a=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_runtime_influence(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_milestone_labels(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_milestone_labels('fanline_feed.py',(ROOT/'fanline_feed.py').read_bytes()+b'\\n# unrelated drift')\n\nclass RuntimeInfluenceTests(unittest.TestCase):\n def test_live_reader_identities_match_current_source_without_historical_projection(self):\n  audit=json.loads((ROOT/'docs/courtside-influence-map.json').read_text())\n  for component in audit['components']:\n   for path,want in component.get('sourceHashes',{}).items():\n    self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),want,(component['id'],path))\n def test_narrow_identity_review_preserves_historical_audits_and_frozen_authorities(self):\n  from runtime_influence_audit_guard import before_runtime_influence\n  a=json.loads((ROOT/'docs/runtime-influence-source-hashes.json').read_text())\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_runtime_influence(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_runtime_influence('docs/courtside-influence-map.json',(ROOT/'docs/courtside-influence-map.json').read_bytes()+b'\\n')\n",
+        "priorText": " def test_exact_contract_delta_preserves_prior_source_and_frozen_authorities(self):\n  from milestone_labels_audit_guard import before_milestone_labels\n  a=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_milestone_labels(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_milestone_labels('fanline_feed.py',(ROOT/'fanline_feed.py').read_bytes()+b'\\n# unrelated drift')\n"
+      }
+    ],
+    "tests/test_mobile_audit.py": [
+      {
+        "addedText": "  root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/mobile-performance-source-hashes.json').read_text());influence=json.loads(before_compact_slip('docs/courtside-influence-map.json',(root/'docs/courtside-influence-map.json').read_bytes()))\n  for component in influence['components']:\n   for rel,expected in component.get('sourceHashes',{}).items():\n    # Compare source and map at the same reviewed baseline; RuntimeInfluenceTests\n    # separately verifies every current live identity without projection.\n    if rel in audit['sourceHashes']:self.assertEqual(hashlib.sha256(before_compact_slip(rel,(root/rel).read_bytes())).hexdigest(),expected,(component['id'],rel))\nif __name__=='__main__':unittest.main()\n",
+        "priorText": "  root=Path(__file__).resolve().parents[1];audit=json.loads((root/'docs/mobile-performance-source-hashes.json').read_text());influence=json.loads((root/'docs/courtside-influence-map.json').read_text())\n  for component in influence['components']:\n   for rel,expected in component.get('sourceHashes',{}).items():\n    # Preserve the reviewed snapshot; reverse only the separately hashed slip delta.\n    if rel in audit['sourceHashes']:self.assertEqual(hashlib.sha256(before_compact_slip(rel,(root/rel).read_bytes())).hexdigest(),expected,(component['id'],rel))\nif __name__=='__main__':unittest.main()\n"
+      }
+    ]
+  },
+  "preservedFrozen": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "reports/joint-probability-2025-26/historical-dependency-v1.json": "5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18",
+    "reports/joint-probability-2025-26/calibrated-independence-v1.json": "3285e1f8bf57d03c8f6eb5ccfb09ab20487af13801c1d17ceb7760f3485b135d",
+    "reports/joint-probability-2025-26/game-simulation-v1.json": "16286a4a30c262d5fdfe65cdcfa6f953bcae78377361c831c4689a97b3f3a11c",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "reports/joint-probability-expanded/historical-dependency-expanded-v1.json": "3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "reports/shadow-validation/three-model-pilot/activation.json": "0554ca20c19d845f03e8f5ccd877e14038a3a3f70633cacfce352f03c487176b"
+  },
+  "preservedAudits": {
+    "docs/adaptive-pricing-source-hashes.json": "238035829e2958e99114a605811fa92cd114ab3874c6f8a04bb37f14362205fb",
+    "docs/advisor-context-source-hashes.json": "c5e1a6e8557577e6b1ebd1a920346b51c8c0466616032f062ad7cf4a0eaa387a",
+    "docs/application-stability-source-hashes.json": "8af441498e9071b8efb24cc0de79d5f44f768d7a2d417ac425483ccc93c2181a",
+    "docs/automatic-pl-source-hashes.json": "680b1bfa68f5027e5373326c3e3040111056bab0b829cb5b5a6ae82f6acf5082",
+    "docs/bet-log-request-source-hashes.json": "8cb702cce79a6bcb04b70d318811a735c340bc1f1c88dfcd0fe8e85874e70c9d",
+    "docs/betlog-financial-source-hashes.json": "04f810339398f84d3087faa25316b1f32509c52ff7fb75753223c5107fa4dd46",
+    "docs/compact-player-rows-source-hashes.json": "c42301a5d2d6075f4ee3c2a4a2eac2919df9b6ad1884e9f795dc9b7b04aefc3b",
+    "docs/compact-slip-source-hashes.json": "f63215c1e6e4c1c2c1b86529ac2d9764b6873dbf6dfbc1d7a45c15532bc8f7ac",
+    "docs/courtside-replay-source-hashes.json": "3a442798be309e5479b25182ab1ffbf231806052b458945c0db1206679d7aa61",
+    "docs/daily-briefing-source-hashes.json": "c4b65c00a78c055507d62e7542f6b383ba2fc38525569d997b74e8de215ab737",
+    "docs/data-quality-source-hashes.json": "e1c72acc762f2ccb59c398c37b99ef7b7099a7323e847fd2ad2e049c1a9c9a1b",
+    "docs/deployment-health-probes-source-hashes.json": "38b9d12327970b7baef6ca9ac407883926b08660fa1b34f34b7a45ed99aca6de",
+    "docs/feed-recovery-source-hashes.json": "716d6e01fc4abcfbbfa2148cb233fbd07eb7a14763b1d3606a9f0c77377b7fa8",
+    "docs/full-stack-performance-source-hashes.json": "7b2302104876804ea5cbba63cd35d009eed4e4000b45073423c1f6ed2285cc96",
+    "docs/game-lab-source-hashes.json": "94dad5f4d170be0666872913cbd8fec28a82828a796bf3ee8843052310c7d90f",
+    "docs/github-setup-source-hashes.json": "baf81eb70d6df5162b350f68375fcd5c0cb71ac9d4411ecf53024e070d0e3604",
+    "docs/http-burst-source-hashes.json": "848fc35e221577c3cf024b65bfe0d5a4b09e374fadf4fb7df528a99f896a6df4",
+    "docs/interface-review-source-hashes.json": "5355356addba2f045e6814e8c18f1721f7bc1d648102a1f067683dbb5ed91ca6",
+    "docs/lab-cache-source-hashes.json": "2b1402976511e7c26e3545606f10983ffedfef4c4a8bf6608056b705f3ef3d18",
+    "docs/lab-comparison-source-hashes.json": "4b5169a4771582a4d4cc4879db9ad89b9dde1467fe78709a0d6beed00213048e",
+    "docs/lab-loading-source-hashes.json": "363f13a46b8aeb9a92accf007f13589bcd4a0f8bcab6edb3c33a839be687aad4",
+    "docs/lab-transfer-source-hashes.json": "ca95a7123c6920174fd7b7e6b77566bca5faf6366570955b4ed0e14c857cd9f9",
+    "docs/live-sgp-tracker-source-hashes.json": "c333dd57b49a1d0b2af6ea233bd336820aa2298ee5e9058e5906a7f965a5d25a",
+    "docs/material3-source-hashes.json": "5a8cd726bfa70a5ae1994138737807df565d5787d3a3fbcd3d0aa1461cc37211",
+    "docs/milestone-heatmaps-source-hashes.json": "ab1fba96a19ac038921b4fc3192f931f72cbb8c836adc9e64bc0f82512ae16af",
+    "docs/milestone-labels-source-hashes.json": "35e1e72481a25966d71baa7f4b3213f1b217e3569e4d67121119184897db507b",
+    "docs/mobile-performance-source-hashes.json": "87f3639cf24a9dac2c55cc4c85add5a3c0e61eba9e51b991042b62064320359b",
+    "docs/parlay-lab-redesign-source-hashes.json": "17a21d1982177b4ecb3c2d2e2689f5c13b8e81ba31a4a0da44008cd17952ffe0",
+    "docs/player-context-sync-source-hashes.json": "faf97264239a953bf876537b4a1e03fead6adcace5ef12dd55660b1ee8130679",
+    "docs/player-explorer-source-hashes.json": "13c0bf10e7eac607117fa7caf9cd68cd97dafe49d896e76a0279cdb0c0aae1ba",
+    "docs/portfolio-risk-source-hashes.json": "c91d7c86ef6274dda432cc83e45e29a07915c7a167a922d075907f32c949589e",
+    "docs/pregame-intelligence-source-hashes.json": "73ef018922d034c315827dcbd0c7b9f489a365348f4e3846daf6bfe910caff58",
+    "docs/reviewed-pair-source-hashes.json": "0314b38500feec4d1aa73f5164f27eee0a699876199b06e2f8d9d2889819a320",
+    "docs/role-monitor-source-hashes.json": "66c672cfcf4ef1282c8ac93d5be0981fe7831303361958a5ae82d1ae2959311c",
+    "docs/selected-game-timeout-source-hashes.json": "f145264c37b73dcf8433bb15b9b4bc25437110ef9a48043372b46b5b0bc25cae",
+    "docs/sgp-playground-source-hashes.json": "e144c01f1e1496e8dd240c69223127490c1f2493778725d699bb9d2bab2e7ae6",
+    "docs/slate-rollover-source-hashes.json": "978e6d52abe9245458efdc750b5a999f6b39d18d10eec5d68384a53a25dfb5d7",
+    "docs/startup-bundle-source-hashes.json": "c1b084616bf1c2852c20e257f9a8f9bdbc7005ce168085e1bf69b1ad6e307df9",
+    "docs/suggested-cards-source-hashes.json": "ae166675d7e96c4bfb87d3c2efa70fa7f1c1c196d1aada9962de442c6ade72be",
+    "docs/time-to-milestone-source-hashes.json": "7baed94fc7928bf3e54a7629b8557a0e081603fc045673df37dfbd41497e7db9",
+    "docs/timing-official-reconciliation-source-hashes.json": "8688212f69c52f42e23eee5edfe69db5df3cc5ced9e364af8a5a2eb15ff9f7d0",
+    "docs/ux-intelligence-source-hashes.json": "5fcb34bea43278091e786b7ca7a334a0b6f1a13698b011d82b522db46fbe3984",
+    "docs/visual-refinement-source-hashes.json": "bcebe9a4897ac8c0652cc84d95adca95c3e081759c5a22329e8b4ab5020d4be4"
+  }
+}
