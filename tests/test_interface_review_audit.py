@@ -145,7 +145,16 @@ class RuntimeInfluenceTests(unittest.TestCase):
 class FanDuelCacheRecoveryTests(unittest.TestCase):
  def test_recovery_delta_preserves_historical_audits_and_frozen_authorities(self):
   from fanduel_cache_audit_guard import before_fanduel_cache
+  from sweat_score_audit_guard import before_sweat_score
   a=json.loads((ROOT/'docs/fanduel-cache-source-hashes.json').read_text())
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_sweat_score(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_fanduel_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_fanduel_cache('fanline_feed.py',(ROOT/'fanline_feed.py').read_bytes()+b'\n# unrelated drift')
+
+class SweatScorePresentationTests(unittest.TestCase):
+ def test_exact_presentation_scope_preserves_models_and_prior_audits(self):
+  from sweat_score_audit_guard import before_sweat_score
+  a=json.loads((ROOT/'docs/sweat-score-source-hashes.json').read_text())
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_sweat_score(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
+  with self.assertRaises(AssertionError):before_sweat_score('web/points.js',(ROOT/'web/points.js').read_bytes()+b'\n// unrelated drift')
