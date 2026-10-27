@@ -13,6 +13,7 @@ SOURCE='FanDuel New Jersey via FanLine Wire'
 CORE=('PTS','REB','AST','FG3M')
 AUTO_TTL=600;MANUAL_TTL=60;DAILY_LIMIT=90;AUTO_LIMIT=70
 MAX_SNAPSHOT_AGE=900
+NORMALIZATION_VERSION='native-xplus-labels-v2'
 ORDER_ERROR='FanDuel prices could not be verified as current. Saved prices remain unchanged; try again later or choose another sportsbook.'
 TEAM_NAMES={canonical_name(t['full_name']):t['abbreviation'] for t in teams.get_teams()}
 TEAM_NAMES[canonical_name('LA Clippers')]='LAC'
@@ -137,7 +138,7 @@ def snapshot(refresh=False):
 
 def market_contract(m,configured=True):
  if m.get('league')!='nba' or m.get('period')!='game' or m.get('category')!='player_prop':return None
- patterns=[('PTS',r'TO_SCORE_(\d+)\+_POINTS',r'To Score (\d+)\+ Points'),('REB',r'TO_RECORD_(\d+)\+_REBOUNDS',r'To Record (\d+)\+ Rebounds'),('AST',r'TO_RECORD_(\d+)\+_ASSISTS',r'To Record (\d+)\+ Assists'),('FG3M',r'(\d+)\+_MADE_THREES',r'(\d+)\+ Made Threes')]
+ patterns=[('PTS',r'TO_SCORE_(\d+)\+_POINTS',r'(?:To Score )?(\d+)\+ Points'),('REB',r'TO_RECORD_(\d+)\+_REBOUNDS',r'(?:To Record )?(\d+)\+ Rebounds'),('AST',r'TO_RECORD_(\d+)\+_ASSISTS',r'(?:To Record )?(\d+)\+ Assists'),('FG3M',r'(\d+)\+_MADE_THREES',r'(\d+)\+ (?:Made )?Threes')]
  for metric,code,label in patterns:
   a=re.fullmatch(code,str(m.get('market_type','')));b=re.fullmatch(label,str(m.get('market_name','')),re.I)
   if a and b and a[1]==b[1] and (not configured or milestone_allowed(metric,int(a[1]))):return metric,int(a[1])
@@ -188,6 +189,23 @@ def coverage_for(markets,game,metric,checked,rows,metadata=None):
    raw.append({'name':str(v.get('name') or '').strip(),'threshold':c[1],'sourceSelectionId':str(v.get('selection_id','')),'sourceMarketId':str(m.get('market_id','')),'validPrice':valid,'validIdentity':identity,'american':a if valid else None,'active':m.get('status')=='OPEN' and v.get('status')=='ACTIVE'})
  return source_coverage('fanlinewire','fanduel',game,metric,event,raw,rows,checked,metadata)
 
+def reparse_saved_snapshot(game,metric,saved,meter):
+ """Repair derived parsing from an already accepted raw snapshot, never its age.
+ No provider request or cache write; the caller marks every result as stale.
+ """
+ if saved and saved.get('normalizationVersion')==NORMALIZATION_VERSION:return saved
+ board=read(CACHE/'board.json')
+ try:
+  if not isinstance(board,dict) or board.get('keyId')!=hashlib.sha256(api_key().encode()).hexdigest()[:16]:return saved
+  at=instant(board['fetchedAt']).timestamp()
+  if at>time.time()+120 or saved and at<instant(saved['fetchedAt']).timestamp():return saved
+  data=board['data']
+  if not isinstance(data,dict) or data.get('ok') is not True or data.get('state')!='nj' or not isinstance(data.get('markets'),list) or len(data['markets'])>20000 or any(not isinstance(m,dict) for m in data['markets']):return saved
+  rows,event,_=normalize(data['markets'],game,metric,board['fetchedAt'])
+  if not rows:return saved
+  return {'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':at,'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','normalizationVersion':NORMALIZATION_VERSION,'coverage':coverage_for(data['markets'],game,metric,board['fetchedAt'],rows,data)}
+ except (FeedError,KeyError,ValueError,TypeError):return saved
+
 def load_prices(game,day,metric='PTS',refresh=False):
  path=CACHE/f'{day}_{game["id"]}_{metric}.json';saved=read(path)
  if saved and game.get('status')==3:return {**saved,'warning':'Final game · saved prices remain available for reference and logging.'}
@@ -198,10 +216,11 @@ def load_prices(game,day,metric='PTS',refresh=False):
   if not rows:
    if saved and saved.get('rows'):raise FeedError('FanLine Wire has no priced milestones in this market right now.','FANLINE_MARKET_UNAVAILABLE')
    return {'rows':[],'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'source':SOURCE,'feedUsage':meter,'coverage':coverage,'sourceProvider':'fanlinewire','emptyConfirmed':False,'warning':'FanLine Wire has no priced full-game milestones for this category right now.'}
-  result={'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':board['fetchedEpoch'],'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','coverage':coverage}
+  result={'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':board['fetchedEpoch'],'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','coverage':coverage,'normalizationVersion':NORMALIZATION_VERSION}
   if time.time()-board['fetchedEpoch']>MAX_SNAPSHOT_AGE:raise FeedError('FanLine Wire snapshot is too old. Saved prices are references only.')
   write(path,result);return result
  except FeedError as error:
-  if not saved:raise
   state=read(CACHE/'usage.json') or {}
-  return {**saved,**({'coverage':coverage} if 'coverage' in locals() else {}),'stale':True,'refreshError':str(error),'refreshErrorCode':error.code,'feedUsage':usage(state),'warning':str(error)+' Showing saved FanDuel prices.'}
+  saved=reparse_saved_snapshot(game,metric,saved,usage(state))
+  if not saved:raise
+  return {**saved,'stale':True,'refreshError':str(error),'refreshErrorCode':error.code,'feedUsage':usage(state),'warning':str(error)+' Showing saved FanDuel prices.'}

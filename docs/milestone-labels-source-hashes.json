@@ -1,0 +1,125 @@
+{
+  "baselineCommit": "52ca69ee7dfec701ff8b8077a156e8864f1939eb",
+  "scope": "Accept exact native full-game X+ shortened labels with matching canonical market types and thresholds. Reparse accepted raw snapshots during outage without requests, writes or timestamp renewal. Preserve freshness, identity, suspension, ordering and model eligibility guards.",
+  "sourceHashes": {
+    "fanline_feed.py": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea",
+    "tests/ci-suite.json": "b517daf3cb9f9c4ca514a4cb48f60c47fc3672e81e3a14dbfa0e5e99d8e0db24",
+    "tests/compact_slip_audit_guard.py": "1ecda3fbc998fca18930d1844bf2324c83bd5506b09854bf702371f1ecaef34c",
+    "tests/milestone-grid.browser.cjs": "837ea5620bd1a9b9f174096a138b368972e964c059dabd3db0815bf172a8ece8",
+    "tests/milestone_labels_audit_guard.py": "ed23aa05b74d8c5f500669867dd0aaf9b49eb121e16e8c6adcb12b454c670cda",
+    "tests/test_fanline_labels.py": "93df7575bce4b2c8c1244595e4d2d85243c554d2c5f1574c66f8bc23cc7003da",
+    "tests/test_interface_review_audit.py": "c28f5a933295346562928b1f912779b238cfea571637a06b764c30b584f8de2f"
+  },
+  "priorHashes": {
+    "fanline_feed.py": "2222939ac99d10e3014fa073cdb3028fa940b1cb106dee090344bfaf903171bd",
+    "tests/ci-suite.json": "023df9fc911cc34b7ba5c456b3cd3243447d114d6d4ad10b87102ba0240cdff2",
+    "tests/compact_slip_audit_guard.py": "1cf8939eb5f0988b2110da6a8835257d351ced76c76aa3b938df13f9dec413e6",
+    "tests/test_interface_review_audit.py": "51b79f83da39ebf062cc6cc752179f65319844a0c8efa1e88dd117136d162346"
+  },
+  "sourceReversals": {
+    "fanline_feed.py": [
+      {
+        "addedText": "AUTO_LIMIT=70\nMAX_SNAPSHOT_AGE=900\nNORMALIZATION_VERSION='native-xplus-labels-v2'\nORDER_ERROR='FanDuel prices could not be verified as current. Saved prices remain unchanged; try again later or choose another sportsbook.'\n",
+        "priorText": "AUTO_LIMIT=70\nMAX_SNAPSHOT_AGE=900\nORDER_ERROR='FanDuel prices could not be verified as current. Saved prices remain unchanged; try again later or choose another sportsbook.'\n"
+      },
+      {
+        "addedText": "def market_contract(m,configured=True):\n if m.get('league')!='nba' or m.get('period')!='game' or m.get('category')!='player_prop':return None\n patterns=[('PTS',r'TO_SCORE_(\\d+)\\+_POINTS',r'(?:To Score )?(\\d+)\\+ Points'),('REB',r'TO_RECORD_(\\d+)\\+_REBOUNDS',r'(?:To Record )?(\\d+)\\+ Rebounds'),('AST',r'TO_RECORD_(\\d+)\\+_ASSISTS',r'(?:To Record )?(\\d+)\\+ Assists'),('FG3M',r'(\\d+)\\+_MADE_THREES',r'(\\d+)\\+ (?:Made )?Threes')]\n for metric,code,label in patterns:\n  a=re.fullmatch(code,str(m.get('market_type','')));",
+        "priorText": "def market_contract(m,configured=True):\n if m.get('league')!='nba' or m.get('period')!='game' or m.get('category')!='player_prop':return None\n patterns=[('PTS',r'TO_SCORE_(\\d+)\\+_POINTS',r'To Score (\\d+)\\+ Points'),('REB',r'TO_RECORD_(\\d+)\\+_REBOUNDS',r'To Record (\\d+)\\+ Rebounds'),('AST',r'TO_RECORD_(\\d+)\\+_ASSISTS',r'To Record (\\d+)\\+ Assists'),('FG3M',r'(\\d+)\\+_MADE_THREES',r'(\\d+)\\+ Made Threes')]\n for metric,code,label in patterns:\n  a=re.fullmatch(code,str(m.get('market_type','')));"
+      },
+      {
+        "addedText": " return source_coverage('fanlinewire','fanduel',game,metric,event,raw,rows,checked,metadata)\n\ndef reparse_saved_snapshot(game,metric,saved,meter):\n \"\"\"Repair derived parsing from an already accepted raw snapshot, never its age.\n No provider request or cache write; the caller marks every result as stale.\n \"\"\"\n if saved and saved.get('normalizationVersion')==NORMALIZATION_VERSION:return saved\n board=read(CACHE/'board.json')\n try:\n  if not isinstance(board,dict) or board.get('keyId')!=hashlib.sha256(api_key().encode()).hexdigest()[:16]:return saved\n  at=instant(board['fetchedAt']).timestamp()\n  if at>time.time()+120 or saved and at<instant(saved['fetchedAt']).timestamp():return saved\n  data=board['data']\n  if not isinstance(data,dict) or data.get('ok') is not True or data.get('state')!='nj' or not isinstance(data.get('markets'),list) or len(data['markets'])>20000 or any(not isinstance(m,dict) for m in data['markets']):return saved\n  rows,event,_=normalize(data['markets'],game,metric,board['fetchedAt'])\n  if not rows:return saved\n  return {'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':at,'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','normalizationVersion':NORMALIZATION_VERSION,'coverage':coverage_for(data['markets'],game,metric,board['fetchedAt'],rows,data)}\n except (FeedError,KeyError,ValueError,TypeError):return saved\n\ndef load_prices(game,day,metric='PTS',refresh=False):\n path=CACHE/f'{",
+        "priorText": " return source_coverage('fanlinewire','fanduel',game,metric,event,raw,rows,checked,metadata)\n\ndef load_prices(game,day,metric='PTS',refresh=False):\n path=CACHE/f'{"
+      },
+      {
+        "addedText": "\n  result={'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':board['fetchedEpoch'],'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','coverage':coverage,'normalizationVersion':NORMALIZATION_VERSION}\n  if time.time()-board['fetchedEpoch']>MAX_SNAPSHOT_AGE:raise FeedError('FanLine Wire snapshot is too old. Saved prices are references only.')\n",
+        "priorText": "\n  result={'rows':rows,'metric':metric,'eventId':event,'fetchedAt':board['fetchedAt'],'cachedAt':board['fetchedEpoch'],'source':SOURCE,'feedUsage':meter,'sourceProvider':'fanlinewire','coverage':coverage}\n  if time.time()-board['fetchedEpoch']>MAX_SNAPSHOT_AGE:raise FeedError('FanLine Wire snapshot is too old. Saved prices are references only.')\n"
+      },
+      {
+        "addedText": "return result\n except FeedError as error:\n  state=read(CACHE/'usage.json') or {}\n  saved=reparse_saved_snapshot(game,metric,saved,usage(state))\n  if not saved:raise\n  return {**saved,'stale':True,'refreshError':str(error),'refreshErrorCode':error.code,'feedUsage':usage(state),'warning':str(error)+' Showing saved FanDuel prices.'}\n",
+        "priorText": "return result\n except FeedError as error:\n  if not saved:raise\n  state=read(CACHE/'usage.json') or {}\n  return {**saved,**({'coverage':coverage} if 'coverage' in locals() else {}),'stale':True,'refreshError':str(error),'refreshErrorCode':error.code,'feedUsage':usage(state),'warning':str(error)+' Showing saved FanDuel prices.'}\n"
+      }
+    ],
+    "tests/ci-suite.json": [
+      {
+        "addedText": "    \"test_duplicate_bets\",\n    \"test_fanline_feed\",\n    \"test_fanline_labels\",\n    \"test_full_stack_performance\",\n    \"test_github_setup_audit\",\n",
+        "priorText": "    \"test_duplicate_bets\",\n    \"test_fanline_feed\",\n    \"test_full_stack_performance\",\n    \"test_github_setup_audit\",\n"
+      }
+    ],
+    "tests/compact_slip_audit_guard.py": [
+      {
+        "addedText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_compact_slip(rel,raw):\n from milestone_labels_audit_guard import before_milestone_labels\n raw=before_milestone_labels(rel,raw)\n audit=json.loads((ROOT/'docs/compact-slip-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n",
+        "priorText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_compact_slip(rel,raw):\n audit=json.loads((ROOT/'docs/compact-slip-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n"
+      }
+    ],
+    "tests/test_interface_review_audit.py": [
+      {
+        "addedText": " def test_presentation_delta_preserves_prior_source_and_frozen_authorities(self):\n  from compact_slip_audit_guard import before_compact_slip\n  from milestone_labels_audit_guard import before_milestone_labels\n  a=json.loads((ROOT/'docs/compact-slip-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_milestone_labels(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_compact_slip(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_compact_slip('web/points.js',(ROOT/'web/points.js').read_bytes()+b'\\n// unrelated drift')\n\nclass MilestoneLabelsTests(unittest.TestCase):\n def test_exact_contract_delta_preserves_prior_source_and_frozen_authorities(self):\n  from milestone_labels_audit_guard import before_milestone_labels\n  a=json.loads((ROOT/'docs/milestone-labels-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_milestone_labels(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_milestone_labels('fanline_feed.py',(ROOT/'fanline_feed.py').read_bytes()+b'\\n# unrelated drift')\n",
+        "priorText": " def test_presentation_delta_preserves_prior_source_and_frozen_authorities(self):\n  from compact_slip_audit_guard import before_compact_slip\n  a=json.loads((ROOT/'docs/compact-slip-source-hashes.json').read_text())\n  self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])\n  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n  for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_compact_slip(p,(ROOT/p).read_bytes())).hexdigest(),want,p)\n  with self.assertRaises(AssertionError):before_compact_slip('web/points.js',(ROOT/'web/points.js').read_bytes()+b'\\n// unrelated drift')\n"
+      }
+    ]
+  },
+  "preservedFrozen": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "reports/joint-probability-2025-26/historical-dependency-v1.json": "5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18",
+    "reports/joint-probability-2025-26/calibrated-independence-v1.json": "3285e1f8bf57d03c8f6eb5ccfb09ab20487af13801c1d17ceb7760f3485b135d",
+    "reports/joint-probability-2025-26/game-simulation-v1.json": "16286a4a30c262d5fdfe65cdcfa6f953bcae78377361c831c4689a97b3f3a11c",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "reports/joint-probability-expanded/historical-dependency-expanded-v1.json": "3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "reports/shadow-validation/three-model-pilot/activation.json": "0554ca20c19d845f03e8f5ccd877e14038a3a3f70633cacfce352f03c487176b"
+  },
+  "preservedAudits": {
+    "docs/adaptive-pricing-source-hashes.json": "238035829e2958e99114a605811fa92cd114ab3874c6f8a04bb37f14362205fb",
+    "docs/advisor-context-source-hashes.json": "c5e1a6e8557577e6b1ebd1a920346b51c8c0466616032f062ad7cf4a0eaa387a",
+    "docs/application-stability-source-hashes.json": "8af441498e9071b8efb24cc0de79d5f44f768d7a2d417ac425483ccc93c2181a",
+    "docs/automatic-pl-source-hashes.json": "680b1bfa68f5027e5373326c3e3040111056bab0b829cb5b5a6ae82f6acf5082",
+    "docs/bet-log-request-source-hashes.json": "8cb702cce79a6bcb04b70d318811a735c340bc1f1c88dfcd0fe8e85874e70c9d",
+    "docs/betlog-financial-source-hashes.json": "04f810339398f84d3087faa25316b1f32509c52ff7fb75753223c5107fa4dd46",
+    "docs/compact-player-rows-source-hashes.json": "c42301a5d2d6075f4ee3c2a4a2eac2919df9b6ad1884e9f795dc9b7b04aefc3b",
+    "docs/compact-slip-source-hashes.json": "f63215c1e6e4c1c2c1b86529ac2d9764b6873dbf6dfbc1d7a45c15532bc8f7ac",
+    "docs/courtside-replay-source-hashes.json": "3a442798be309e5479b25182ab1ffbf231806052b458945c0db1206679d7aa61",
+    "docs/daily-briefing-source-hashes.json": "c4b65c00a78c055507d62e7542f6b383ba2fc38525569d997b74e8de215ab737",
+    "docs/data-quality-source-hashes.json": "e1c72acc762f2ccb59c398c37b99ef7b7099a7323e847fd2ad2e049c1a9c9a1b",
+    "docs/deployment-health-probes-source-hashes.json": "38b9d12327970b7baef6ca9ac407883926b08660fa1b34f34b7a45ed99aca6de",
+    "docs/feed-recovery-source-hashes.json": "716d6e01fc4abcfbbfa2148cb233fbd07eb7a14763b1d3606a9f0c77377b7fa8",
+    "docs/full-stack-performance-source-hashes.json": "7b2302104876804ea5cbba63cd35d009eed4e4000b45073423c1f6ed2285cc96",
+    "docs/game-lab-source-hashes.json": "94dad5f4d170be0666872913cbd8fec28a82828a796bf3ee8843052310c7d90f",
+    "docs/github-setup-source-hashes.json": "baf81eb70d6df5162b350f68375fcd5c0cb71ac9d4411ecf53024e070d0e3604",
+    "docs/http-burst-source-hashes.json": "848fc35e221577c3cf024b65bfe0d5a4b09e374fadf4fb7df528a99f896a6df4",
+    "docs/interface-review-source-hashes.json": "5355356addba2f045e6814e8c18f1721f7bc1d648102a1f067683dbb5ed91ca6",
+    "docs/lab-cache-source-hashes.json": "2b1402976511e7c26e3545606f10983ffedfef4c4a8bf6608056b705f3ef3d18",
+    "docs/lab-comparison-source-hashes.json": "4b5169a4771582a4d4cc4879db9ad89b9dde1467fe78709a0d6beed00213048e",
+    "docs/lab-loading-source-hashes.json": "363f13a46b8aeb9a92accf007f13589bcd4a0f8bcab6edb3c33a839be687aad4",
+    "docs/lab-transfer-source-hashes.json": "ca95a7123c6920174fd7b7e6b77566bca5faf6366570955b4ed0e14c857cd9f9",
+    "docs/live-sgp-tracker-source-hashes.json": "c333dd57b49a1d0b2af6ea233bd336820aa2298ee5e9058e5906a7f965a5d25a",
+    "docs/material3-source-hashes.json": "5a8cd726bfa70a5ae1994138737807df565d5787d3a3fbcd3d0aa1461cc37211",
+    "docs/milestone-heatmaps-source-hashes.json": "ab1fba96a19ac038921b4fc3192f931f72cbb8c836adc9e64bc0f82512ae16af",
+    "docs/mobile-performance-source-hashes.json": "87f3639cf24a9dac2c55cc4c85add5a3c0e61eba9e51b991042b62064320359b",
+    "docs/parlay-lab-redesign-source-hashes.json": "17a21d1982177b4ecb3c2d2e2689f5c13b8e81ba31a4a0da44008cd17952ffe0",
+    "docs/player-context-sync-source-hashes.json": "faf97264239a953bf876537b4a1e03fead6adcace5ef12dd55660b1ee8130679",
+    "docs/player-explorer-source-hashes.json": "13c0bf10e7eac607117fa7caf9cd68cd97dafe49d896e76a0279cdb0c0aae1ba",
+    "docs/portfolio-risk-source-hashes.json": "c91d7c86ef6274dda432cc83e45e29a07915c7a167a922d075907f32c949589e",
+    "docs/pregame-intelligence-source-hashes.json": "73ef018922d034c315827dcbd0c7b9f489a365348f4e3846daf6bfe910caff58",
+    "docs/reviewed-pair-source-hashes.json": "0314b38500feec4d1aa73f5164f27eee0a699876199b06e2f8d9d2889819a320",
+    "docs/role-monitor-source-hashes.json": "66c672cfcf4ef1282c8ac93d5be0981fe7831303361958a5ae82d1ae2959311c",
+    "docs/selected-game-timeout-source-hashes.json": "f145264c37b73dcf8433bb15b9b4bc25437110ef9a48043372b46b5b0bc25cae",
+    "docs/sgp-playground-source-hashes.json": "e144c01f1e1496e8dd240c69223127490c1f2493778725d699bb9d2bab2e7ae6",
+    "docs/slate-rollover-source-hashes.json": "978e6d52abe9245458efdc750b5a999f6b39d18d10eec5d68384a53a25dfb5d7",
+    "docs/startup-bundle-source-hashes.json": "c1b084616bf1c2852c20e257f9a8f9bdbc7005ce168085e1bf69b1ad6e307df9",
+    "docs/suggested-cards-source-hashes.json": "ae166675d7e96c4bfb87d3c2efa70fa7f1c1c196d1aada9962de442c6ade72be",
+    "docs/time-to-milestone-source-hashes.json": "7baed94fc7928bf3e54a7629b8557a0e081603fc045673df37dfbd41497e7db9",
+    "docs/timing-official-reconciliation-source-hashes.json": "8688212f69c52f42e23eee5edfe69db5df3cc5ced9e364af8a5a2eb15ff9f7d0",
+    "docs/ux-intelligence-source-hashes.json": "5fcb34bea43278091e786b7ca7a334a0b6f1a13698b011d82b522db46fbe3984",
+    "docs/visual-refinement-source-hashes.json": "bcebe9a4897ac8c0652cc84d95adca95c3e081759c5a22329e8b4ab5020d4be4"
+  }
+}
