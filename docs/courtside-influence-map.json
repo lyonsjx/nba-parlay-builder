@@ -1756,7 +1756,7 @@
       }
     },
     {
-      "reviewedAt": "2026-10-27T14:56:08.487703+00:00",
+      "reviewedAt": "2026-10-27T15:07:48.233136+00:00",
       "baseCommit": "fd8c543115ff08d29db99407667b0f1cb69c9134",
       "scope": "Current Lab minutes capture, balanced collection reservations and complete-group monitoring; no model/selection/settlement changes.",
       "evidence": "docs/shadow-collection-source-hashes.json",
