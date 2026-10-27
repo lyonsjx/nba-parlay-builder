@@ -154,6 +154,132 @@ class ProbabilityRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'product'):
             validate_ticket(payload, saved, {'g': box}, now)
 
+class SelectedCalibrationTests(unittest.TestCase):
+    def fixture(self):
+        from datetime import datetime, timezone
+        from selected_trial import ROOT, digest
+        model = {'leg': {'shift': -.5}, 'joint': {'shift': -.3}}
+        legs = [{'id': str(i), 'gameId': 'g', 'playerId': str(i), 'metric': 'PTS', 'threshold': 10,
+                 'startsAt': '2026-10-28T00:00:00Z', 'recommendation': {'estimatedHit': 80}}
+                for i in range(2)]
+        sources = ('recommendations.py','selected_game_lab.py','selected_game_worker.py',
+                   'web/automatic-optimizer.mjs','web/lab-frontier.mjs','exact_shadow.py')
+        p = {'id': 'ticket', 'slate': '2026-10-27', 'eligible': True, 'legs': legs, 'book': 'fixture',
+             'capturedAt': '2026-10-27T20:00:00Z', 'predictedAt': '2026-10-27T20:00:01Z',
+             'selection': 'primary', 'cohort': {'captureSource': 'selected-game-lab-v1',
+                 'sourceHashes': {name:digest(ROOT/name) for name in sources}},
+             'baseline': {'modelId':'season-blend-v1', 'probability': .64, 'probabilities':[.8,.8]},
+             'challenger': {'status':'unavailable'}}
+        receipt = {'eligible':True,'committedAt':'2026-10-27T20:00:02Z','earliestTipoff':'2026-10-28T00:00:00Z'}
+        return p,receipt,model,datetime(2026,10,27,21,tzinfo=timezone.utc)
+
+    def test_selected_intercept_weights_dates_and_games_not_snapshot_count(self):
+        from selected_calibration import observation_weights, fit_shift, adjusted
+        rows = [{'date':'2026-10-22','game':'a','p':.9,'y':0}]*10 + [
+                {'date':'2026-10-22','game':'b','p':.8,'y':1},
+                {'date':'2026-10-23','game':'c','p':.8,'y':0}]
+        weights = observation_weights(rows)
+        np.testing.assert_allclose([weights[:10].sum(),weights[10],weights[11]],[.25,.25,.5])
+        model = fit_shift(rows)
+        self.assertLess(model['shift'],0)
+        self.assertTrue(np.all(np.diff(adjusted([.2,.5,.8],model['shift']))>0))
+        with self.assertRaises(ValueError): fit_shift(rows,ridge=.01)
+
+    def test_selected_prediction_rejects_duplicates_and_obeys_event_bounds(self):
+        from selected_calibration import predict
+        p,r,m,now = self.fixture()
+        for shift in (-100,100):
+            m['joint']['shift']=shift; q=predict(m,p['legs'])
+            self.assertLessEqual(q['probability'],min(q['legProbabilities']))
+            self.assertGreaterEqual(q['probability'],max(0,sum(q['legProbabilities'])-1))
+        with self.assertRaises(ValueError): predict(m,[p['legs'][0]]*2)
+        p['legs'][0]['recommendation']['estimatedHit']=float('nan')
+        with self.assertRaises(ValueError): predict(m,p['legs'])
+
+    def test_real_selection_receipts_and_exact_baseline_are_required(self):
+        from copy import deepcopy
+        from selected_trial import source_row
+        p,r,m,now=self.fixture()
+        row=source_row(p,r,m,now)
+        self.assertEqual(row['selection'],'primary')
+        self.assertEqual(row['comparators'],{'production':.64})
+        for field,value in [('eligible',False),('committedAt','2026-10-28T00:01:00Z'),
+                            ('earliestTipoff','2026-10-28T00:02:00Z')]:
+            with self.assertRaises(ValueError): source_row(p,dict(r,**{field:value}),m,now)
+        for value in (.8,float('nan')):
+            q=deepcopy(p);q['baseline']['probability']=value
+            with self.assertRaises(ValueError): source_row(q,r,m,now)
+        q=deepcopy(p);q['cohort']['captureSource']='old-automatic-selector'
+        with self.assertRaises(ValueError): source_row(q,r,m,now)
+        q=deepcopy(p);q['cohort']['sourceHashes'].pop('selected_game_lab.py')
+        with self.assertRaises(ValueError): source_row(q,r,m,now)
+
+    def test_challenger_cannot_be_invented_or_joined_to_different_contracts(self):
+        from selected_trial import source_row
+        p,r,m,now=self.fixture()
+        p['challenger']={'status':'available','probability':.64,'legs':[
+            {'legId':'wrong','status':'available','probability':.8}]}
+        with self.assertRaisesRegex(ValueError,'contract_mismatch'): source_row(p,r,m,now)
+
+    def test_changed_or_late_local_prediction_cannot_be_scored(self):
+        from datetime import datetime, timezone
+        from selected_trial import source_row, validate_batch, durable, digest, PROTOCOL
+        import selected_trial,selected_calibration
+        p,r,m,now=self.fixture(); row=source_row(p,r,m,now)
+        m.update(sourceSha256=digest(Path(selected_calibration.__file__)),protocolSha256=digest(PROTOCOL))
+        encoded=(json.dumps(m,indent=2)+'\n').encode()
+        content={'createdAt':now.isoformat(),'model':m,'protocol':json.loads(PROTOCOL.read_text()),
+                 'captureCodeSha256':digest(Path(selected_trial.__file__)), 'rows':[row],
+                 'freeze':{'at':'2026-10-27T20:30:00Z','artifactSha256':hashlib.sha256(encoded).hexdigest()}}
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);durable(root/'forecasts.json',content)
+            receipt={'eligible':True,'committedAt':'2026-10-27T21:00:01Z','forecastSha256':digest(root/'forecasts.json')}
+            durable(root/'receipt.json',receipt)
+            validate_batch(root)
+            receipt['committedAt']='2026-10-28T00:00:01Z'
+            (root/'receipt.json').write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError,'late_forecast'):validate_batch(root)
+            receipt['committedAt']='2026-10-27T21:00:01Z';(root/'receipt.json').write_text(json.dumps(receipt))
+            content['model']['leg']['shift']=-2
+            (root/'forecasts.json').write_text(json.dumps(content))
+            receipt['forecastSha256']=digest(root/'forecasts.json');(root/'receipt.json').write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError,'changed_frozen_model'):validate_batch(root)
+
+    def test_calendar_blocks_do_not_treat_duplicated_tickets_as_new_dates(self):
+        from datetime import date, timedelta
+        from selected_trial import day_interval
+        rows=[{'date':str(date(2026,10,27)+timedelta(days=i)), 'y':i%2,
+               'candidate':{'probability':.3},'comparators':{'production':.8}} for i in range(30)]
+        a=day_interval(rows,'production',7,repetitions=100)
+        b=day_interval(rows*10,'production',7,repetitions=100)
+        np.testing.assert_allclose(a,b)
+        self.assertIsNone(day_interval(rows[:2]*1000,'production',2))
+
+    def test_scientific_gate_never_passes_small_or_missing_comparator_evidence(self):
+        from selected_trial import source_row, gate, PROTOCOL
+        p,r,m,now=self.fixture();row=source_row(p,r,m,now);row['y']=0
+        result=gate([row],1,now,json.loads(PROTOCOL.read_text()),pending=1)
+        self.assertFalse(result['promotionAllowed'])
+        self.assertIn('minutes:insufficient_paired_support',result['reasons'])
+        self.assertIn('fixed_evaluation_period_not_complete',result['reasons'])
+        self.assertIn('unresolved_outcomes',result['reasons'])
+
+    def test_repeated_batches_do_not_reduce_unique_contract_coverage(self):
+        from unittest.mock import patch
+        from selected_trial import source_row,evaluate,canonical,PROTOCOL
+        p,r,m,now=self.fixture();row=source_row(p,r,m,now)
+        c={'freeze':{'artifactSha256':'same'}, 'population':[['primary',canonical(p['legs'])]],
+           'rows':[row],'protocol':json.loads(PROTOCOL.read_text())}
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);path=root/'exact.sqlite3'
+            with sqlite3.connect(path) as db:db.execute('CREATE TABLE final_games(game_id TEXT,payload TEXT)')
+            with patch('selected_trial.verified_snapshot',return_value=(path,'hash')), \
+                 patch('selected_trial.validate_batch',return_value=(c,{'committedAt':'2026-10-27T21:00:01Z'})):
+                evaluate(root,['first','repeated'],root/'result.json')
+            result=json.loads((root/'result.json').read_text())
+            self.assertEqual(result['modeledPrimaryCoverage'],1)
+            self.assertEqual(sum(result['states'].values()),1)
+
 
 if __name__ == '__main__':
     unittest.main()

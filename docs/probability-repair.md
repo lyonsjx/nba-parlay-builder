@@ -208,3 +208,103 @@ Then validate the separately fitted joint calibration on a larger newly reserved
 prospective cohort with real ticket selection. Do not promote this candidate merely
 because individual Brier scores or a synthetic ticket benchmark improved. Historical odds
 would improve selection replay; their absence does not prevent the forecasting work.
+
+## Actual-selection calibration continuation — 27 October 2026
+
+**Research only. New-game superiority remains UNVERIFIED.** This follow-up does
+not repair or replace the historical candidate's unresolved calibration slices.
+It introduces a separate correction specifically for selected tickets, rather
+than applying that correction across the player grid.
+
+The older automatic research sampler and current interactive Parlay Lab use
+different selection paths. Training on the former does not validate the latter.
+The exact-ticket database now retains the real `selected-game-lab-v1` outputs,
+including their original contract sets, production baseline, minutes challenger
+when supported, selection identity, source hashes and durable pregame receipts.
+A database `is_primary` flag identifies the first snapshot; the payload's
+`selection` field identifies a primary versus alternative Lab output.
+
+The first proposed same-game-only correction failed its training support check.
+`docs/selected-calibration-v2.json` and both failed plans are retained. Neither
+attempt produced an artifact. Before fitting succeeded, a separately recorded
+v3 amendment permitted pooled single/multi-game selections for training, while
+keeping the evaluation population restricted to actual same-game Lab outputs.
+No sample floor was lowered. This introduces an explicit dependence/selection
+domain shift that the future test must resolve.
+
+The already-examined 22–26 October outcomes are **development data for v3**.
+Original v1 protocols, reserved-data claims, artifacts and forecasts remain
+unchanged. V3 uses one fixed setting, not a search over the fresh test:
+
+- 119 unique selected contracts across 14 NBA games on 22–24 October fit one
+  regularized log-odds adjustment, −0.846919.
+- 159 selected tickets on the disjoint dates 25–26 October fit a separate joint
+  adjustment, −0.558297. The reported joint `games: 30` field counts canonical
+  **game sets**, not 30 independent games. Date weights are equal, then game-set
+  weights, then ticket weights within each set.
+- The fixed penalty is 0.1 for both stages. Ticket estimates are constrained by
+  the adjusted marginal event bounds. These are fitted parameters, not observed
+  improvements on unseen games. The candidate is scoped to core stats, 2–8 legs.
+
+At **22:59:57 UTC**, the frozen candidate's predictions for **eight actual Lab
+primary selections** were durably recorded locally, before their **23:30 UTC**
+tipoff. All eight concern one game and overlap; they are not eight independent
+trials. All eight have a matching production comparison. The minutes challenger
+was unavailable for all eight, and is recorded as missing without substitution.
+The immediate evaluation reports eight pending outcomes and no scored tickets.
+The earlier batch of 29 individual historical-candidate forecasts is separate
+and preserved.
+
+`selected_trial.py` validates source identities and original timestamps, hashes
+and fsyncs new local forecasts, excludes late captures, and deduplicates identical
+contract sets across books/jobs/batches. Scoring regrades final-box evidence on
+exactly the saved contracts. Primary selections and alternatives stay separate;
+missing models, DNPs and pending/ambiguous results remain visible. Coverage uses
+a unique-contract denominator across repeated batches. This is a one-shot tool,
+not a newly installed continuous collector.
+
+The v3 protocol ends at slate **30 November 2026**, with no early promotion based
+on interim scores. Minimum evidence: 200 distinct tickets, 30 dates, 60 games,
+20 wins and losses, and 100 paired observations per comparator. Require at least
+80% modeled coverage, a Brier reduction of at least 0.001 with both two-day and
+seven-day calendar-block upper confidence bounds below zero, no log-loss/ECE/
+mean-bias deterioration, and separate subgroup review. Unsupported comparators
+and insufficient samples cannot establish superiority. Automated tools always
+return `promotionAllowed: false`; an eventual successful scientific review still
+requires explicit approval of the specific model promotion.
+
+Example local commands (use new output directories; never overwrite receipts):
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+  .venv/bin/python -B selected_trial.py capture VERIFIED_EXACT_BACKUP \
+  reports/probability-repair/selected-v3/model NEW_BATCH --slate YYYY-MM-DD
+.venv/bin/python -B selected_trial.py evaluate VERIFIED_EXACT_BACKUP \
+  NEW_RESULT_JSON BATCH_DIRECTORY [ADDITIONAL_BATCH_DIRECTORY ...]
+```
+
+`VERIFIED_EXACT_BACKUP` must be an integrity/hash-verified SQLite online backup
+on Black-Box. Capture never reads outcome columns and never refreshes a feed.
+Scoring requires a later verified backup containing the final games. Keep the
+frozen source/artifact/protocol identical for additional batches; changed selector
+cohorts require separate review, not silent pooling. All private records remain
+ignored under `reports/probability-repair/selected-v2/` and `selected-v3/`.
+
+Development, testing and research ran on Black-Box. Production work was limited
+to read-only source/health checks and an approximately 1.2 MiB online backup of
+the exact-ticket database, transferred and verified off-host. No deployment,
+model promotion, migration, scheduler change, restart or wager change occurred.
+This continuation adds `selected_calibration.py`, `selected_trial.py`, two
+protocol JSON files, eight focused tests in the existing research test module,
+and this documentation. Full legacy regression and browser QA are not applicable
+to a release here because no release is being prepared; neither was run.
+
+Continuation validation: **572 portable Python tests pass**, including all 19
+probability-repair tests (eight added in this continuation). Python and 492
+JavaScript syntax checks pass; all 54 frozen/support artifacts verify. The exact
+staged source passes repository/private-artifact and secret scans. The service
+remains on release `r-20261027t202337z-b565f45643a6`, PID 4137045, restart count 0;
+its scheduler owns its lease and reports no error. The bet settlement checker was
+idle after completing at 23:02:59 UTC with no unavailable games. No operating
+policy deviation was required; the documented v2→v3 research amendment is not a
+production or model-promotion exception.
