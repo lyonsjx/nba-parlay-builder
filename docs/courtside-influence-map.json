@@ -273,7 +273,7 @@
       "sourceHashes": {
         "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
         "fanline_feed.py": "1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc",
-        "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
+        "moviodds_feed.py": "2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
       },
@@ -1809,6 +1809,20 @@
             "678880fecb16364dc157e431f366eae161d3905e70142787dbf9b5f665529268"
           ],
           "current": "d90bd3d8a2c7c837ea057573e6c2b50ace48b92285b19f84cbc4702db8040b1f"
+        }
+      }
+    },
+    {
+      "reviewedAt": "2026-10-28T03:04:38.809940+00:00",
+      "baseCommit": "b565f45643a6de4ee5c94770466b573257468136",
+      "scope": "Explicit bet365 LA Lakers alias only; no models, selection, freshness or settlement changes.",
+      "evidence": "docs/bet365-alias-source-hashes.json",
+      "changes": {
+        "moviodds_feed.py": {
+          "previous": [
+            "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06"
+          ],
+          "current": "2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71"
         }
       }
     }

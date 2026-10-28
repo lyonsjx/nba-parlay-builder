@@ -47,6 +47,46 @@ class MoviTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):feed.matching_fixture({'matches':[fixture(**changes)]},GAME)
         with self.assertRaises(RuntimeError):feed.matching_fixture({'matches':[good,good]},GAME)
 
+    def test_lakers_provider_alias_keeps_fixture_identity_guards(self):
+        for home,away in (('LAL','GSW'),('GSW','LAL')):
+            game={**GAME,'home':{'abbreviation':home},'away':{'abbreviation':away}}
+            names={'LAL':'LA Lakers','GSW':'GS Warriors'}
+            good=fixture(home=names[home],away=names[away])
+            with self.subTest(home=home):
+                self.assertEqual(feed.matching_fixture({'matches':[good]},game)['id'],'123')
+                lakers_side='home' if home=='LAL' else 'away'
+                for changes in ({lakers_side:'LA Clippers'},{lakers_side:'LA'},
+                                {'home':good['away'],'away':good['home']},
+                                {'league':'WNBA'},{'id':'unknown'},
+                                {'kickoff_utc':'2099-10-23T23:00:00Z'}):
+                    with self.subTest(changes=changes),self.assertRaises(RuntimeError):
+                        feed.matching_fixture({'matches':[{**good,**changes}]},game)
+                duplicate={**good,'id':'456',lakers_side:'Los Angeles Lakers'}
+                with self.assertRaises(RuntimeError):
+                    feed.matching_fixture({'matches':[good,duplicate]},game)
+
+    def test_lakers_provider_alias_loads_core_markets_without_losing_team_or_age(self):
+        quotes=[quote(metric,target,n2='LA Lakers',sel_id=metric)
+                for metric,target in (('PTS','15'),('REB','5'),('AST','3'),('FG3M','2'))]
+        payload={'server_time':NOW,'matches':[fixture(home='LA Lakers',quotes=quotes)]}
+        response=Mock();response.json.return_value=payload
+        roster=[{'team':{'id':'LAL-team','abbreviation':'LAL'},
+                 'players':[{'id':'1630559','name':'Austin Reaves'}]}]
+        with TemporaryDirectory() as directory,patch.object(feed,'CACHE',Path(directory)),patch.object(feed.requests,'get',return_value=response) as request:
+            for metric in ('PTS','REB','AST','FG3M'):
+                with self.subTest(metric=metric):
+                    result=feed.load_prices(GAME,'2099-10-22',metric)
+                    self.assertEqual(result['eventId'],'123')
+                    self.assertEqual(result['fetchedAt'],NOW)
+                    self.assertEqual(len(result['rows']),1)
+                    row=result['rows'][0]
+                    self.assertEqual((row['feedTeam'],row['metric'],row['checkedAt']),('LAL',metric,NOW))
+                    self.assertFalse(row['priceStale'])
+                    self.assertEqual(match_players(result['rows'],roster)[0]['playerId'],'1630559')
+            self.assertEqual(request.call_count,1)
+            payload['matches'][0]['group_status']['181447']={'polled_at':'2026-10-21T00:00:00Z'}
+            self.assertTrue(feed.normalize_milestones(payload['matches'][0],'AST',NOW)[0]['priceStale'])
+
     def test_full_game_native_milestones_keep_exact_decimal_and_team(self):
         rows=feed.normalize_milestones(fixture(), 'AST', NOW)
         self.assertEqual(len(rows),1)
@@ -145,6 +185,21 @@ class Bet365JournalTests(unittest.TestCase):
         for changes in ({'threshold':4},{'decimal':5},{'book':'unknown'},{'book':'fanduel'}):
             data=self.draft();data['legs'][0].update(changes)
             with self.assertRaises(ValueError):ticket_snapshot(data)
+
+
+class LakersAliasAuditTests(unittest.TestCase):
+    def test_exact_alias_scope_preserves_prior_source_and_models(self):
+        import hashlib,json
+        from bet365_alias_audit_guard import before_bet365_alias
+        root=Path(__file__).resolve().parents[1]
+        audit=json.loads((root/'docs/bet365-alias-source-hashes.json').read_text())
+        self.assertEqual(audit['preservedFrozen'],json.loads((root/'deploy/artifacts.json').read_text())['frozenFiles'])
+        for name,want in {**audit['sourceHashes'],**audit['preservedFrozen'],**audit['preservedAuthorities']}.items():
+            self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),want,name)
+        for name,want in audit['priorHashes'].items():
+            raw=(root/name).read_bytes()
+            self.assertEqual(hashlib.sha256(before_bet365_alias(name,raw)).hexdigest(),want,name)
+            with self.assertRaises(AssertionError):before_bet365_alias(name,raw+b'\n# unrelated drift')
 
 
 if __name__=='__main__':unittest.main()
