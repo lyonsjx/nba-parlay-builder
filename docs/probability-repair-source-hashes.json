@@ -1,0 +1,45 @@
+{
+  "purpose": "Isolated probability research; exact CI inventory addition and audit-chain hook only. Historical protection manifests unchanged.",
+  "sourceHashes": {
+    "tests/ci-suite.json": "4d34f73d1c82003fa5b066d420d7e25afd31caa1e238f16e781c4e56197af248",
+    "tests/shadow_collection_audit_guard.py": "1e4cc86b94beee7240156ab3e55e41e0d66c573c805671db0ac99cfc68df2067"
+  },
+  "priorHashes": {
+    "tests/ci-suite.json": "b517daf3cb9f9c4ca514a4cb48f60c47fc3672e81e3a14dbfa0e5e99d8e0db24",
+    "tests/shadow_collection_audit_guard.py": "9b5f04cb3109f8f4777a626d4a6ac811fcb103026dfbafa213d74653992c38be"
+  },
+  "sourceReversals": {
+    "tests/ci-suite.json": [
+      {
+        "addedText": "    \"test_probability_repair\",\n",
+        "priorText": ""
+      }
+    ],
+    "tests/shadow_collection_audit_guard.py": [
+      {
+        "addedText": " from probability_repair_audit_guard import before_probability_repair\n raw=before_probability_repair(rel,raw)\n",
+        "priorText": ""
+      }
+    ]
+  },
+  "preservedFrozen": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "reports/joint-probability-2025-26/historical-dependency-v1.json": "5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18",
+    "reports/joint-probability-2025-26/calibrated-independence-v1.json": "3285e1f8bf57d03c8f6eb5ccfb09ab20487af13801c1d17ceb7760f3485b135d",
+    "reports/joint-probability-2025-26/game-simulation-v1.json": "16286a4a30c262d5fdfe65cdcfa6f953bcae78377361c831c4689a97b3f3a11c",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "reports/joint-probability-expanded/historical-dependency-expanded-v1.json": "3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "reports/shadow-validation/three-model-pilot/activation.json": "0554ca20c19d845f03e8f5ccd877e14038a3a3f70633cacfce352f03c487176b"
+  }
+}

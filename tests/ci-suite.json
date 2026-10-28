@@ -37,6 +37,7 @@
     "test_player_explorer",
     "test_points",
     "test_pregame_intelligence",
+    "test_probability_repair",
     "test_release_http",
     "test_scheduler_recovery",
     "test_selected_game_lab",
