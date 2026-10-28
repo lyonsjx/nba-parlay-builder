@@ -1,0 +1,97 @@
+{
+  "scope": "Explicit bet365 LA Lakers identity alias; unchanged live/frozen models, selector, timestamps and ambiguity guards. Historical audit manifests are preserved.",
+  "baseCommit": "b565f45643a6de4ee5c94770466b573257468136",
+  "sourceHashes": {
+    "moviodds_feed.py": "2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71",
+    "docs/courtside-influence-map.json": "7fd57746f30da95e84872d4afc15f9afc2e90900cd010faa2c9909fca1d1aab2",
+    "tests/shadow_collection_audit_guard.py": "d119c8c3eb5ac41ecdf6ce9b47c792827c1858cedd854977877d14a4b4de86d8",
+    "tests/test_moviodds.py": "377db58bc6398e417c355b41bf5585179e2452a050694fd724495e4ad30d9c54",
+    "tests/bet365_alias_audit_guard.py": "c315ee9fd9d2cb5347514924d7f473f9fcb7d52a0910127776cf6f8406b25796",
+    "tests/test_model_health.py": "ab982878f4188a931304650c4217acb98e08e6078a9ae70ecee656ef1e1975ae"
+  },
+  "priorHashes": {
+    "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
+    "docs/courtside-influence-map.json": "d2f55628d35d78bb370b7fbd89cfa4935d07bc0a67685ee078a1b8de30662dec",
+    "tests/shadow_collection_audit_guard.py": "9b5f04cb3109f8f4777a626d4a6ac811fcb103026dfbafa213d74653992c38be",
+    "tests/test_moviodds.py": "5cc2b1c7a55b0d35b80c2db077e1f0ef0b9e57f18115e95e709e5ff395b85aa3",
+    "tests/test_model_health.py": "d90bd3d8a2c7c837ea057573e6c2b50ace48b92285b19f84cbc4702db8040b1f"
+  },
+  "sourceReversals": {
+    "moviodds_feed.py": [
+      {
+        "addedText": "        TEAM_NAMES[canonical_name(name)] = team['abbreviation']\nTEAM_NAMES.update({canonical_name(name):abbr for name,abbr in\n                   [('LA Clippers','LAC'),('LA Lakers','LAL'),('GS Warriors','GSW'),('NY Knicks','NYK'),('SA Spurs','SAS'),('NO Pelicans','NOP')]})\n\n\n",
+        "priorText": "        TEAM_NAMES[canonical_name(name)] = team['abbreviation']\nTEAM_NAMES.update({canonical_name(name):abbr for name,abbr in\n                   [('LA Clippers','LAC'),('GS Warriors','GSW'),('NY Knicks','NYK'),('SA Spurs','SAS'),('NO Pelicans','NOP')]})\n\n\n"
+      }
+    ],
+    "docs/courtside-influence-map.json": [
+      {
+        "addedText": "        \"points_feed.py\": \"482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4\",\n        \"fanline_feed.py\": \"1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc\",\n        \"moviodds_feed.py\": \"2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71\",\n        \"player_identity.py\": \"ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3\",\n        \"market_coverage.py\": \"894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4\"\n",
+        "priorText": "        \"points_feed.py\": \"482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4\",\n        \"fanline_feed.py\": \"1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc\",\n        \"moviodds_feed.py\": \"6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06\",\n        \"player_identity.py\": \"ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3\",\n        \"market_coverage.py\": \"894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4\"\n"
+      },
+      {
+        "addedText": "    \"models/minutes-role-v1-manifest.json\": \"5ad9de9c69180fb8849137dd76aae80274199eddb1c057167e0d066e345c2fe6\",\n    \"models/minutes-role-v1.json\": \"a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788\",\n    \"moviodds_feed.py\": \"2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71\",\n    \"parlay_service.py\": \"edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf\",\n    \"points.py\": \"d6468d4dbb01574a44d66e46ee4e2a9cb9d3ebae1dd7b924b3ac837b5416625d\",\n",
+        "priorText": "    \"models/minutes-role-v1-manifest.json\": \"5ad9de9c69180fb8849137dd76aae80274199eddb1c057167e0d066e345c2fe6\",\n    \"models/minutes-role-v1.json\": \"a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788\",\n    \"moviodds_feed.py\": \"6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06\",\n    \"parlay_service.py\": \"edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf\",\n    \"points.py\": \"d6468d4dbb01574a44d66e46ee4e2a9cb9d3ebae1dd7b924b3ac837b5416625d\",\n"
+      },
+      {
+        "addedText": "    \"tests/test_market_coverage.mjs\": \"b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e\",\n    \"tests/test_shadow.py\": \"2ac114d2ad47112f352c385d44ca216319a0ffea1df8b2f086c683e544fe5e48\",\n    \"tests/test_model_health.py\": \"ab982878f4188a931304650c4217acb98e08e6078a9ae70ecee656ef1e1975ae\",\n    \"tests/test_expanded_research.py\": \"ec1b0ca32927bf7ffa5b638aea9fdbe7aa5142ee21a0c05ae82c1d3f8c9c5995\",\n    \"tests/test_slate_boost.py\": \"27481b6801349e4944c286cb9f6966e757136b1396a287238fe3227fb5ab40d8\",\n",
+        "priorText": "    \"tests/test_market_coverage.mjs\": \"b60057f62f97b066be68c11869b38cc0f080a6b32dee1f3672a2a8410c6ddb9e\",\n    \"tests/test_shadow.py\": \"2ac114d2ad47112f352c385d44ca216319a0ffea1df8b2f086c683e544fe5e48\",\n    \"tests/test_model_health.py\": \"d90bd3d8a2c7c837ea057573e6c2b50ace48b92285b19f84cbc4702db8040b1f\",\n    \"tests/test_expanded_research.py\": \"ec1b0ca32927bf7ffa5b638aea9fdbe7aa5142ee21a0c05ae82c1d3f8c9c5995\",\n    \"tests/test_slate_boost.py\": \"27481b6801349e4944c286cb9f6966e757136b1396a287238fe3227fb5ab40d8\",\n"
+      },
+      {
+        "addedText": "        }\n      }\n    },\n    {\n      \"reviewedAt\": \"2026-10-28T03:04:38.809940+00:00\",\n      \"baseCommit\": \"b565f45643a6de4ee5c94770466b573257468136\",\n      \"scope\": \"Explicit bet365 LA Lakers alias only; no models, selection, freshness or settlement changes.\",\n      \"evidence\": \"docs/bet365-alias-source-hashes.json\",\n      \"changes\": {\n        \"moviodds_feed.py\": {\n          \"previous\": [\n            \"6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06\"\n          ],\n          \"current\": \"2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71\"\n        },\n        \"tests/test_model_health.py\": {\n          \"previous\": [\n            \"d90bd3d8a2c7c837ea057573e6c2b50ace48b92285b19f84cbc4702db8040b1f\"\n          ],\n          \"current\": \"ab982878f4188a931304650c4217acb98e08e6078a9ae70ecee656ef1e1975ae\"\n        }\n      }\n    }\n  ]\n",
+        "priorText": "        }\n      }\n    }\n  ]\n"
+      }
+    ],
+    "tests/shadow_collection_audit_guard.py": [
+      {
+        "addedText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_shadow_collection(rel,raw):\n from bet365_alias_audit_guard import before_bet365_alias\n raw=before_bet365_alias(rel,raw)\n audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n",
+        "priorText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_shadow_collection(rel,raw):\n audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())\n if rel not in audit['sourceReversals']:return raw\n"
+      }
+    ],
+    "tests/test_moviodds.py": [
+      {
+        "addedText": "            with self.assertRaises(RuntimeError):feed.matching_fixture({'matches':[fixture(**changes)]},GAME)\n        with self.assertRaises(RuntimeError):feed.matching_fixture({'matches':[good,good]},GAME)\n\n    def test_lakers_provider_alias_keeps_fixture_identity_guards(self):\n        for home,away in (('LAL','GSW'),('GSW','LAL')):\n            game={**GAME,'home':{'abbreviation':home},'away':{'abbreviation':away}}\n            names={'LAL':'LA Lakers','GSW':'GS Warriors'}\n            good=fixture(home=names[home],away=names[away])\n            with self.subTest(home=home):\n                self.assertEqual(feed.matching_fixture({'matches':[good]},game)['id'],'123')\n                lakers_side='home' if home=='LAL' else 'away'\n                for changes in ({lakers_side:'LA Clippers'},{lakers_side:'LA'},\n                                {'home':good['away'],'away':good['home']},\n                                {'league':'WNBA'},{'id':'unknown'},\n                                {'kickoff_utc':'2099-10-23T23:00:00Z'}):\n                    with self.subTest(changes=changes),self.assertRaises(RuntimeError):\n                        feed.matching_fixture({'matches':[{**good,**changes}]},game)\n                duplicate={**good,'id':'456',lakers_side:'Los Angeles Lakers'}\n                with self.assertRaises(RuntimeError):\n                    feed.matching_fixture({'matches':[good,duplicate]},game)\n\n    def test_lakers_provider_alias_loads_core_markets_without_losing_team_or_age(self):\n        quotes=[quote(metric,target,n2='LA Lakers',sel_id=metric)\n                for metric,target in (('PTS','15'),('REB','5'),('AST','3'),('FG3M','2'))]\n        payload={'server_time':NOW,'matches':[fixture(home='LA Lakers',quotes=quotes)]}\n        response=Mock();response.json.return_value=payload\n        roster=[{'team':{'id':'LAL-team','abbreviation':'LAL'},\n                 'players':[{'id':'1630559','name':'Austin Reaves'}]}]\n        with TemporaryDirectory() as directory,patch.object(feed,'CACHE',Path(directory)),patch.object(feed.requests,'get',return_value=response) as request:\n            for metric in ('PTS','REB','AST','FG3M'):\n                with self.subTest(metric=metric):\n                    result=feed.load_prices(GAME,'2099-10-22',metric)\n                    self.assertEqual(result['eventId'],'123')\n                    self.assertEqual(result['fetchedAt'],NOW)\n                    self.assertEqual(len(result['rows']),1)\n                    row=result['rows'][0]\n                    self.assertEqual((row['feedTeam'],row['metric'],row['checkedAt']),('LAL',metric,NOW))\n                    self.assertFalse(row['priceStale'])\n                    self.assertEqual(match_players(result['rows'],roster)[0]['playerId'],'1630559')\n            self.assertEqual(request.call_count,1)\n            payload['matches'][0]['group_status']['181447']={'polled_at':'2026-10-21T00:00:00Z'}\n            self.assertTrue(feed.normalize_milestones(payload['matches'][0],'AST',NOW)[0]['priceStale'])\n\n    def test_full_game_native_milestones_keep_exact_decimal_and_team(self):\n",
+        "priorText": "            with self.assertRaises(RuntimeError):feed.matching_fixture({'matches':[fixture(**changes)]},GAME)\n        with self.assertRaises(RuntimeError):feed.matching_fixture({'matches':[good,good]},GAME)\n\n    def test_full_game_native_milestones_keep_exact_decimal_and_team(self):\n"
+      },
+      {
+        "addedText": "\n\nclass LakersAliasAuditTests(unittest.TestCase):\n    def test_exact_alias_scope_preserves_prior_source_and_models(self):\n        import hashlib,json\n        from bet365_alias_audit_guard import before_bet365_alias\n        root=Path(__file__).resolve().parents[1]\n        audit=json.loads((root/'docs/bet365-alias-source-hashes.json').read_text())\n        self.assertEqual(audit['preservedFrozen'],json.loads((root/'deploy/artifacts.json').read_text())['frozenFiles'])\n        for name,want in {**audit['sourceHashes'],**audit['preservedFrozen'],**audit['preservedAuthorities']}.items():\n            self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),want,name)\n        for name,want in audit['priorHashes'].items():\n            raw=(root/name).read_bytes()\n            self.assertEqual(hashlib.sha256(before_bet365_alias(name,raw)).hexdigest(),want,name)\n            with self.assertRaises(AssertionError):before_bet365_alias(name,raw+b'\\n# unrelated drift')\n\n\nif __name__=='__main__':unittest.main()\n",
+        "priorText": "\n\nif __name__=='__main__':unittest.main()\n"
+      }
+    ],
+    "tests/test_model_health.py": [
+      {
+        "addedText": " def test_collection_repair_reversals_preserve_historical_source(self):\n  from shadow_collection_audit_guard import before_shadow_collection\n  from bet365_alias_audit_guard import before_bet365_alias\n  audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())\n  for name,want in audit['sourceHashes'].items():\n   raw=(ROOT/name).read_bytes();self.assertEqual(hashlib.sha256(before_bet365_alias(name,raw)).hexdigest(),want,name)\n   if name in audit['priorHashes']:self.assertEqual(hashlib.sha256(before_shadow_collection(name,raw)).hexdigest(),audit['priorHashes'][name],name)\n def test_proper_scores_calibration_counts_and_ranges(self):\n",
+        "priorText": " def test_collection_repair_reversals_preserve_historical_source(self):\n  from shadow_collection_audit_guard import before_shadow_collection\n  audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())\n  for name,want in audit['sourceHashes'].items():\n   raw=(ROOT/name).read_bytes();self.assertEqual(hashlib.sha256(raw).hexdigest(),want,name)\n   if name in audit['priorHashes']:self.assertEqual(hashlib.sha256(before_shadow_collection(name,raw)).hexdigest(),audit['priorHashes'][name],name)\n def test_proper_scores_calibration_counts_and_ranges(self):\n"
+      }
+    ]
+  },
+  "preservedFrozen": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "reports/joint-probability-2025-26/historical-dependency-v1.json": "5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18",
+    "reports/joint-probability-2025-26/calibrated-independence-v1.json": "3285e1f8bf57d03c8f6eb5ccfb09ab20487af13801c1d17ceb7760f3485b135d",
+    "reports/joint-probability-2025-26/game-simulation-v1.json": "16286a4a30c262d5fdfe65cdcfa6f953bcae78377361c831c4689a97b3f3a11c",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "reports/joint-probability-expanded/historical-dependency-expanded-v1.json": "3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "reports/shadow-validation/three-model-pilot/activation.json": "0554ca20c19d845f03e8f5ccd877e14038a3a3f70633cacfce352f03c487176b"
+  },
+  "preservedAuthorities": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "selected_game_lab.py": "6d5424327b888708c6d9d2527ea7af7cd25cadc8482f478d98b9a8022426cb2d",
+    "research_pipeline.py": "3cb22540dd6e4253266d6106a849d4ca59f7fd1599d59e700d0ae32a7b32271c",
+    "shadow_forecasts.py": "bb12538d7e317d23845bf827b7549e361a260ba2faf267b91b7ddfa39e20acb6",
+    "docs/shadow-collection-source-hashes.json": "fd9e2af8b58e8cf22d4c3ddd390e2d75649a5337d9ffdb76b3347036caeb1b51",
+    "docs/runtime-influence-source-hashes.json": "b00ab0a9cc9581793de878bc78088779a238c12a749fe6c62b8687cd20c100fa"
+  }
+}

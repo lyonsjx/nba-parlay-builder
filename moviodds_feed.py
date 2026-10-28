@@ -23,7 +23,7 @@ for team in teams.get_teams():
     for name in (team['full_name'], team['abbreviation']+' '+team['nickname']):
         TEAM_NAMES[canonical_name(name)] = team['abbreviation']
 TEAM_NAMES.update({canonical_name(name):abbr for name,abbr in
-                   [('LA Clippers','LAC'),('GS Warriors','GSW'),('NY Knicks','NYK'),('SA Spurs','SAS'),('NO Pelicans','NOP')]})
+                   [('LA Clippers','LAC'),('LA Lakers','LAL'),('GS Warriors','GSW'),('NY Knicks','NYK'),('SA Spurs','SAS'),('NO Pelicans','NOP')]})
 
 
 def instant(value):

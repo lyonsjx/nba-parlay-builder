@@ -3,6 +3,8 @@ import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_shadow_collection(rel,raw):
+ from bet365_alias_audit_guard import before_bet365_alias
+ raw=before_bet365_alias(rel,raw)
  audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())
  if rel not in audit['sourceReversals']:return raw
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw

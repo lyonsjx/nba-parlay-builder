@@ -64,9 +64,10 @@ class IndividualTests(unittest.TestCase):
   self.assertTrue(q['limited']);self.assertEqual(q['totalRepresentativeGroups'],2);self.assertEqual(q['representatives'],1);self.assertEqual(summary,{})
  def test_collection_repair_reversals_preserve_historical_source(self):
   from shadow_collection_audit_guard import before_shadow_collection
+  from bet365_alias_audit_guard import before_bet365_alias
   audit=json.loads((ROOT/'docs/shadow-collection-source-hashes.json').read_text())
   for name,want in audit['sourceHashes'].items():
-   raw=(ROOT/name).read_bytes();self.assertEqual(hashlib.sha256(raw).hexdigest(),want,name)
+   raw=(ROOT/name).read_bytes();self.assertEqual(hashlib.sha256(before_bet365_alias(name,raw)).hexdigest(),want,name)
    if name in audit['priorHashes']:self.assertEqual(hashlib.sha256(before_shadow_collection(name,raw)).hexdigest(),audit['priorHashes'][name],name)
  def test_proper_scores_calibration_counts_and_ranges(self):
   r=rows();x=individual_report(r);self.assertAlmostEqual(x['overall']['brier'],.16);self.assertAlmostEqual(x['overall']['logLoss'],-(.8*math.log(.8)+.2*math.log(.2)));self.assertEqual(x['overall']['calibration'][8]['n'],60);self.assertEqual(x['overall']['dates'],12)
