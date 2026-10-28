@@ -19,6 +19,130 @@ def history():
              'PTS': i, 'REB': 5, 'AST': 4, 'FG3M': 2} for i in range(1, 11)]
 
 
+class WholeSlateTrialTests(unittest.TestCase):
+    def fixture(self, gid='0022601001'):
+        from datetime import datetime, timezone
+        now=datetime(2026,10,28,1,tzinfo=timezone.utc)
+        game={'id':gid,'status':1,'startsAt':'2026-10-28T03:00:00Z',
+              'home':{'abbreviation':'AAA','id':'1'},'away':{'abbreviation':'BBB','id':'2'}}
+        rows=[{'id':f'fanduel:{gid}:{i}:PTS:10','book':'fanduel','gameId':gid,'playerId':str(i),
+               'metric':'PTS','threshold':10,'team':'AAA','teamId':'1','identityStatus':'verified',
+               'name':'Player '+str(i),'startsAt':game['startsAt'],'gameStatus':1,
+               'checkedAt':now.isoformat(),'updatedAt':now.isoformat(),'american':-200,'decimal':1.5,
+               'priceStale':False,'offerUnavailable':False,'dataQuality':{'modelBlocked':False},
+               'recommendation':{'version':'season-blend-v1','currentSeason':'2026-27','asOfDate':'2026-10-27',
+                   'status':'ready','eligible':True,'estimatedHit':80,'effectiveGames':20}} for i in range(1,5)]
+        schedule={'date':'2026-10-27','season':'2026-27','fetchedAt':now.isoformat(),'games':[game]}
+        detail={'gameId':gid,'book':'fanduel','metric':'PTS','status':'ready','checkedAt':now.isoformat(),
+                'board':{'status':'ready','game':game,'date':schedule['date'],'book':'fanduel','metric':'PTS','rows':rows}}
+        return now,schedule,game,rows,detail
+
+    def test_full_stat_population_does_not_require_fresh_prices_but_solver_does(self):
+        from whole_slate_trial import pool_for, solve, POLICY
+        now,s,g,rows,d=self.fixture()
+        for row in rows:row['checkedAt']=row['updatedAt']='2026-10-28T00:00:00Z'
+        pool,_,_=pool_for(s,g,'fanduel',[d],now)
+        self.assertEqual(len(pool),4)
+        settings={**json.loads(POLICY.read_text())['settings'],'book':'fanduel','gameId':g['id'],'now':now.timestamp()*1000}
+        result=solve(pool,settings)
+        self.assertIsNone(result['primary'])
+        self.assertEqual(result['diagnostics']['removed']['staleOrStarted'],4)
+
+    def test_latest_failure_or_withdrawal_cannot_resurrect_an_old_board(self):
+        from copy import deepcopy
+        from whole_slate_trial import pool_for
+        now,s,g,rows,d=self.fixture();failed=deepcopy(d)
+        d['checkedAt']='2026-10-28T00:59:00Z';failed['status']='failed'
+        pool,_,metrics=pool_for(s,g,'fanduel',[failed,d],now)
+        self.assertEqual(pool,[])
+        self.assertEqual(metrics['PTS'],'failed_or_expired_board')
+
+    def test_wrong_identity_future_observation_and_started_games_are_excluded(self):
+        from copy import deepcopy
+        from whole_slate_trial import pool_for
+        now,s,g,rows,d=self.fixture()
+        d['checkedAt']='2026-10-28T01:00:01Z'
+        self.assertEqual(pool_for(s,g,'fanduel',[d],now)[0],[])
+        d['checkedAt']=now.isoformat();rows[0]['gameId']='0022609999'
+        self.assertEqual(len(pool_for(s,g,'fanduel',[d],now)[0]),3)
+        begun=deepcopy(g);begun['startsAt']=now.isoformat()
+        self.assertEqual(pool_for(s,begun,'fanduel',[d],now)[0],[])
+
+    def test_real_selector_excludes_confirmed_out_and_never_reads_candidate_predictions(self):
+        from copy import deepcopy
+        from whole_slate_trial import solve, POLICY
+        now,s,g,rows,d=self.fixture()
+        rows[0]['pregame']={'availability':{'confirmedUnavailable':True,'blockedUntil':g['startsAt']}}
+        settings={**json.loads(POLICY.read_text())['settings'],'book':'fanduel','gameId':g['id'],'now':now.timestamp()*1000,'maxRuntimeMs':1000}
+        a=solve(rows,settings)
+        changed=deepcopy(rows)
+        for i,r in enumerate(changed):r['candidateProbability']=i/10
+        b=solve(changed,settings)
+        self.assertIsNotNone(a['primary'])
+        self.assertEqual(a['primary']['id'],b['primary']['id'])
+        self.assertTrue(all(l['playerId']!='1' for t in [a['primary'],*a['alternatives']] for l in t['legs']))
+
+    def test_whole_slate_continues_after_failure_and_repeated_runs_do_not_duplicate(self):
+        from contextlib import ExitStack
+        from datetime import timedelta
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import whole_slate_trial as w
+        now,s,g,rows,d=self.fixture()
+        s['games']=[self.fixture('002260100'+str(i))[2] for i in range(1,4)]
+        cohort={'at':(now-timedelta(hours=1)).isoformat(),'policy':json.loads(w.POLICY.read_text()),'sources':{}}
+        def pull(dest,*args):
+            dest.mkdir(parents=True);(dest/'schedule.json').write_text(json.dumps(s))
+            (dest/'evidence.json').write_text('[]');(dest/'manifest.json').write_text('{}')
+            with sqlite3.connect(dest/'research.sqlite3') as db:db.execute('CREATE TABLE boards(payload TEXT)')
+            return {'sourceHashes':{}}
+        def pool(schedule,game,book,*args):
+            if game['id'].endswith('1'):raise ValueError('isolated_game_failure')
+            return self.fixture(game['id'])[3],{},{}
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+            for name,value in [('research_path',lambda p:Path(p)),('frozen',lambda p:(cohort,{},{})),('utc',lambda:now),
+                    ('pull',pull),('selector_sources',lambda:[]),('pool_for',pool),('MinutesChallenger',lambda:SimpleNamespace(model={})),
+                    ('ticket_rows',lambda rows,*args:rows),('solve',lambda *args:{'status':'no-valid-ticket','diagnostics':{},'search':{}}),
+                    ('leg_forecast',lambda leg,*args:{'leg':leg,'missing':{},'probabilities':{'production':.8,'candidate':.7}}),
+                    ('evaluate',lambda *args:{k:0 for k in ('capturedGames','capturedDates','uniqueMarginals','uniquePrimaryTickets','states','promotionAllowed')})]:
+                stack.enter_context(patch.object(w,name,value))
+            first=w.run(folder)
+            self.assertEqual(sum(r['newMarginals'] for r in first['coverage']),8)
+            self.assertEqual(len({r['gameId'] for r in first['coverage'] if r['status']=='captured'}),2)
+            self.assertEqual(len(w.read_batches(folder,cohort)),2)
+            now+=timedelta(minutes=1)
+            second=w.run(folder)
+            self.assertEqual(sum(r['newMarginals'] for r in second['coverage']),0)
+            path=next(Path(folder).glob('runs/*/captures/*/forecasts.json'))
+            path.write_text(path.read_text()+' ')
+            with self.assertRaisesRegex(ValueError,'changed_forecast_file'):w.read_batches(folder,cohort)
+
+    def test_retained_official_out_snapshot_is_applied_without_provider_access(self):
+        from unittest.mock import patch
+        from whole_slate_trial import ticket_rows, solve, POLICY
+        now,s,g,rows,d=self.fixture()
+        pg={'retrievedAt':now.isoformat(),'snapshotId':'fixture',
+            'rosters':{g['id']:{'teams':[{'team':g['home'],'fetchedAt':now.isoformat(),
+                'players':[{'id':r['playerId'],'name':r['name']} for r in rows]}]}},
+            'sources':[{'records':[{'name':rows[0]['name'],'team':'AAA','status':'Out','confirmed':True,
+                'gameScoped':True,'gameDate':s['date'],'matchup':'BBB@AAA',
+                'reportedAt':now.isoformat(),'retrievedAt':now.isoformat()}]}]}
+        with tempfile.TemporaryDirectory() as folder, patch('pregame_sources.PublicSources.fetch',side_effect=AssertionError('network')):
+            root=Path(folder);(root/'pregame.json').write_text(json.dumps(pg))
+            prepared=ticket_rows(rows,g,root,now)
+        self.assertTrue(prepared[0]['pregame']['availability']['confirmedUnavailable'])
+        result=solve(prepared,{**json.loads(POLICY.read_text())['settings'],'book':'fanduel','gameId':g['id'],'now':now.timestamp()*1000})
+        self.assertTrue(all(l['playerId']!='1' for l in result['primary']['legs']))
+
+    def test_missing_history_remains_missing_and_cannot_invent_candidate_support(self):
+        from whole_slate_trial import leg_forecast
+        now,s,g,rows,d=self.fixture()
+        with tempfile.TemporaryDirectory() as folder:
+            p=leg_forecast(rows[0],folder,{}, {}, {},now)
+            self.assertEqual(p['probabilities'],{'production':.8})
+            self.assertIn('history',p['missing'])
+
+
 class ProbabilityRepairTests(unittest.TestCase):
     def test_exact_inventory_delta_and_frozen_models_preserved(self):
         from probability_repair_audit_guard import before_probability_repair, ROOT
