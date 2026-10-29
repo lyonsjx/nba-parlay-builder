@@ -84,3 +84,6 @@ b14a994966ee8b7acbb10bc0b81d77d39e78ffd9:docs/slate-rollover-source-hashes.json:
 
 # Verified existing main Git commit ID in the feed recovery audit; not a credential.
 d02a327f9dbd6065ff44a5dcc497a5a3ebf460f9:docs/feed-recovery-source-hashes.json:sourcegraph-access-token:2
+
+# Verified baseline Git commit ID in the connected research audit; not a credential.
+768eb740cb270f34ba431f2f17a21a6e74741539:docs/connected-research-source-hashes.json:sourcegraph-access-token:3

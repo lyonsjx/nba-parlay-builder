@@ -55,7 +55,10 @@ Its output goes to `/tmp/courtside-connected-research` unless
 `a91445d67560221a1ae255db167a787a91999b7f`, including reversible projections for
 historical audits. Existing protection manifests are not rewritten. All 18
 registered frozen files and 19 model/feed/selection/accounting authorities retain
-their previous hashes. The current influence map records the changed UI readers.
+their previous hashes. The current influence map records the changed UI readers. Gitleaks matched the
+baseline Git commit ID as a Sourcegraph token; it was verified against Git. Only
+that exact commit/file/rule/line fingerprint is excepted, following the existing
+repository policy. No scan rule or file is broadly excluded.
 
 ## Operating boundary
 

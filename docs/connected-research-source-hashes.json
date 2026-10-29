@@ -2,13 +2,14 @@
   "scope": "Connected odds, exact-leg player research and explicit manual replacement; navigation/presentation only. No forecast, optimizer, feed, accounting, database, deployment or service change.",
   "baseCommit": "a91445d67560221a1ae255db167a787a91999b7f",
   "sourceHashes": {
+    ".gitleaksignore": "0fbfa1a341bb3c41c44950156b250f6fc290636d66f7747e782a35cc24e9b625",
     "docs/courtside-influence-map.json": "110c91b0f4cf46f3724062141cd83b1651017200935bc4ed93c1152aa0b2f083",
     "tests/bet365_alias_audit_guard.py": "34e4a10f4d087fb38fc5587f3d528043cc1bb1fd1414733c5b11f53a7b6d9123",
     "tests/ci-suite.json": "c020314b18600d518d990a30ba1735648e576e6eb76897db475d5cc406ac09de",
     "tests/connected-research.browser.cjs": "2f1d531add3cca32b46eff22c751b2747f5a7319e08dfa684952c712d609c92a",
     "tests/connected_research_audit_guard.py": "f93e4aadfdbeda8a586e69870a7e8e4c66d2d8b1e80de2e01b6a1339f2a978b2",
     "tests/test_connected_research.mjs": "fdf472576f0afe485aa71a50d9b7a2e68f341c3ac6496b37a9f333f0500ad8c1",
-    "tests/test_connected_research_audit.py": "df0ca51c8533e3bdac7a68e7288cb49ce66fa6ffc6ef64665ec35a2e642c2c73",
+    "tests/test_connected_research_audit.py": "a2a75026938abfabc1eba4f0b678279747bcdae470eca40516e012dac8e22296",
     "tests/test_moviodds.py": "afce528cbfcf2b25fc8c828f31d39f83dcbde204719d5ee4723898b6ea5b2d75",
     "web/interface-navigation.mjs": "29aefdeae37a32dac4002cb929f2348cb4e6ce08330e2135b252f62d88b96093",
     "web/market-player-row.mjs": "efe5f1271a0a37dc56ef72936fe0b256e560c77dc3db72398f8baeaafe660df7",
@@ -27,6 +28,7 @@
     "web/startup-assets.json": "842131257361c2610a3a0d052d0bc53af6751a011abebb2d9929cc9702db61ae"
   },
   "priorHashes": {
+    ".gitleaksignore": "92237b323304518b63ec855cd89c41bd303c1a05d9113f8b534f641639bbe235",
     "docs/courtside-influence-map.json": "7fd57746f30da95e84872d4afc15f9afc2e90900cd010faa2c9909fca1d1aab2",
     "tests/bet365_alias_audit_guard.py": "c315ee9fd9d2cb5347514924d7f473f9fcb7d52a0910127776cf6f8406b25796",
     "tests/ci-suite.json": "b517daf3cb9f9c4ca514a4cb48f60c47fc3672e81e3a14dbfa0e5e99d8e0db24",
@@ -45,6 +47,12 @@
     "web/startup-assets.json": "f6410aa7826979975b7a7e2e0d19849e3acae13c5fc0a9d63e17c826e03d4083"
   },
   "sourceReversals": {
+    ".gitleaksignore": [
+      {
+        "addedText": "# Verified existing main Git commit ID in the feed recovery audit; not a credential.\nd02a327f9dbd6065ff44a5dcc497a5a3ebf460f9:docs/feed-recovery-source-hashes.json:sourcegraph-access-token:2\n\n# Verified baseline Git commit ID in the connected research audit; not a credential.\n768eb740cb270f34ba431f2f17a21a6e74741539:docs/connected-research-source-hashes.json:sourcegraph-access-token:3\n",
+        "priorText": "# Verified existing main Git commit ID in the feed recovery audit; not a credential.\nd02a327f9dbd6065ff44a5dcc497a5a3ebf460f9:docs/feed-recovery-source-hashes.json:sourcegraph-access-token:2\n"
+      }
+    ],
     "docs/courtside-influence-map.json": [
       {
         "addedText": "        }\n      }\n    },\n    {\n      \"scope\": \"Connected player research, manual slip replacement and navigation only\",\n      \"baseCommit\": \"a91445d67560221a1ae255db167a787a91999b7f\",\n      \"audit\": \"docs/connected-research-source-hashes.json\",\n      \"modelsChanged\": false,\n      \"ingestionChanged\": false,\n      \"automaticSelectionChanged\": false\n    }\n  ]\n",

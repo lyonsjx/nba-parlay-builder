@@ -20,6 +20,6 @@ class ConnectedResearchAuditTests(unittest.TestCase):
 
     def test_scope_contains_no_backend_runtime_or_model_change(self):
         audit = json.loads((ROOT / 'docs/connected-research-source-hashes.json').read_text())
-        self.assertTrue(all(rel.startswith(('web/', 'tests/', 'docs/')) for rel in audit['sourceHashes']))
+        self.assertTrue(all(rel == '.gitleaksignore' or rel.startswith(('web/', 'tests/', 'docs/')) for rel in audit['sourceHashes']))
         self.assertNotIn('web/points-math.mjs', audit['sourceHashes'])
         self.assertNotIn('web/interactive-evidence.mjs', audit['sourceHashes'])
