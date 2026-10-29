@@ -1,0 +1,34 @@
+{
+  "version": "lab-calibration-v1",
+  "createdOn": "2026-10-29",
+  "purpose": "Separate research experiment for calibration of current Lab selections; no live integration, model replacement or changes to existing frozen trials.",
+  "population": "Same-game primary and alternative tickets produced by the frozen production Lab selector, with the fixed defaults below. Automatic research and user-triggered tickets remain separate populations.",
+  "target": "Every recorded milestone hits, conditional on every selected player appearing. DNP, ambiguous identity and incomplete finals are not losses. No sportsbook settlement, exact-ticket price or profitability claim.",
+  "protectedEvaluation": {"from": "2026-10-27", "through": "2026-11-30", "rule": "Never use these games or their labels for fitting, tuning, threshold selection or model choice. No relabeling of original cohorts or receipts."},
+  "historicalDevelopmentThrough": "2026-10-26",
+  "datePlanConfirmed": false,
+  "proposedDates": {"legTraining": ["2026-12-01", "2026-12-15"], "ticketTraining": ["2026-12-16", "2026-12-31"], "holdout": ["2027-01-02", "2027-02-28"]},
+  "datePlanNote": "Proposed non-overlapping dates awaiting the user's preference. Registration is allowed; collection and fitting are disabled until a separately recorded date confirmation. January 1 is reserved for final training labels and one fit/freeze before unseen capture. Never silently move dates or extend the experiment.",
+  "inputContract": "Original pre-tip receipts, exact NBA/player/stat/threshold IDs, finite baseline probabilities, original fresh prices, matching selector hashes and point-in-time input manifests. Historical price boards without availability/compatibility provenance are not exact Lab replay bundles. A slate label cannot override the actual tipoff date in America/Toronto.",
+  "settings": {"stake": 25, "returnGoal": 200, "preferredHit": 80, "minLegs": 3, "maxLegs": 8, "hardMinHit": null, "targetStrength": 0.75, "maxRuntimeMs": 2500, "funding": "cash", "bonusStakeReturned": false, "lockedLegs": [], "minimumReturn": 100, "higherPayoutMinProbability": 10, "boost": 0},
+  "method": {
+    "leg": "Regularized logistic calibration with the original log-odds as offset, intercept, log-odds slope adjustment, and REB/AST/FG3M indicators relative to PTS. Fit only on first-stage selected contracts, deduplicated across books/tickets. Reject a non-positive resulting log-odds slope.",
+    "ticket": "On disjoint later dates, use the product of frozen calibrated legs as log-odds offset, plus intercept, centered leg count, repeated-player pair fraction and alternative-selection indicator. Clip to Frechet bounds. This is a conditional ticket calibrator, not a causal injury model or proof of learned basketball dependence.",
+    "penalty": 1.0,
+    "weighting": "Equal dates, then actual NBA games, then observations within game. Ticket fitting gives primary and alternative roles equal total weight.",
+    "searchBudget": 1,
+    "retraining": "One fit after the fixed development period; no daily fitting or tuning from holdout outcomes."
+  },
+  "minimumTraining": {
+    "leg": {"contracts": 250, "games": 20, "dates": 10, "wins": 20, "losses": 20},
+    "ticketEachRole": {"tickets": 100, "games": 30, "dates": 10, "wins": 10, "losses": 10}
+  },
+  "trainingFloorReason": "Separate dates/games are required because nested milestones and overlapping tickets are dependent. These are minimum feasibility floors for a small regularized model, not a guarantee of statistical power; never lower them after inspecting results.",
+  "comparators": ["production-independence", "minutes-support-v3", "selected-calibration-v3"],
+  "evaluation": "Same retained tickets, common modeled support, primary and alternatives separately. Paired Brier is primary; report log-loss, calibration bins, signed/absolute bias, coverage, missingness and stat/history/role slices. Resample whole calendar blocks of 2 and 7 days, never individual overlapping legs/tickets.",
+  "minimumEvaluation": {"primaryTickets": 200, "games": 60, "dates": 30, "wins": 20, "losses": 20, "pairedPerComparator": 100, "modeledCoverage": 0.8},
+  "decision": "No decision before the fixed final slate and mature labels. Require at least 0.001 paired Brier improvement with upper 95% delta below zero for both block lengths against production and every available comparator on common support; no log-loss/ECE/absolute-bias regression or unexplained subgroup harm. Insufficient evidence remains UNVERIFIED. Equality to a comparator is not improvement. Never automatically promote or extend.",
+  "selectionBoundary": "This first experiment calibrates fixed baseline-selected tickets. It does not change eligibility, ranking or the optimizer. A later experiment feeding calibrated probabilities into selection must have a separate freeze and fresh unseen games; fixed-ticket results cannot establish better selection.",
+  "operatingBoundary": "Black-Box only for fitting/evaluation. Consume verified existing production scans; no provider refresh, production collector, scheduler change, restart, deployment or wager. Preserve all prior experiment files. No new recurring automation is created by registration.",
+  "promotionAllowed": false
+}
