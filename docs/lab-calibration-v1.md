@@ -47,13 +47,29 @@ cohort. Their results cannot enter this experiment's fitting, tuning, or model
 choice. This new design is a future experiment, not another contender scored
 retroactively on those games as unseen evidence.
 
-The proposed development dates are December 1–15 for selected-leg calibration
-and December 16–31 for ticket calibration. January 1 is a label-maturity and
-single-fit buffer; the proposed unseen period is January 2–February 28, 2027.
-**These dates await the user's choice.** `datePlanConfirmed` is false. Registration
-is permitted; collection and fitting return a closed gate. No new scheduler or
-automation is installed. Confirming dates requires a separately reviewed plan
-and a new registration directory; never edit an existing registration in place.
+The user confirmed these dates on October 29, 2026:
+
+| Phase | Toronto game dates |
+| --- | --- |
+| Selected-leg training data | December 1–15, 2026 |
+| Ticket training data | December 16–31, 2026 |
+| Mature training labels and fit/freeze once | January 1, 2027 |
+| Unseen evaluation | January 2–February 28, 2027 |
+
+`datePlanConfirmed` is true. The existing `proposedDates` JSON field keeps its
+schema name; its dates are now fixed. The active registration is
+`reports/probability-repair/lab-calibration-v1/experiment-confirmed-20261029`.
+The earlier `experiment` registration remains byte-for-byte unchanged, with its
+original source and policy retained in the private archive and commit `b5f2c07`.
+It is historical and cannot validate against the newly confirmed policy.
+
+The existing single heartbeat will hand off to this separate experiment after
+the original trial's November 30 final slate. It must finish grading and report
+the original trial separately; those labels and forecasts never become this
+experiment's training rows. This does not extend the original trial or create a
+second scheduler. Before December 1, the new collector performs no extraction or
+prediction. Missing training labels or unmet sample floors block the January 1
+fit; do not change dates, lower floors or backfill a missed capture to compensate.
 
 The candidate is a small, regularized two-stage calibrator. Its first stage uses
 baseline log-odds and stat type. Its second stage uses the adjusted independent
@@ -114,12 +130,13 @@ tree. The existing whole-slate trial is a read-only comparator reference.
 
 ```sh
 .venv/bin/python -B lab_calibration.py audit reports/probability-repair/lab-calibration-v1/exact-snapshot reports/probability-repair/lab-calibration-v1/training-audit.json
-.venv/bin/python -B lab_calibration.py register reports/probability-repair/lab-calibration-v1/exact-snapshot reports/probability-repair/lab-calibration-v1/experiment --reference-trial /Users/jameslyons/.codex/worktrees/full-stack-performance/nba-parlay-builder/reports/probability-repair/whole-slate-v1/trial
-.venv/bin/python -B lab_calibration_trial.py run reports/probability-repair/lab-calibration-v1/experiment
+.venv/bin/python -B lab_calibration.py register reports/probability-repair/lab-calibration-v1/exact-snapshot reports/probability-repair/lab-calibration-v1/experiment-confirmed-20261029 --reference-trial /Users/jameslyons/.codex/worktrees/full-stack-performance/nba-parlay-builder/reports/probability-repair/whole-slate-v1/trial
+.venv/bin/python -B lab_calibration_trial.py run reports/probability-repair/lab-calibration-v1/experiment-confirmed-20261029
 ```
 
-The last command currently returns `DATES_UNCONFIRMED`, copies nothing and does
-not fit. After an authorized new date registration, invoke only after genuinely
+The last command before December 1 returns `NO_COLLECTION_WINDOW`, copies nothing
+and does not fit. The register command creates a new directory and refuses to
+overwrite the existing confirmed registration. Invoke collection only after genuinely
 new production scans within the registered period. Check readiness before the
 bounded extract. Do not poll unchanged inputs, invoke providers, or extend a
 missed window. Record a failed or unavailable window honestly.

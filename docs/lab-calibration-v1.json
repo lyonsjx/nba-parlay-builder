@@ -6,9 +6,10 @@
   "target": "Every recorded milestone hits, conditional on every selected player appearing. DNP, ambiguous identity and incomplete finals are not losses. No sportsbook settlement, exact-ticket price or profitability claim.",
   "protectedEvaluation": {"from": "2026-10-27", "through": "2026-11-30", "rule": "Never use these games or their labels for fitting, tuning, threshold selection or model choice. No relabeling of original cohorts or receipts."},
   "historicalDevelopmentThrough": "2026-10-26",
-  "datePlanConfirmed": false,
+  "datePlanConfirmed": true,
+  "datePlanConfirmation": {"confirmedOn": "2026-10-29", "source": "Explicit user reply: Register separate December training and January–February testing", "timezone": "America/Toronto", "priorUnconfirmedRegistration": "experiment", "confirmedRegistration": "experiment-confirmed-20261029"},
   "proposedDates": {"legTraining": ["2026-12-01", "2026-12-15"], "ticketTraining": ["2026-12-16", "2026-12-31"], "holdout": ["2027-01-02", "2027-02-28"]},
-  "datePlanNote": "Proposed non-overlapping dates awaiting the user's preference. Registration is allowed; collection and fitting are disabled until a separately recorded date confirmation. January 1 is reserved for final training labels and one fit/freeze before unseen capture. Never silently move dates or extend the experiment.",
+  "datePlanNote": "The user confirmed the separate December development and January–February unseen periods on October 29. The proposedDates field retains its existing schema name but these dates are now fixed. January 1 is reserved for final training labels and one fit/freeze before unseen capture. Missing labels or insufficient support block fitting; never silently move dates, refit or extend the experiment. Preserve the earlier unconfirmed registration unchanged.",
   "inputContract": "Original pre-tip receipts, exact NBA/player/stat/threshold IDs, finite baseline probabilities, original fresh prices, matching selector hashes and point-in-time input manifests. Historical price boards without availability/compatibility provenance are not exact Lab replay bundles. A slate label cannot override the actual tipoff date in America/Toronto.",
   "settings": {"stake": 25, "returnGoal": 200, "preferredHit": 80, "minLegs": 3, "maxLegs": 8, "hardMinHit": null, "targetStrength": 0.75, "maxRuntimeMs": 2500, "funding": "cash", "bonusStakeReturned": false, "lockedLegs": [], "minimumReturn": 100, "higherPayoutMinProbability": 10, "boost": 0},
   "method": {
