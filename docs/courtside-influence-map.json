@@ -31,7 +31,7 @@
       "repositorySourceHashes": {
         "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
-        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848"
+        "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4"
       },
       "sourceHashes": {
         "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
@@ -65,7 +65,7 @@
       "disconnected": null,
       "retrainingMeaning": "Historical outputs or dataset features can be inputs to explicitly invoked offline challenger fitting only; no automatic retraining or model overwrite.",
       "repositorySourceHashes": {
-        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
       },
       "sourceHashes": {
@@ -99,11 +99,11 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "web/points.js": "6c969a39db591bbb0380d8788380380c88df4ce13800439b6d47146e41b36e0e",
+        "web/points.js": "d8822b40f685a746135f9cdf836ab9ead3fb9fc78dae9f8a3807a30ca41d0301",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "sourceHashes": {
-        "web/points.js": "f1251347c48e8b289d5e5283f9f0844f9ea2b6293e947d9cac10ee61c53f7524",
+        "web/points.js": "d8822b40f685a746135f9cdf836ab9ead3fb9fc78dae9f8a3807a30ca41d0301",
         "web/interactive-evidence.mjs": "407fbf7b570925bde9319ce42abb25459d694729729d5a675db122b42b55d837"
       },
       "executionEvidence": "reports/courtside-insights/deployment-evidence.json; live-before.json; source reader/call-path evidence above; additive pricing collection audit reports/adaptive-sgp-pricing/"
@@ -143,10 +143,10 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
+        "advisor_http.py": "1cca0c0a1f5fa425d65e8f5456e1b16e5f2181db2d239c51e958996c562f3e0c",
         "automatic_http.py": "4ea7d0920994fa5046e88c61647590e7f4fbde6eb86722ed585bfa724c516773",
-        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
-        "web/automatic-optimizer.mjs": "c84712ed6b527f4c8273647e2acabcc74329ed6083fb15f8478d7dc0006996b3",
+        "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb",
+        "web/automatic-optimizer.mjs": "66538418c89a977d9fc0ed19c146e3328dddbeb79c2b1d399eed31a33e0e3bad",
         "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6"
       },
       "sourceHashes": {
@@ -190,7 +190,7 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
+        "parlay_service.py": "acd2b73f1abb2d83b5833eb194a1b9a09ba0acd614702564fce85b1d9cd20423",
         "web/exact-optimizer.mjs": "779d37abf17f7169fc640258c4f11e5f201726ad59fdd0ab7035e1911a824695"
       },
       "sourceHashes": {
@@ -225,7 +225,7 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+        "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
         "web/sgp-compatibility.mjs": "bca901c17806aa1118c21a4ca4cb848f21edd8a38e5cdbbfa615f6fcf9f48951",
         "web/sgp-pricing.mjs": "a29e24aadda1ab4dd7c68855222be0b8da510877edcad214947f67ffea840af4"
       },
@@ -264,9 +264,9 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "points_feed.py": "a318f6b369fc51f7c294695dae06ec954843d1dc7129ef31484f5c1aeb431848",
-        "fanline_feed.py": "89b81256cb94020df9d8689b3d1895d3c63564a49c6f2b6b266f03041b3dc72b",
-        "moviodds_feed.py": "6378d588db0988c4b370a1ccd0d19fb4691993f6f015d9df8c39e15dea8cdf06",
+        "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
+        "fanline_feed.py": "1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc",
+        "moviodds_feed.py": "2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71",
         "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
         "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4"
       },
@@ -342,9 +342,9 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "betslip_advisor.py": "5dcc70df8c0f2452e809f8cc273750edf59e1018c961366c83bdd1afcf8e38f1",
-        "advisor_http.py": "42c8249c6763d63108abebfd656ea2f8e662900804d9eb4d6b4bae5979c499ba",
-        "web/betslip-advisor.js": "70916b4f62505fcb6a8347ecece7860ce422f2bc9ded17a94a33bf746524a81c"
+        "betslip_advisor.py": "660ead24c89733d62970284b12d333cfcb404444932124430ef8f775b15983b5",
+        "advisor_http.py": "1cca0c0a1f5fa425d65e8f5456e1b16e5f2181db2d239c51e958996c562f3e0c",
+        "web/betslip-advisor.js": "48893decbf1e3e3d2b776607884dda2de424d128e2d918abf0a20c11a167b983"
       },
       "sourceHashes": {
         "betslip_advisor.py": "660ead24c89733d62970284b12d333cfcb404444932124430ef8f775b15983b5",
@@ -379,7 +379,7 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "slate_boost.py": "96c0865d4473c469ae5b2233720992bcd45f52df47f0b1feb316647440365691",
+        "slate_boost.py": "0a965748daaa13f124ec796d119ca7d9e338bd6db286143b931053fe131ae15e",
         "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
         "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee"
       },
@@ -895,9 +895,9 @@
       },
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da",
+        "sgp_pricing_intelligence.py": "031925e292f138f113ccabf32d7f8f54265e4919f4a34c1e2db1506b378a30de",
         "sgp_pricing_intelligence.mjs": "0ca78af25ef251f81e17b47e2756edc70a420a6066ecb3ee144835562a90c9e6",
-        "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120"
+        "model_health_pricing.py": "b1418e70e8f4d263a8d9a2b1377625ed99bc54248181fc1e5f3796cd3f97485e"
       },
       "sourceHashes": {
         "sgp_pricing_intelligence.py": "031925e292f138f113ccabf32d7f8f54265e4919f4a34c1e2db1506b378a30de",
@@ -938,8 +938,8 @@
       },
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
-        "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83"
+        "postgame_diagnostics.py": "ce99bb5108875a90721ff7628d0750961f02ab849e19b8778971498db310a792",
+        "postgame_runner.py": "93ea42e738b29e518097e0dbb856620a9f2b4db9834b6cefe4a65c1725b9b671"
       },
       "sourceHashes": {
         "postgame_diagnostics.py": "ce99bb5108875a90721ff7628d0750961f02ab849e19b8778971498db310a792",
@@ -972,8 +972,8 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
-        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e"
+        "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
+        "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74"
       },
       "sourceHashes": {
         "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
@@ -1081,8 +1081,8 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "betlog.py": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
-        "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0"
+        "betlog.py": "8f2470ca6c87a45cb9ea052e9fd907115bc29f1152ac6cf5d473599f6f32d424",
+        "shadow_settlement.py": "af44b06a517941b717b9053e89c8727c78183c07049d51322cd1df95341ce41c"
       },
       "sourceHashes": {
         "betlog.py": "8f2470ca6c87a45cb9ea052e9fd907115bc29f1152ac6cf5d473599f6f32d424",
@@ -1116,8 +1116,8 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
-        "sgp_pricing_intelligence.py": "be990b216677664179999c59562ce1caabad43d8b0cc6cc7acfdde9b471e14da"
+        "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
+        "sgp_pricing_intelligence.py": "031925e292f138f113ccabf32d7f8f54265e4919f4a34c1e2db1506b378a30de"
       },
       "sourceHashes": {
         "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
@@ -1184,8 +1184,8 @@
       "disconnected": null,
       "retrainingMeaning": "No verified fitting consumer of this component output.",
       "repositorySourceHashes": {
-        "research_scheduler.py": "fbe6301b3225b58923d9bc769edd0464b45104b4d9d517461a7ff087d3e5cb5e",
-        "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4"
+        "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74",
+        "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb"
       },
       "sourceHashes": {
         "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74",
@@ -1504,8 +1504,8 @@
       "sourceHashes": {
         "player_explorer.py": "636b8f61b68c7034e33e78ac14e88dfaac7db14a896c25092b827bc96047f53c",
         "player_explorer_http.py": "743fc6e6b282a89dd9e2089a3026b24fd25ade4311eeefaa20d3e84dc2163fdd",
-        "web/player-explorer.mjs": "9497b5e0c603aa4c790dbece3b0b621fcd9ea0a8d4f77d65810e0987fef9a7d6",
-        "web/player-explorer.js": "ae3c851fc418d3a4854361983363dbca2e1f8159cf9c8a283414fd364b88c6df",
+        "web/player-explorer.mjs": "12239554aa59ef852696aefe10548f339dc303cd43173aa4822d9c45bf840154",
+        "web/player-explorer.js": "ce180a1da1686bc1b2e0a543acda88d5ab6b3a87b733445781c4bd557683e158",
         "web/player-explorer-context-v1.json": "11e7cc72e6f4ad2544ca3f96e25394274f01e1880e3b460e1cc6a1ad389e09a2"
       },
       "inputs": "Cached NBA history, current rosters, selected game/book market observations and published inactive research",
@@ -1539,7 +1539,7 @@
         "web/sgp-playground-worker.mjs"
       ],
       "sourceHashes": {
-        "web/points.js": "f1251347c48e8b289d5e5283f9f0844f9ea2b6293e947d9cac10ee61c53f7524",
+        "web/points.js": "d8822b40f685a746135f9cdf836ab9ead3fb9fc78dae9f8a3807a30ca41d0301",
         "web/index.html": "b477c2075ea802b790a2c6a58af911c04fc0e30ce4e423fbefa8f8ece7ea30c5",
         "server.py": "fdc7be215cb11253f5a02ce496962a70dc9de3c1284c0e8dba2eebf8ec896a7b",
         "web/betslip-advisor.mjs": "8fb05629b77e88b36fb076424fbbdebf9e7eab0ef94d2fd37cfe53f75df1992c",
@@ -1571,7 +1571,7 @@
     "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
     "backtest.py": "b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b",
     "bet_funding.py": "c858b671c1bb30fe851d8f0394e4f299bc5cd07d41383e125e5c50c966caab1a",
-    "betlog.py": "eb05a538f40112e248e0503b775dede4dc1c1dd140b94cbd9dafab946d27ffc9",
+    "betlog.py": "8f2470ca6c87a45cb9ea052e9fd907115bc29f1152ac6cf5d473599f6f32d424",
     "docs/model-health-models.json": "77a4dff29d4702201671f4c02e7764d90385cf9fe7500495a85a542a710c04fe",
     "duplicate_bets.py": "c2934a2d76f9f542789641c196bd18e6e6d3a137801ebd40108673acbd9b67f3",
     "exact_shadow.py": "c04e3cb242ac188793281c513781ae3a87380f60c4b5cbc26b3de1fc9e5087a0",
@@ -1582,7 +1582,7 @@
     "expanded_report.py": "ae924bbb085cfed3d6ecc9b880b6b5de0a185f41cbcadb62d5451369a6d56338",
     "expanded_research.py": "20c1006e1c4ded79632ed284473b37054abd867151b56577a9517d82838d1d60",
     "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
-    "fanline_feed.py": "0736c39936634d0c68dc07a00e02a60d95136c824a04c1002743cbff3739e5ea",
+    "fanline_feed.py": "1d995a041697b5ff69dcde25db7cd5f85045466d788e4c9b5676cbb4e49f1ecc",
     "forecast_log.py": "ac993bc9cb5a8a3db58a27bccd84d251235066dd179c14ec7982afabe0d9f144",
     "historical_bets.py": "1e88d568f7efcfd2797382fa1c0bb4d6f1c62f3dc159800254f1892ef0901a0d",
     "install_research_service.py": "9a796e16c2b8a7d367999cbbb5cb6dc8a4633abdaf4d1bb02fe6215c750541b9",
@@ -1592,7 +1592,7 @@
     "joint_evaluation.py": "c18e9748492f166079364ed67d49638228c88bc1dd76e7d910651747867f8a10",
     "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
     "joint_report.py": "57d96aa45bb38c307ca9dd1bc47ea1139de1f438c94c6b307db806736dbeb723",
-    "live_stats.py": "444b1965bc220f401c9e9408ba2f9ff63e253dc8749e41fe6f39899f74d5a4e7",
+    "live_stats.py": "8ef9110489696fd2aadd3ef01f56ccb7180267b455544f4ef89f98ef65c13410",
     "matchups.py": "b7e3f0c7e688b059b378e6664668028963e8f3f45927917b3811570ea9d79ab6",
     "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
     "minutes_experiment.py": "7a84847eba2cfc302106a2f653aeea011a50ebaac4e8de9529e7f18c30e771ee",
@@ -1600,27 +1600,27 @@
     "model_health.py": "28f1b7a91d256f62a694093e203d4f01dcf6a71298931a75ec51f44768a423a7",
     "model_health_metrics.py": "225e1e4e5a4d5dd630c589cc6114832d61a61f0a412c7f2a858bd31f8ffb59e2",
     "model_health_pricing.mjs": "129bbc85529f19afdf41933c207d8da69f1a43ac2cd555598b498b2fdafe36dd",
-    "model_health_pricing.py": "b75ac4f704fe50cf56ac7c5685558a194b483fb7d9b1161568796c5d0cb31120",
+    "model_health_pricing.py": "b1418e70e8f4d263a8d9a2b1377625ed99bc54248181fc1e5f3796cd3f97485e",
     "model_registry.py": "fca8cae6e7f888f35aff6aea898eb9c5d22b0c5f12ed616f8d87f2f4ed25e13d",
     "models/minutes-role-v1-manifest.json": "5ad9de9c69180fb8849137dd76aae80274199eddb1c057167e0d066e345c2fe6",
     "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
     "moviodds_feed.py": "2552d1e81d25a35596d42d40e13caa6edb6b93bc5bb501ddd36f3c3635fa9f71",
-    "parlay_service.py": "edfa9e5b0f3ca9828613a505af4f805f743d478794b2ac8c41036dbeed2a7bcf",
+    "parlay_service.py": "acd2b73f1abb2d83b5833eb194a1b9a09ba0acd614702564fce85b1d9cd20423",
     "points.py": "d6468d4dbb01574a44d66e46ee4e2a9cb9d3ebae1dd7b924b3ac837b5416625d",
     "points_feed.py": "482c288fbd7047818ee4dc3d7cd2a94cd0a011b61fec5e718babeae62d8bf5e4",
     "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
-    "reports/hoxbox-migration/backup.py": "feb7b9520e4ffe2030ea3dd831b3b8eaa078f93f1f1880a7eb40c76a3e04ebb5",
-    "research_markets.py": "fbf0ce663e4288fe1ed0959e06f59ad48931f1db2fd6b554b05a3b3c8cf0edf8",
+    "reports/hoxbox-migration/backup.py": "4e644052e6504462e122b7cfd1228b8ce2ef7bce920fc707b8d2dbcb9ce1e619",
+    "research_markets.py": "088157e672890efb1d06eed8fb04c693dca26b419fe5a79ad4926715d021816e",
     "research_optimizer.mjs": "9fd3a56a6d08fa8a30910a398cec726b6e535244c7f52a4de54f54036e6b2be6",
     "research_pipeline.py": "3cb22540dd6e4253266d6106a849d4ca59f7fd1599d59e700d0ae32a7b32271c",
     "research_scheduler.py": "1ee80523bf45dbc08d1975572b3b57daa15bc5b84940482330623814245dbc74",
     "research_state.py": "c3273ac37d329c4d0b967d498ea9b39b8177f08e696f00d0e20e983be9f4693e",
     "retraining_readiness.py": "e293fb4435929f0ded952f55f8d7a8f4e4d6d28a4d4c3061b163abb69937bb40",
-    "sgp_feedback.py": "1906e4093071eafb902e8e665dff1a9176de09edc53d4fd43a5081c8de0594a6",
+    "sgp_feedback.py": "688531c8a3022844e84474a459e3ac187b4b5383884fcaa6521dc89acfb69270",
     "sgp_validation.py": "3c763548a1cd9e4d46e518683e2fb45391c367131c2343ad1d6eab64d1525674",
     "shadow_audit.py": "c720f08f96ecae08e6c9be892a2d60cbb784e9f3d93cd05e0bcab71581c2ef40",
     "shadow_diagnostics.py": "287886d15404bf4bd2cf802dc1111f2172ed4f460b8316cdb4a019c5c1278a31",
-    "shadow_evaluation.py": "910fcaebda0c167a2e5ee7335e23d2c232fe4c6694ddaf446ab35106c5e36fe5",
+    "shadow_evaluation.py": "883f8db79d0e8449b3c10a1159cc9d4a75d1c557136236974b3f1ccc8a3438e0",
     "shadow_forecasts.py": "bb12538d7e317d23845bf827b7549e361a260ba2faf267b91b7ddfa39e20acb6",
     "shadow_history.py": "360717d8f05cab2fe6a6261684d0d066b4703d6a7be0549fdc0f146ba36e73fe",
     "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
@@ -1628,22 +1628,22 @@
     "shadow_pilot_evaluation.py": "623580af499c7b1cfd6ab19bf8f857701884530dc97d6198c8ebd9a2d2c2bbde",
     "shadow_recommendation_audit.py": "0ec59942320ef0c9e38b91502b845362f3cad811d0fdfc61680060cb79ec5075",
     "shadow_service.py": "01ab8e03fa1f1de6724d173a9374926b6b50b96a36435289f6ed7d1a65274bdd",
-    "shadow_settlement.py": "75695b342b26fbe9efee5b9fef60319d3280e3f50fb311372f599b8021a457a0",
+    "shadow_settlement.py": "af44b06a517941b717b9053e89c8727c78183c07049d51322cd1df95341ce41c",
     "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
     "verify_automated_research.py": "643415c99c8816898640382cc6fb83f276f89765aa4594deefa12f6566d21ef7",
     "verify_expanded_research.py": "ac7d904e0236d84dd2bc5e96d125771055512bf51d7da79a35c87a67564ebdcb",
     "verify_individual_backtest.py": "69ee6c5215ae3812a1963cd049500aa8aa5dc540f6fe7f28fad2efdff2016b47",
     "verify_shadow_pilot.py": "c310c11611b3518690cede93ebdcf9c73ecb7fe72994910cc1d5e008b4874588",
     "web_assets.py": "907d4c7e19f93ce416746a139d0f5713e4084f47e027b8167e244c4ea9925d8c",
-    "postgame_diagnostics.py": "44ef4b8e402f55ce05ec240b149984e7580cabc8274d581de77e3c5e7a8cdc5d",
-    "postgame_runner.py": "27f3c487256d7e01397b4073ba566a86288a1d51e371f14a37ffee0abde22d83",
+    "postgame_diagnostics.py": "ce99bb5108875a90721ff7628d0750961f02ab849e19b8778971498db310a792",
+    "postgame_runner.py": "93ea42e738b29e518097e0dbb856620a9f2b4db9834b6cefe4a65c1725b9b671",
     "ops/courtside-postgame.service": "f93f603a54ee34f526b0910d0b5e49d19e0e7b672ba9633629e85a58e049f475",
     "ops/courtside-postgame.timer": "56b18e6e3b5734aba817b835e93f9ba7025a0481f273b5e3a2e6bdeb9b009e1f",
-    "betslip_advisor.py": "5dcc70df8c0f2452e809f8cc273750edf59e1018c961366c83bdd1afcf8e38f1",
+    "betslip_advisor.py": "660ead24c89733d62970284b12d333cfcb404444932124430ef8f775b15983b5",
     "advisor_optimizer.mjs": "36cb82b6fec797beaac554acf6bb6619f24e152f06ebd76ee09144f416a5a292",
     "boost_store.py": "ec8cff5f864e595bef21bc89605c48bd5904e0531272f59e478a4240e7c2b7ee",
-    "slate_boost.py": "96c0865d4473c469ae5b2233720992bcd45f52df47f0b1feb316647440365691",
-    "boost_http.py": "904e6bb80771f1d7a053b2cc377236380e5a06ad7433200b73998f82d5fb8b9f",
+    "slate_boost.py": "0a965748daaa13f124ec796d119ca7d9e338bd6db286143b931053fe131ae15e",
+    "boost_http.py": "64648c5e4d7ecb68629b1dfbf8da85cc9e6f23846036e3c82751a4c41c176246",
     "slate_boost_optimizer.mjs": "50ad221873d3cbdfd8b1d800d3233da7b20d517fb67cb57b908d4ffb0085895b",
     "player_identity.py": "ffaab99732ae93096223b3a0f25ef655ad9d88af926682e08f7c4a8a89e4e1d3",
     "market_coverage.py": "894208045c1102c8da622f61b4b654bbe92b0c281b7972c9512b9130afe32de4",
@@ -1655,12 +1655,12 @@
     "tests/test_expanded_research.py": "ec1b0ca32927bf7ffa5b638aea9fdbe7aa5142ee21a0c05ae82c1d3f8c9c5995",
     "tests/test_slate_boost.py": "27481b6801349e4944c286cb9f6966e757136b1396a287238fe3227fb5ab40d8",
     "reports/market-coverage-audit/approved-ingestion-hashes.json": "ee5a5d875ecb2ea9170dddbc0baa39aaf877dfcbbf9b427df1b322f2b8009135",
-    "automatic_parlay.py": "14530eff877c4803e0f6e8ed15138556706e82df2bebacfeaaac15ddb8bb15b4",
+    "automatic_parlay.py": "cc5c4c8b933d6b2e56d8b93f855ab91efc58c96699509fd9effc672a081cbbbb",
     "automatic_http.py": "4ea7d0920994fa5046e88c61647590e7f4fbde6eb86722ed585bfa724c516773",
     "automatic_optimizer.mjs": "2b4f128936e7b1db0d9530ba3e74fefe82bd8bdddcd66afbd6fd9316b172bbf6",
     "tests/test_automatic_parlay.py": "4e107fabcfc9953e2727870b7749db820b1817ae33512ba31b8c5f759f519610",
     "tests/test_automatic_optimizer.mjs": "2a1e7c0d4d82127b830f077be766addb2822312de98f3b814f46a6b44fb19f76",
-    "tests/test_postgame.py": "1c82a124b7f2999020c98957944e50ea23f0b9bc7ceca34de7f1a62a7c77746a",
+    "tests/test_postgame.py": "c8162124e1057ac7a2854f3459a56f2ab9920da49b66390dea7ef5a675f839a5",
     "reports/sgp-optimization-v2/approved-interactive-hashes.json": "8ac019adc590eafe5207ad15fc81bfa8218dd45c7ead56b17fbb845d1cf373d5"
   },
   "interpretation": "ACTIVE requires a verified live reader chain into probabilities, eligibility, optimization or pricing; effect flags distinguish those paths. DATA COLLECTION without a live consumer remains evidence gathering. Registration/storage alone never establishes inference.",
@@ -1831,6 +1831,14 @@
           "current": "ab982878f4188a931304650c4217acb98e08e6078a9ae70ecee656ef1e1975ae"
         }
       }
+    },
+    {
+      "scope": "Connected player research, manual slip replacement and navigation only",
+      "baseCommit": "a91445d67560221a1ae255db167a787a91999b7f",
+      "audit": "docs/connected-research-source-hashes.json",
+      "modelsChanged": false,
+      "ingestionChanged": false,
+      "automaticSelectionChanged": false
     }
   ]
 }

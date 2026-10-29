@@ -11,6 +11,7 @@
     "test_betslip_advisor",
     "test_bonus_bets",
     "test_compact_player_rows",
+    "test_connected_research_audit",
     "test_courtside_replay",
     "test_deployment",
     "test_duplicate_bets",
