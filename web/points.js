@@ -1,3 +1,4 @@
+import {applyResearchSelection,researchSelectionStamp} from './research-selection.mjs';
 import {sweatPlaceholder} from './market-sweat.mjs';
 import {setupMarketSweat} from './market-sweat.js';
 import {slipLegMarkup} from './slip-leg.mjs';
@@ -59,7 +60,7 @@ const reviewingSaved=()=>document.body.dataset.marketReference==='true';
 const category=(metric=options.getState().prop)=>currentBook().categories.find(c=>c.metric===metric);
 const unit=row=>category(row.metric||'PTS')?.short||row.metric;
 const currentProgress=row=>liveProgress(liveGames.get(row.gameId),row);
-const researchLink=(row,label=esc(row.name))=>row.playerId?`<button class="player-research-link" data-profile="${esc(row.playerId)}" data-profile-metric="${esc(row.metric||'PTS')}" data-explorer-game="${esc(row.gameId||'')}" data-explorer-book="${esc(row.book||'')}" title="Research ${esc(row.name)}">${playerAvatar(row,{size:26})}<span class="identity-copy">${label}</span>${teamLogo(row.team,{size:18})}</button><a class="heatmap-shortcut" href="${esc(heatmapURL(row))}" title="Milestone heatmap for ${esc(row.name)}" aria-label="Milestone heatmap for ${esc(row.name)}">▦</a>`:label;
+const researchLink=(row,label=esc(row.name))=>row.playerId?`<button class="player-research-link" data-profile="${esc(row.playerId)}" data-profile-metric="${esc(row.metric||'PTS')}" data-research-target="${esc(row.threshold)}" data-research-contract="${esc(row.id)}" data-explorer-game="${esc(row.gameId||'')}" data-explorer-book="${esc(row.book||'')}" title="Research ${esc(row.name)}">${playerAvatar(row,{size:26})}<span class="identity-copy">${label}</span>${teamLogo(row.team,{size:18})}</button><a class="heatmap-shortcut" href="${esc(heatmapURL(row))}" title="Milestone heatmap for ${esc(row.name)}" aria-label="Milestone heatmap for ${esc(row.name)}">▦</a>`:label;
 function bindResearchLinks(root){
  root.querySelectorAll('[data-profile]').forEach(button=>button.onclick=()=>options.onResearch(button.dataset.profile,button.dataset.profileMetric));
 }
@@ -308,7 +309,7 @@ function renderScopeChooser(){
 }
 function mobileInfo(r){
  const m=r.recommendation;
- return `<p class="mobile-evidence-price">${r.threshold}+ ${esc(unit(r))} · ${esc(price(r))} · ${esc(tier(r)||'Unrated')}</p>`+(m?.status==='ready'?modelDetails(r)+`<p>Season weighting: ${esc(m.priorSeason)} ${pct(m.priorWeight)} · ${esc(m.currentSeason)} ${pct(m.currentWeight)}. ${esc(m.evidence)} evidence.</p>`:`<p>${!r.playerId?'Model estimate unavailable — identity not verified.':m?.status==='loading'?'Estimates are loading.':'Model evidence is unavailable for this milestone.'} Research sample: ${esc(sample(r.season))}.</p>`)+`<p>Price checked ${r.checkedAt?esc(priceTime(r.checkedAt)):'time unavailable'}${!priceAvailable(r)?' · saved price reference':''}. ${r.historyStale?'Saved NBA history. ':''}${esc(currentText(r))}</p>${pregameMarkup(r)}${r.playerId?`<p><button type="button" class="button-outline" data-profile="${esc(r.playerId)}" data-profile-metric="${esc(r.metric||'PTS')}" data-explorer-game="${esc(r.gameId||'')}" data-explorer-book="${esc(r.book||'')}">Open player research</button></p>`:''}`;
+ return `<p class="mobile-evidence-price">${r.threshold}+ ${esc(unit(r))} · ${esc(price(r))} · ${esc(tier(r)||'Unrated')}</p>`+(m?.status==='ready'?modelDetails(r)+`<p>Season weighting: ${esc(m.priorSeason)} ${pct(m.priorWeight)} · ${esc(m.currentSeason)} ${pct(m.currentWeight)}. ${esc(m.evidence)} evidence.</p>`:`<p>${!r.playerId?'Model estimate unavailable — identity not verified.':m?.status==='loading'?'Estimates are loading.':'Model evidence is unavailable for this milestone.'} Research sample: ${esc(sample(r.season))}.</p>`)+`<p>Price checked ${r.checkedAt?esc(priceTime(r.checkedAt)):'time unavailable'}${!priceAvailable(r)?' · saved price reference':''}. ${r.historyStale?'Saved NBA history. ':''}${esc(currentText(r))}</p>${pregameMarkup(r)}${r.playerId?`<p><button type="button" class="button-outline" data-profile="${esc(r.playerId)}" data-profile-metric="${esc(r.metric||'PTS')}" data-research-target="${esc(r.threshold)}" data-research-contract="${esc(r.id)}" data-explorer-game="${esc(r.gameId||'')}" data-explorer-book="${esc(r.book||'')}">Open player research</button></p>`:''}`;
 }
 function renderRanked(){
  if(session().parked){$('points-candidates').innerHTML='';$('points-ranking-note').textContent='';$('points-scan-summary').textContent='';$('points-candidate-count').textContent='0';$('points-candidate-hint').hidden=true;$('points-candidate-controls').hidden=true;parlayLab?.sync();return;}
@@ -391,6 +392,11 @@ function renderSlip(){
  renderGoal();
  syncBetLogButton();
  $('points-slip-count').textContent=legs.length;
+ let exposure=document.getElementById('slip-shared-exposure');
+ if(!exposure){exposure=document.createElement('p');exposure.id='slip-shared-exposure';exposure.className='note';$('points-slip-legs').after(exposure);}
+ const counts=new Map();for(const leg of legs){if(!leg.playerId)continue;const k=leg.gameId+'|'+leg.playerId;const item=counts.get(k)||{name:leg.name,n:0};item.n++;counts.set(k,item);}
+ const repeated=[...counts.values()].filter(x=>x.n>1);exposure.hidden=!repeated.length;exposure.textContent=repeated.length?repeated.map(x=>x.name+' · '+x.n+' legs').join('; ')+'. These legs share playing-time and availability risk; their outcomes are not independent.':'';
+
  const statuses=legs.map(leg=>priceStatus(leg)),groups=new Set(legs.map(priceGroup));
  const checkFailed=[...slipPriceErrors].some(id=>groups.has(id)),saved=checkFailed||statuses.some(status=>status!=='current');
  const stamps=legs.map(priceTimestamp).filter(Number.isFinite);
@@ -649,3 +655,30 @@ export function copyBoostToSlip(selected,p){
  boostCapMeta=p.bonusCap==null?null:{cap:p.bonusCap,percent:p.boostPercent,ticketId:ticketIdentity(legs)};
  remember();render();renderSlip();
 }
+
+// The parent controller re-reads the authoritative offer before an explicit research action.
+// Never trust an iframe-supplied row or use a research estimate to choose a selection.
+let researchActionBusy=false;
+document.addEventListener('courtside:research-select',async event=>{
+ const request=event.detail;if(!request||typeof request.reply!=='function')return;
+ if(!options?.getState){request.reply({ok:false,error:'Odds are still loading. Reopen research when the grid is ready.'});return;}
+ if(researchActionBusy){request.reply({ok:false,error:'A slip change is already being checked.'});return;}
+ researchActionBusy=true;
+ const originalBook=activeBook,stamp=researchSelectionStamp(legs),state={...options.getState()};
+ try{
+  const {game,book,metric,id,replaceId,american,decimal}=request;
+  if(!/^\d{10}$/.test(game)||book!==originalBook||!CORE_METRICS.includes(metric)||typeof id!=='string'||id.length>120)throw Error('Reopen this leg from the current sportsbook.');
+  const response=await fetch('/api/prop-board?'+new URLSearchParams({game,book,metric,season:state.season,type:state.type}),{signal:AbortSignal.timeout(15000)});
+  const data=await response.json();
+  if(!response.ok||data.refreshError||data.game?.id!==game||data.book!==book||data.metric!==metric||!['ready','partial'].includes(data.status))throw Error('Current prices are not ready. Your slip has not changed.');
+  if(!request.isCurrent?.()||activeBook!==originalBook||researchSelectionStamp(legs)!==stamp)throw Error('Your slip changed during this check. Reopen research to continue.');
+  const row=(data.rows||[]).find(r=>r.id===id&&r.metric===metric);
+  if(!row||![row.american,row.decimal,american,decimal].every(v=>typeof v==='number'&&Number.isFinite(v))||row.american!==american||Math.abs(row.decimal-decimal)>1e-9)throw Error('The price changed. Refresh this research view and review the new price.');
+  const current=withPregame({...row,startsAt:data.game?.startsAt,gameStatus:data.game?.status,gameLabel:row.gameLabel||[data.game?.away?.abbreviation,data.game?.home?.abbreviation].join(' @ ')});
+  const next=applyResearchSelection({legs,book:originalBook,gameId:game,game:data.game,replaceId,row:current});
+  legs=next;quoted='';quoteMeta=null;quoteNeedsCheck=false;$('ticket-quote').value='';remember();render();renderSlip();
+  const message=replaceId?'Leg replaced. The previous full-ticket quote was cleared.':'Leg added to My Slip.';
+  options.notify(message);request.reply({ok:true,message});
+ }catch(error){request.reply({ok:false,error:error.message||'Could not verify the selection. Your slip is unchanged.'});}
+ finally{researchActionBusy=false;}
+});

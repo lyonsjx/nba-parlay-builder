@@ -45,7 +45,7 @@ function setupResearchSections(main){
 }
 // Keep the owning select and its change contract; offer stat choices as chips.
 function statChoices(){
- for(const select of document.querySelectorAll('#gl-add-metric,#gl-metric,#pr-stat,.pg-leg-controls select[data-edit="metric"]')){
+ for(const select of document.querySelectorAll('#points-scope,#gl-add-metric,#gl-metric,#pr-stat,.pg-leg-controls select[data-edit="metric"]')){
   let group=select.nextElementSibling;
   if(!group?.classList.contains('ui-stat-chips')){
    const label=select.closest('label')?.cloneNode(true);label?.querySelectorAll('select').forEach(n=>n.remove());

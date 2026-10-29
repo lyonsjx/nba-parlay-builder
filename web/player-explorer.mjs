@@ -2,9 +2,15 @@ export const METRICS={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'Threes'};
 export function explorerURL(player={},base=typeof location==='undefined'?'https://courtside.invalid/':location.href){
  const old=new URL(base,'https://courtside.invalid'),q=old.searchParams,id=String(player.playerId??player.id??'');
  if(!/^\d{1,8}$/.test(id))return '';
+ q.delete('playerDetail');
  const book=player.book||q.get('book')||'fanduel',game=String(player.gameId||q.get('game')||'');
  const params=new URLSearchParams({player:id,book:['fanduel','bet365'].includes(book)?book:'fanduel',metric:METRICS[player.metric]?player.metric:METRICS[q.get('prop')]?q.get('prop'):'PTS',return:old.pathname+old.search+old.hash});
  if(/^\d{10}$/.test(game))params.set('game',game);
+ const threshold=Number(player.threshold);
+ if(Number.isInteger(threshold)&&threshold>0&&threshold<=150)params.set('target',String(threshold));
+ if(player.id&&String(player.id).includes(':'))params.set('contract',String(player.id));
+ if(player.fromSlip){params.set('from','slip');if(player.id)params.set('replace',String(player.id));}
+ if(player.compare)params.set('mode','compare');
  return '/player-explorer.html?'+params;
 }
 export function uniqueGames(current=[],previous=[]){const seen=new Set();return [...current,...previous].filter(g=>{if(seen.has(g.id))return false;seen.add(g.id);return true;}).sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)));}
@@ -26,4 +32,4 @@ export function displayPriceState(row,game,now=Date.now()){
  return now>=tip?'in-play':row.priceState;
 }
 
-export function buttonResearchURL(dataset,base){return explorerURL({playerId:dataset.profile||dataset.research,metric:dataset.profileMetric,gameId:dataset.explorerGame,book:dataset.explorerBook},base);}
+export function buttonResearchURL(dataset,base){return explorerURL({playerId:dataset.profile||dataset.research,metric:dataset.profileMetric,gameId:dataset.explorerGame,book:dataset.explorerBook,threshold:dataset.researchTarget,id:dataset.researchContract,fromSlip:dataset.researchFrom==='slip',compare:dataset.researchCompare==='true'},base);}

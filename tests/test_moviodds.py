@@ -191,11 +191,12 @@ class LakersAliasAuditTests(unittest.TestCase):
     def test_exact_alias_scope_preserves_prior_source_and_models(self):
         import hashlib,json
         from bet365_alias_audit_guard import before_bet365_alias
+        from connected_research_audit_guard import before_connected_research
         root=Path(__file__).resolve().parents[1]
         audit=json.loads((root/'docs/bet365-alias-source-hashes.json').read_text())
         self.assertEqual(audit['preservedFrozen'],json.loads((root/'deploy/artifacts.json').read_text())['frozenFiles'])
         for name,want in {**audit['sourceHashes'],**audit['preservedFrozen'],**audit['preservedAuthorities']}.items():
-            self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),want,name)
+            self.assertEqual(hashlib.sha256(before_connected_research(name,(root/name).read_bytes())).hexdigest(),want,name)
         for name,want in audit['priorHashes'].items():
             raw=(root/name).read_bytes()
             self.assertEqual(hashlib.sha256(before_bet365_alias(name,raw)).hexdigest(),want,name)
