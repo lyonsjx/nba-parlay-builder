@@ -503,5 +503,284 @@ class StratifiedMinutesTests(unittest.TestCase):
             self.assertTrue(np.all(np.diff(probabilities(model,xx))>0))
 
 
+class LabCalibrationSetupTests(unittest.TestCase):
+    def fixture(self, day='2026-12-02', role='primary', book='fanduel'):
+        from copy import deepcopy
+        from lab_calibration import policy, REQUIRED_SOURCES
+        from selected_trial import fingerprint
+        rules=deepcopy(policy());rules['datePlanConfirmed']=True
+        hashes={name:'verified-source' for name in REQUIRED_SOURCES}
+        now=day+'T22:00:00Z';tip=day+'T23:00:00Z';gid='0022601001'
+        legs=[{'id':str(i),'gameId':gid,'playerId':str(i),'metric':'PTS','threshold':10,
+               'startsAt':tip,'checkedAt':now,'updatedAt':now,'identityStatus':'verified',
+               'book':book,'gameStatus':1,'recommendation':{'version':'season-blend-v1',
+               'asOfDate':day,'status':'ready','eligible':True,'estimatedHit':80}} for i in (1,2,3)]
+        p={'id':'sample-'+book,'slate':day,'book':book,'selection':role,'legs':legs,
+           'capturedAt':now,'predictedAt':now,'eligible':True,
+           'cohort':{'captureSource':'lab-calibration-defaults-v1','sourceHashes':hashes,
+                     'settingsSha256':fingerprint(rules['settings'])},
+           'baseline':{'modelId':'season-blend-v1','probabilities':[.8]*3,'probability':.8**3}}
+        r={'eligible':True,'committedAt':now,'earliestTipoff':tip}
+        return p,r,rules,hashes
+
+    def label(self,p):
+        return {'status':'lost','outcome':0,'legs':[{'id':l['id'],'status':'won' if i else 'lost'} for i,l in enumerate(p['legs'])]}
+
+    def test_protected_game_uses_real_tipoff_date_and_never_queries_labels(self):
+        from lab_calibration import audit_records
+        p,r,rules,hashes=self.fixture('2026-10-28');p['slate']='2026-10-26'
+        def forbidden(_):raise AssertionError('Protected label was accessed')
+        rows,excluded,_=audit_records([(p,r)],forbidden,rules,hashes)
+        self.assertFalse(rows);self.assertEqual(excluded,{'protected_evaluation_game':1})
+
+    def test_current_lab_reserved_records_are_not_relabelled_development(self):
+        from lab_calibration import eligibility
+        p,r,rules,hashes=self.fixture('2026-11-30')
+        p['cohort']['captureSource']='selected-game-lab-v1'
+        with self.assertRaisesRegex(ValueError,'protected_evaluation_game'):eligibility(p,r,rules,hashes)
+
+    def test_old_optimizer_and_changed_sources_are_rejected(self):
+        from copy import deepcopy
+        from lab_calibration import eligibility
+        p,r,rules,hashes=self.fixture('2026-10-24');p['cohort']['captureSource']='older-exact'
+        with self.assertRaisesRegex(ValueError,'different_selector_population'):eligibility(p,r,rules,hashes)
+        p,r,rules,hashes=self.fixture();p=deepcopy(p);p['cohort']['sourceHashes']['recommendations.py']='changed'
+        with self.assertRaisesRegex(ValueError,'changed_selector_source'):eligibility(p,r,rules,hashes)
+
+    def test_receipts_prices_product_and_timezone_are_enforced(self):
+        from copy import deepcopy
+        from lab_calibration import eligibility
+        p,r,rules,hashes=self.fixture()
+        self.assertEqual(eligibility(p,r,rules,hashes),'leg')
+        for modify,reason in [
+            (lambda a,b:b.update(committedAt=a['legs'][0]['startsAt']),'invalid_or_late_receipt'),
+            (lambda a,b:a['legs'][0].update(checkedAt='2026-12-02T21:00:00Z'),'stale_or_future_price'),
+            (lambda a,b:a['baseline'].update(probability=.9),'baseline_product_mismatch'),
+            (lambda a,b:a['legs'][0].update(startsAt='2026-12-02T23:00:00'),'timezone_required')]:
+            a,b=deepcopy(p),deepcopy(r);modify(a,b)
+            with self.assertRaisesRegex(ValueError,reason):eligibility(a,b,rules,hashes)
+
+    def test_future_dates_require_confirmation_and_same_population(self):
+        from lab_calibration import eligibility
+        p,r,rules,hashes=self.fixture();rules['datePlanConfirmed']=False
+        with self.assertRaisesRegex(ValueError,'dates_unconfirmed'):eligibility(p,r,rules,hashes)
+        rules['datePlanConfirmed']=True;p['cohort']['captureSource']='selected-game-lab-v1'
+        with self.assertRaisesRegex(ValueError,'different_collection_population'):eligibility(p,r,rules,hashes)
+
+    def test_cross_book_duplicates_do_not_expand_training_sample(self):
+        from lab_calibration import audit_records
+        p,r,rules,hashes=self.fixture();q,s,_,_=self.fixture(book='bet365')
+        calls=[]
+        rows,excluded,_=audit_records([(p,r),(q,s)],lambda p:(calls.append(p['id']) or self.label(p)),rules,hashes)
+        self.assertEqual(len(rows),1);self.assertEqual(len(calls),1)
+        self.assertEqual(excluded,{'duplicate_contract_set_across_books_or_snapshots':1})
+
+    def test_unfinished_or_dnp_is_not_a_training_loss(self):
+        from lab_calibration import audit_records
+        p,r,rules,hashes=self.fixture()
+        rows,excluded,_=audit_records([(p,r)],lambda p:{'status':'ungradable','outcome':None},rules,hashes)
+        self.assertFalse(rows);self.assertEqual(excluded,{'ungradable_or_unfinished':1})
+
+    def test_many_overlapping_rows_cannot_satisfy_game_date_floors(self):
+        from lab_calibration import training_support
+        from lab_calibration_model import fit
+        p,r,rules,_=self.fixture()
+        rows=[{'payload':p,'receipt':r,'period':'leg','settlement':self.label(p)}]*1000
+        result=training_support(rows,rules)
+        self.assertEqual(result['counts']['leg']['contracts'],3)
+        self.assertEqual(result['counts']['leg']['games'],1)
+        self.assertFalse(result['trainable'])
+        with self.assertRaisesRegex(ValueError,'insufficient_training_support'):fit(rows,rules)
+
+    def test_leg_model_moves_overconfident_synthetic_forecasts_down(self):
+        from lab_calibration_model import fit_offset,leg_features,leg_probabilities,LEG_FEATURES
+        p,_,_,_=self.fixture();legs=p['legs']*100
+        offset,X=leg_features(legs);y=np.array([0,1]*150)
+        m=fit_offset(offset,X,y,np.ones(300)/300,1.0);m['features']=list(LEG_FEATURES)
+        q=leg_probabilities(m,legs)
+        self.assertTrue(np.all(q<.8));self.assertTrue(np.all(q>.5))
+        self.assertLess(np.mean((q-y)**2),np.mean((.8-y)**2))
+        with self.assertRaisesRegex(ValueError,'unregistered_penalty'):fit_offset(offset,X,y,np.ones(300)/300,.1)
+
+    def test_model_monotonicity_and_joint_probability_bounds(self):
+        from copy import deepcopy
+        from lab_calibration_model import LEG_FEATURES,TICKET_FEATURES,predict,leg_probabilities
+        p,_,_,_=self.fixture();model={'leg':{'features':list(LEG_FEATURES),'coefficients':[-.2,0,0,0,0]},
+                                   'ticket':{'features':list(TICKET_FEATURES),'coefficients':[100,0,0,0]}}
+        v=predict(model,p['legs'],'primary');self.assertLessEqual(v['probability'],min(v['legProbabilities']))
+        model['ticket']['coefficients'][0]=-100;v=predict(model,p['legs'],'primary')
+        self.assertGreaterEqual(v['probability'],max(0,sum(v['legProbabilities'])-len(p['legs'])+1))
+        model['leg']['coefficients'][1]=-2
+        with self.assertRaisesRegex(ValueError,'non_monotone'):leg_probabilities(model['leg'],p['legs'])
+
+    def test_outside_or_unconfirmed_window_never_copies_production(self):
+        from unittest.mock import patch
+        from lab_calibration_trial import run
+        from lab_calibration import ROOT
+        p,r,rules,_=self.fixture();rules['datePlanConfirmed']=False
+        target=ROOT/'reports/probability-repair/lab-calibration-v1/test-not-created'
+        with patch('lab_calibration_trial.validate_registration',return_value={'policy':rules}),patch('lab_calibration_trial.pull') as pull:
+            result=run(target);self.assertEqual(result['status'],'DATES_UNCONFIRMED');pull.assert_not_called()
+
+    def test_new_experiment_cannot_write_inside_old_trial(self):
+        from lab_calibration import ROOT,safe_output
+        with self.assertRaisesRegex(ValueError,'separate_lab_research_output_required'):
+            safe_output(ROOT/'reports/probability-repair/whole-slate-v1/trial')
+
+    def capture_fixture(self, root, name='first'):
+        from datetime import datetime, timezone
+        from lab_calibration import sha
+        p,_,rules,hashes=self.fixture()
+        now=datetime(2026,12,2,22,tzinfo=timezone.utc)
+        _,schedule,game,rows,detail=WholeSlateTrialTests().fixture()
+        game['startsAt']=p['legs'][0]['startsAt']
+        schedule.update(date=p['slate'],fetchedAt=now.isoformat())
+        for row in rows:
+            row.update(startsAt=game['startsAt'],checkedAt=now.isoformat(),updatedAt=now.isoformat())
+            row['recommendation']['asOfDate']=p['slate']
+        detail['checkedAt']=now.isoformat();detail['board']['date']=p['slate']
+        output=Path(root)/'runs'/name;snapshot=output/'snapshot';snapshot.mkdir(parents=True)
+        (snapshot/'schedule.json').write_text(json.dumps(schedule));(snapshot/'evidence.json').write_text('[]')
+        with sqlite3.connect(snapshot/'research.sqlite3') as db:
+            db.execute('CREATE TABLE boards(payload TEXT)');db.execute('CREATE TABLE final_games(game_id TEXT,payload TEXT)')
+            db.execute('INSERT INTO boards VALUES(?)',(json.dumps(detail),))
+        manifest={'slate':p['slate'],'createdAt':now.isoformat(),'sourceHashes':hashes,
+                  'counts':{'boards':1,'final_games':0},
+                  'files':{f.name:sha(f) for f in snapshot.iterdir()}}
+        (snapshot/'manifest.json').write_text(json.dumps(manifest))
+        registration={'registeredAt':'2026-12-01T00:00:00Z','policy':rules,'selectorSources':hashes}
+        return now,output,registration
+
+    def capture_dependencies(self, stack):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import lab_calibration_trial as trial
+        # The real pool, Node Lab selector, ticket validator, SQLite extract
+        # verifier and receipts run; these prevalidated comparator/history
+        # fixtures do not stand in for a scientific prediction-quality check.
+        for name,value in [('load_minutes',lambda _:({},{})),('load_selected',lambda _:({},{})),
+                           ('MinutesChallenger',lambda:SimpleNamespace(model={})),
+                           ('ticket_rows',lambda rows,*args:rows),
+                           ('leg_forecast',lambda *args:{'missing':{}})]:
+            stack.enter_context(patch.object(trial,name,value))
+
+    def test_real_lab_capture_receipts_idempotence_and_input_tampering(self):
+        from contextlib import ExitStack
+        from lab_calibration_trial import capture_snapshot,batches
+        with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
+            self.capture_dependencies(stack)
+            now,output,registration=self.capture_fixture(root)
+            coverage=capture_snapshot(root,output,registration,clock=lambda:now)
+            self.assertEqual(coverage[0]['status'],'captured')
+            self.assertEqual(coverage[1]['status'],'not_captured')
+            stored=batches(root,registration);self.assertEqual(len(stored),1)
+            self.assertTrue(stored[0][0]['tickets'])
+            _,second,_=self.capture_fixture(root,'second')
+            repeated=capture_snapshot(root,second,registration,clock=lambda:now)
+            self.assertEqual(repeated[0]['status'],'already_captured')
+            self.assertEqual(len(batches(root,registration)),1)
+            (output/'snapshot/manifest.json').write_text('{}')
+            with self.assertRaisesRegex(ValueError,'capture_identity_or_chronology'):batches(root,registration)
+
+    def test_solver_finishing_after_tipoff_cannot_create_a_forecast(self):
+        from contextlib import ExitStack
+        from datetime import timedelta
+        from lab_calibration_trial import capture_snapshot,batches
+        with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
+            self.capture_dependencies(stack)
+            now,output,registration=self.capture_fixture(root)
+            ticks=iter([now,now,now+timedelta(hours=1)])
+            coverage=capture_snapshot(root,output,registration,clock=lambda:next(ticks,now+timedelta(hours=1)))
+            self.assertIn('invalid_or_late_receipt',coverage[0]['reason'])
+            self.assertFalse(batches(root,registration))
+
+    def test_missing_history_prevents_silent_selected_population_change(self):
+        from contextlib import ExitStack
+        from unittest.mock import patch
+        from lab_calibration_trial import capture_snapshot,batches
+        with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
+            self.capture_dependencies(stack)
+            stack.enter_context(patch('lab_calibration_trial.leg_forecast',return_value={'missing':{'history':'future_history'}}))
+            now,output,registration=self.capture_fixture(root)
+            coverage=capture_snapshot(root,output,registration,clock=lambda:now)
+            self.assertFalse(batches(root,registration))
+            self.assertEqual(coverage[0]['reason'],'selected_history_unavailable: future_history')
+
+    def test_holdout_can_be_captured_but_never_admitted_for_training(self):
+        from lab_calibration import eligibility,audit_records
+        p,r,rules,hashes=self.fixture('2027-01-02')
+        self.assertEqual(eligibility(p,r,rules,hashes,allow_holdout=True),'holdout')
+        def forbidden(_):raise AssertionError('Holdout outcome requested by training')
+        rows,excluded,_=audit_records([(p,r)],forbidden,rules,hashes)
+        self.assertFalse(rows);self.assertEqual(excluded,{'outside_development_period':1})
+
+    def test_marginal_slices_do_not_count_shared_legs_as_new_observations(self):
+        from copy import deepcopy
+        from lab_calibration_trial import marginal_report
+        p,_,_,_=self.fixture();p['candidate']={'legProbabilities':[.7]*3}
+        q=deepcopy(p);q['selection']='alternative'
+        report=marginal_report([(p,self.label(p)),(q,self.label(q))])
+        self.assertEqual(report['overall']['contracts'],3)
+        self.assertEqual(report['overall']['games'],1)
+        self.assertEqual(report['slices']['stat']['PTS']['contracts'],3)
+        self.assertEqual(report['slices']['role']['unknown']['contracts'],3)
+
+    def test_fit_stages_are_disjoint_and_artifact_cannot_activate_production(self):
+        from copy import deepcopy
+        from lab_calibration_model import fit,predict
+        p,r,rules,_=self.fixture();admitted=[]
+        rules['minimumTraining']={'leg':{'contracts':3,'games':1,'dates':1,'wins':1,'losses':1},
+                                 'ticketEachRole':{'tickets':2,'games':2,'dates':2,'wins':1,'losses':1}}
+        admitted.append({'payload':p,'receipt':r,'period':'leg','settlement':self.label(p)})
+        for i,day in enumerate(('2026-12-17','2026-12-18')):
+            for role in ('primary','alternative'):
+                q,s,_,_=self.fixture(day,role)
+                for leg in q['legs']:leg['gameId']=f'002260100{i+2}'
+                outcome=self.label(q);outcome['outcome']=i
+                admitted.append({'payload':q,'receipt':s,'period':'ticket','settlement':outcome})
+        model=fit(admitted,rules)
+        self.assertFalse(model['productionActive']);self.assertFalse(model['promotionAllowed'])
+        self.assertLess(model['lastLegDate'],model['firstTicketDate'])
+        self.assertTrue(0<predict(model,p['legs'],'primary')['probability']<1)
+        changed=deepcopy(admitted)
+        for leg in changed[0]['payload']['legs']:leg['startsAt']='2026-12-18T23:00:00Z'
+        with self.assertRaisesRegex(ValueError,'stages_overlap'):fit(changed,rules)
+
+    def test_evaluation_retains_missing_support_and_separates_primary_alternatives(self):
+        from copy import deepcopy
+        from datetime import datetime,timezone
+        from unittest.mock import patch
+        from contextlib import ExitStack
+        import lab_calibration_trial as trial
+        from lab_calibration_model import LEG_FEATURES,TICKET_FEATURES,predict
+        p,_,rules,_=self.fixture('2027-01-02')
+        model={'leg':{'features':list(LEG_FEATURES),'coefficients':[-.2,0,0,0,0]},
+               'ticket':{'features':list(TICKET_FEATURES),'coefficients':[0,0,0,0]}}
+        p.update(candidate=predict(model,p['legs'],'primary'),candidateArtifactSha256='frozen',
+                 comparators={'production':.8**3,'minutes-support-v3':.7**3,'selected-calibration-v3':.6**3})
+        alternative=deepcopy(p);alternative['selection']='alternative'
+        missing=deepcopy(p);missing['candidate']=None
+        for leg in missing['legs']:leg['gameId']='0022601002'
+        data=[({'phase':'holdout','tickets':[p,alternative,missing,p]}, {})]
+        box={'id':p['legs'][0]['gameId'],'status':3,'players':{
+            l['playerId']:{'played':True,'statistics':{'points':12}} for l in p['legs']}}
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+            path=Path(folder)
+            with sqlite3.connect(path/'research.sqlite3') as db:
+                db.execute('CREATE TABLE final_games(game_id TEXT,payload TEXT)')
+                db.execute('INSERT INTO final_games VALUES(?,?)',(box['id'],json.dumps(box)))
+            for name,value in [('safe_output',lambda p:Path(p)),('validate_registration',lambda p:{'policy':rules}),
+                ('verify',lambda p:{}),('load_candidate',lambda *a:(model,{'artifactSha256':'frozen','frozenAt':'2027-01-01T12:00:00Z'})),
+                ('batches',lambda *a:data)]:stack.enter_context(patch.object(trial,name,value))
+            result=trial.evaluate(path,path,clock=lambda:datetime(2027,1,3,tzinfo=timezone.utc))
+            self.assertEqual(result['primaryEvidence']['primaryTickets'],1)
+            self.assertEqual(result['comparisons']['alternative']['production']['paired'],1)
+            self.assertEqual(result['modeledPrimaryCoverage'],.5)
+            self.assertIn('labels_not_mature',result['blockers'])
+            self.assertIn('fixed_holdout_not_complete',result['blockers'])
+            self.assertFalse(result['promotionAllowed'])
+            self.assertEqual(result['selectedMarginals']['overall']['contracts'],3)
+
+
 if __name__ == '__main__':
     unittest.main()
