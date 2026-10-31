@@ -6,6 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 def before_connected_research(rel, raw):
+    from mobile_navigation_audit_guard import before_mobile_navigation
+    raw = before_mobile_navigation(rel, raw)
     audit = json.loads((ROOT / 'docs/connected-research-source-hashes.json').read_text())
     if rel not in audit['sourceReversals']:
         return raw

@@ -41,6 +41,19 @@ const research=page=>page.frameLocator('#player-research-dialog iframe');
 const openResearch=async(page,selector)=>{await page.locator(selector).first().click();await research(page).locator('#pe-profiles .research-player').first().waitFor();return research(page);};
 const stored=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('courtside-book-drafts-v1')).fanduel);
 const shot=(page,name)=>page.screenshot({path:path.join(out,name+'.png'),animations:'disabled'});
+const mobileGeometry=page=>page.evaluate(()=>{
+ const shell=document.querySelector('.mobile-shell'),nav=shell.querySelector('.mobile-nav'),box=shell.getBoundingClientRect(),style=getComputedStyle(shell),navBox=nav.getBoundingClientRect();
+ return {top:box.top,bottom:box.bottom,height:box.height,visibleBottom:(visualViewport?.offsetTop||0)+(visualViewport?.height||innerHeight),navTop:navBox.top,navBottom:navBox.bottom,navHeight:navBox.height,paddingBottom:parseFloat(style.paddingBottom),border:parseFloat(style.borderTopWidth),reserved:parseFloat(getComputedStyle(document.body).paddingBottom),width:navBox.width,links:[...nav.children].map(a=>{const r=a.getBoundingClientRect();return {x:r.x,width:r.width,height:r.height,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===a};}),overflow:document.documentElement.scrollWidth>innerWidth+1};
+});
+const docked=async page=>{
+ await page.waitForFunction(()=>Math.abs(document.querySelector('.mobile-shell').getBoundingClientRect().bottom-((visualViewport?.offsetTop||0)+(visualViewport?.height||innerHeight)))<2,undefined,{timeout:2000});
+ const g=await mobileGeometry(page);
+ assert.ok(Math.abs(g.bottom-g.visibleBottom)<2,'navigation must follow the visible viewport bottom');
+ assert.ok(Math.abs(g.height-g.navHeight-g.paddingBottom-g.border)<2,'no unexplained empty navigation band');
+ assert.ok(g.reserved>=g.height-1,'last content can scroll clear of the navigation');
+ assert.ok(g.links.every(a=>a.height>=44&&a.hit),'every destination is reachable by touch');
+ assert.equal(g.overflow,false);
+};
 const launch=async(engine)=>engine==='webkit'?playwright.webkit.launch({headless:true}):playwright.chromium.launch({headless:true,executablePath:process.env.COURTSIDE_CHROMIUM||'/Users/jameslyons/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
@@ -53,6 +66,41 @@ const launch=async(engine)=>engine==='webkit'?playwright.webkit.launch({headless
    const original=rows.find(r=>r.playerId==='102'&&r.metric==='AST'&&r.threshold===2),other=rows.find(r=>r.playerId==='101'&&r.metric==='REB'&&r.threshold===6);
    await page.addInitScript(({original,other})=>{if(window===window.top)localStorage.setItem('courtside-book-drafts-v1',JSON.stringify({fanduel:{legs:[other,original],quoted:'+500',stake:'25'}}));},{original,other});
    await page.goto(base+`/?game=${gid}&book=fanduel&prop=PTS&season=2026-27&view=builder`);await page.locator('[data-point]').first().waitFor();
+   if(viewport.width<768){
+    await check(tag+' three navigation destinations use the full width',async()=>{
+     const g=await mobileGeometry(page);
+     assert.equal(g.links.length,3);
+     assert.ok(g.links.every(a=>Math.abs(a.width-(g.width-6)/3)<2),'three equal columns without unused destinations');
+    });
+    await check(tag+' mobile navigation docks through scroll, resize and viewport recovery',async()=>{
+     for(const size of [{width:320,height:640},{width:390,height:844},{width:430,height:932},viewport]){
+      await page.setViewportSize(size);
+      for(const y of [0,350,100000]){await page.evaluate(y=>scrollTo(0,y),y);await docked(page);}
+     }
+     // Desktop WebKit cannot display an iOS keyboard. Inject the API signals,
+     // keeping this coverage distinct from an actual physical-device check.
+     await page.evaluate(()=>{
+      Object.defineProperty(visualViewport,'height',{configurable:true,value:520});
+      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:40});
+      visualViewport.dispatchEvent(new Event('resize'));
+     });
+     await docked(page);await shot(page,tag+'-nav-reduced-viewport');
+     await page.evaluate(()=>{
+      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:75});
+      visualViewport.dispatchEvent(new Event('scroll'));
+     });
+     await docked(page);
+     await page.evaluate(()=>{delete visualViewport.height;delete visualViewport.offsetTop;dispatchEvent(new Event('pageshow'));});
+     await docked(page);
+     await page.locator('.mobile-nav [data-mobile-section="slip"]').click();
+     await page.locator('.points-slip input').first().focus();
+     assert.equal(await page.locator('.mobile-shell').isVisible(),false);
+     await page.locator('.mobile-slip-close').click();await docked(page);
+     await page.setViewportSize({width:812,height:375});assert.equal(await page.locator('.mobile-shell').isVisible(),false);
+     await page.setViewportSize(viewport);await docked(page);await shot(page,tag+'-nav-restored');
+    });
+   }
+   if(process.env.COURTSIDE_NAV_ONLY){await context.close();continue;}
    await check(tag+' grid → research → Back preserves context and scroll',async()=>{
     assert.equal(await page.locator('.mobile-nav a').count(),3);
     await page.locator('#points-grid-wrap').evaluate(el=>{el.scrollLeft=150;el.scrollIntoView({block:'center'});});const pos=await page.evaluate(()=>({y:scrollY,x:document.querySelector('#points-grid-wrap').scrollLeft}));
