@@ -247,12 +247,12 @@ except Exception as error:RESEARCH_ERROR=str(error)
 
 # Interactive discovery/search is isolated from the versioned automated cohort.
 from parlay_service import ParlayService,shared_board_loader
-def interactive_priors(day,book):
+def interactive_priors(day,book,game_id=None):
     prior={}
     if RESEARCH:
         with RESEARCH.state.store.connect() as db:
             from market_snapshot_reader import research_boards
-            saved=research_boards(db,day,book)
+            saved=research_boards(db,day,book,game_id)
         for record in saved:
             detail=json.loads(record[0]);board=detail.get('board')
             if board:
@@ -262,7 +262,7 @@ def interactive_priors(day,book):
     from points_feed import JOBS,JOBS_LOCK,snapshot
     with JOBS_LOCK:
         for b in JOBS.values():
-            if b.get('date')==day and b.get('book')==book:
+            if b.get('date')==day and b.get('book')==book and (game_id is None or b.get('game',{}).get('id')==game_id):
                 prior.setdefault((b['game']['id'],b['metric']),[]).append(snapshot(b))
     return prior
 def interactive_node():
@@ -270,7 +270,7 @@ def interactive_node():
     node=RESEARCH.state.settings()['config']['nodePath'] if RESEARCH else shutil.which('node')
     if not node or not Path(node).is_file():raise RuntimeError('Interactive Node runtime is unavailable')
     return node
-PARLAY=ParlayService(fetch_tonight,shared_board_loader(fetch_game_roster,fetch_log),interactive_priors,interactive_node,evidence_loader=COMPATIBILITY.list,on_ready=lambda job:EXACT_SHADOW.capture(job) if EXACT_SHADOW else {'status':'unavailable','error':EXACT_SHADOW_ERROR})
+PARLAY=ParlayService(fetch_tonight,shared_board_loader(fetch_game_roster,fetch_log),interactive_priors,interactive_node,evidence_loader=COMPATIBILITY.list,on_ready=lambda job:EXACT_SHADOW.capture(job) if EXACT_SHADOW else {'status':'unavailable','error':EXACT_SHADOW_ERROR},scoped_prior_loader=interactive_priors)
 
 
 MODEL_HEALTH=None

@@ -100,9 +100,10 @@ def shared_board_loader(roster_loader,log_loader):
     return load
 
 class ParlayService:
-    def __init__(self,schedule_loader,scanner,prior_loader,node_path,optimizer=node_optimize,clock=utc,scan_timeout=90,discovery_timeout=180,on_ready=None,evidence_loader=None):
+    def __init__(self,schedule_loader,scanner,prior_loader,node_path,optimizer=node_optimize,clock=utc,scan_timeout=90,discovery_timeout=180,on_ready=None,evidence_loader=None,scoped_prior_loader=None):
         self.context=lambda row,game=None:row;self.schedule=schedule_loader;self.scanner=scanner;self.prior=prior_loader;self.node=node_path;self.optimizer=optimizer;self.clock=clock;self.scan_timeout=scan_timeout
         self.lock=threading.RLock();self.jobs={};self.cache={};self.active=None;self.discovery_timeout=discovery_timeout;self.on_ready=on_ready;self.evidence=evidence_loader or (lambda book,game:[])
+        self.scoped_prior=scoped_prior_loader
     def submit(self,data):
         c=validate(data);fingerprint=hashlib.sha256(json.dumps(c,sort_keys=True).encode()).hexdigest()
         with self.lock:

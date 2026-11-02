@@ -90,6 +90,32 @@ class DiagnosticsTests(unittest.TestCase):
   r=d.report();self.assertEqual(len(r['events']),100);self.assertNotIn('private',json.dumps(r));self.assertEqual(r['endpoints']['/api/example']['failures'],150)
 
 class LatestMarkets(unittest.TestCase):
+ def test_selected_game_read_is_bounded_by_current_runs_and_preserves_latest(self):
+  import sqlite3
+  from market_snapshot_reader import research_boards
+  with sqlite3.connect(':memory:') as db:
+   db.executescript('''CREATE TABLE research_runs(id TEXT PRIMARY KEY,slate TEXT);
+    CREATE TABLE research_scans(run_id TEXT,game_id TEXT,book TEXT,metric TEXT,checked_at TEXT,payload TEXT,
+     PRIMARY KEY(run_id,game_id,book,metric));''')
+   db.executemany('INSERT INTO research_runs VALUES(?,?)',[('archive','2026-10-24'),('first','2026-10-25'),('last','2026-10-25')])
+   db.executemany('INSERT INTO research_scans VALUES(?,?,?,?,?,?)',
+    [('archive',str(i),'fanduel','PTS','2026-10-24T12:00','archived') for i in range(10000)])
+   db.executemany('INSERT INTO research_scans VALUES(?,?,?,?,?,?)',[
+    ('first','target','fanduel','PTS','2026-10-25T12:00','old-ready'),
+    ('last','target','fanduel','PTS','2026-10-25T13:00','withdrawn'),
+    ('last','target','fanduel','REB','2026-10-25T13:00','ready'),
+    ('last','target','bet365','PTS','2026-10-25T14:00','other-book'),
+    ('last','other','fanduel','PTS','2026-10-25T14:00','other-game')])
+   steps=[]
+   # An indexed selected-game read must not visit the ten thousand archived
+   # rows. A VM instruction budget is stable across fast and slow test hosts.
+   def budget():steps.append(1);return len(steps)>50
+   db.set_progress_handler(budget,100)
+   self.assertEqual([r[0] for r in research_boards(db,'2026-10-25','fanduel','target')],['withdrawn','ready'])
+   db.set_progress_handler(None,0)
+   self.assertEqual([r[0] for r in research_boards(db,'2026-10-25','fanduel')],['other-game','withdrawn','ready'])
+   self.assertEqual(research_boards(db,'2026-10-25','fanduel','missing'),[])
+   self.assertEqual(db.execute('SELECT count(*) FROM research_scans').fetchone()[0],10005)
  def test_latest_read_never_resurrects_older_valid_offer(self):
   import sqlite3
   from market_snapshot_reader import research_boards
