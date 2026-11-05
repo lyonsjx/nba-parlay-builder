@@ -5,6 +5,7 @@
     "test_analytics",
     "test_automatic_pl_audit",
     "test_backup_verifier",
+    "test_backup_retention",
     "test_bet_accounting",
     "test_bet_log_request",
     "test_betlog",

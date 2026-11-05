@@ -148,15 +148,22 @@ When research requires production data:
    experimental outputs to separate files/databases. Never sync research databases
    back into production.
 
-Scheduled backups are hoxbox's operational responsibility; retain verified copies
-off-host on Black-Box through the existing pull/verification workflow. A Mac asleep
+Scheduled backups are hoxbox's operational responsibility; retain only the two
+newest verified backup generations on each machine through the production backup
+and Black-Box pull/verification workflows. After a replacement is completed and
+verified, automatically delete older backup generations; clean abandoned transfer
+files under the transfer lock. Never overwrite a retained recovery point before
+its replacement verifies, and never rotate live databases or original research
+artifacts. Check capacity for the temporary third generation before creation.
+A Mac asleep
 or offline cannot obtain a fresh off-host copy: check actual freshness and hashes,
-not just timer installation. Preserve verified generations and source/model/config
+not just timer installation. Preserve retained generations and source/model/config
 metadata. Do not expose private configuration or secrets in reports.
 
 hoxbox has previously reported a bad disk sector. Avoid unnecessary disk-intensive
 operations, repeated full database copies and stress scans. Never delete old
-research data or verified backups to make room without explicit authorization.
+research data or backups beyond the two-generation rotation policy without
+explicit authorization.
 
 ## Workflow for each task
 

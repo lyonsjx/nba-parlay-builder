@@ -4,6 +4,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def before_intelligence_integration(rel,raw):
  if rel!='AGENTS.md':return raw
+ from backup_retention_audit_guard import before_backup_retention
+ raw=before_backup_retention(rel,raw)
  a=json.loads((ROOT/'docs/intelligence-integration-audit.json').read_text())
  binary=isinstance(raw,bytes);text=raw.decode() if binary else raw
  assert hashlib.sha256(text.encode()).hexdigest()==a['installedHash'],rel

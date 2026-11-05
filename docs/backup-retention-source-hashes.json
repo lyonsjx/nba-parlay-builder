@@ -1,0 +1,169 @@
+{
+  "baselineCommit": "a19a7a89e51a18a5ffe75a9b6034ed3781b03d6d",
+  "scope": "Two newest verified backup generations per machine; bounded transfers and disk preflight. No application data, models, forecasts, settlement or odds changes.",
+  "sourceHashes": {
+    "AGENTS.md": "7c5b528d116ffaa33c1c270e1cf34bd10f7a47b4af1c78d5437e62ed95426461",
+    "README.md": "ce62bd4eaa90926162273a43e9d96c2f9e213df2e54d37ccd2086cf8fa624d1f",
+    "ops/pull_backups.py": "fb667f70a9768a8370b8f560e2377e1b88f915b314070f30206c78468783dffa",
+    "ops/backup_retention.py": "87340b1e05c481a839f12d8209246b7bfbc17b60eb9ed311b384c2a35181ed6a",
+    "ops/run_backup.py": "6adb1b51a34eab4f83f1ca5ba640f705db2d2b05fff1fa841338f0cda7dad5fd",
+    "ops/courtside-backup.service": "85acd7f491d5f5708085df861a8a729bc9b55a0b736299c928fd7f10beff22d7",
+    "tests/test_backup_retention.py": "2d1f7347d90d59f8aa4d43bb9d07e4b9680c7b28330fea916e7990b1757941d8",
+    "tests/ci-suite.json": "b266bd94b78a2eb8b427ac58770fd49c4ab115828d8322f8790986bebf029aea",
+    "tests/backup_retention_audit_guard.py": "47d0a69556ecc386a9ae1e10bd59ab3a9a1bd215e75c559c0d937746b126f24e",
+    "tests/market_request_stall_audit_guard.py": "a3e6f4922da91699c4556ca24bffaa5a76a5f6d717cf6f31058c6e66548eec30",
+    "tests/intelligence_integration_audit_guard.py": "442a05f23f6d4797e666735bff799024f3682b69a63a5f8d730eacc23fbca62e",
+    "tests/test_market_request_stall_audit.py": "23fcdebc2230a92c63865ac00ac1bb14ff74bce9fb3a4939eba31bd0273e9eab",
+    "tests/test_intelligence_integration_audit.py": "738bccbbaab70426c0367e79b0876a9b798c9b8ff387a18e8c06aeeb184a9b6e",
+    "docs/courtside-influence-map.json": "64bd896fc443d610f956f08fa52dffdfd861454470220acb7bd7d37fd991b24a",
+    "tools/backup_retention_audit.py": "0583663aa60a9589accb79c0b6b374144381820c70a7e74fa2eca489b314b657"
+  },
+  "priorHashes": {
+    "AGENTS.md": "e81fd2be70930f27da652303ffb66bbaf177dd73de5f6d577d0810fb0d9d2836",
+    "README.md": "3c3692daf7cb5a40559ff6719613ca75eeb453a90c27782a9de4e0be576ed48c",
+    "ops/pull_backups.py": "2ea254c13c3e5620cbeac181241e30671aae68b70b231bb6dc60055aabd726f8",
+    "tests/ci-suite.json": "194979ec6369c8e9be989eec02ad1ae0077c714d883d164305d9700b661e2675",
+    "tests/market_request_stall_audit_guard.py": "56c452db3e499533d12b0f0e7aa12597d69d77519cf61e71e89fa86d6b312b2f",
+    "tests/intelligence_integration_audit_guard.py": "7e4f4a2f0bb78a3b95c2765b14bd401a4ce5ddc6ecfb681e9283462cd7d6c910",
+    "tests/test_market_request_stall_audit.py": "ae4c12604a8c4dd892c24347fe33ec57f24fb1fc4209d726530295819f00d3a4",
+    "tests/test_intelligence_integration_audit.py": "5898d7b2de0af07ed36ff51d63974125afd703238896ca621b52e005f761fa31",
+    "docs/courtside-influence-map.json": "dddf8da77a223513a4a166d393c9b0fcd727efe67c374caa17f15bfe74df3764"
+  },
+  "sourceReversals": {
+    "AGENTS.md": [
+      {
+        "addedText": "   experimental outputs to separate files/databases. Never sync research databases\n   back into production.\n\nScheduled backups are hoxbox's operational responsibility; retain only the two\nnewest verified backup generations on each machine through the production backup\nand Black-Box pull/verification workflows. After a replacement is completed and\nverified, automatically delete older backup generations; clean abandoned transfer\nfiles under the transfer lock. Never overwrite a retained recovery point before\nits replacement verifies, and never rotate live databases or original research\nartifacts. Check capacity for the temporary third generation before creation.\nA Mac asleep\nor offline cannot obtain a fresh off-host copy: check actual freshness and hashes,\nnot just timer installation. Preserve retained generations and source/model/config\nmetadata. Do not expose private configuration or secrets in reports.\n\nhoxbox has previously reported a bad disk sector. Avoid unnecessary disk-intensive\noperations, repeated full database copies and stress scans. Never delete old\nresearch data or backups beyond the two-generation rotation policy without\nexplicit authorization.\n\n## Workflow for each task\n\n",
+        "priorText": "   experimental outputs to separate files/databases. Never sync research databases\n   back into production.\n\nScheduled backups are hoxbox's operational responsibility; retain verified copies\noff-host on Black-Box through the existing pull/verification workflow. A Mac asleep\nor offline cannot obtain a fresh off-host copy: check actual freshness and hashes,\nnot just timer installation. Preserve verified generations and source/model/config\nmetadata. Do not expose private configuration or secrets in reports.\n\nhoxbox has previously reported a bad disk sector. Avoid unnecessary disk-intensive\noperations, repeated full database copies and stress scans. Never delete old\nresearch data or verified backups to make room without explicit authorization.\n\n## Workflow for each task\n\n"
+      }
+    ],
+    "README.md": [
+      {
+        "addedText": "4. Deploy only tested, required files. Run lightweight private-route, scheduler and settlement smoke checks on hoxbox; record results, migrations and actual restarts. Documentation-only tasks need neither application deployment nor a restart.\n\nProduction SQLite databases on hoxbox are authoritative. Research uses consistent SQLite online-backup snapshots transferred to an isolated Black-Box directory, with hash/integrity checks before use. Never copy active database files directly, replace production data with local copies, or rewrite immutable forecasts. hoxbox owns scheduled backups; Black-Box retains verified off-host generations through the existing pull workflow. Check real copy freshness when the Mac has been asleep/offline. Preserve backups and avoid unnecessary disk-heavy operations on hoxbox, which has previously reported a bad disk sector.\n\nBackup retention is **the two newest verified generations on each machine**.\nThe production service runs `ops/run_backup.py` around the existing native online\nbackup utility. It checks free space, serializes creation, and removes older\ngenerations only after the replacement passes the native integrity checks.\nBlack-Box verifies transferred hashes, SQLite integrity and inventories before\nrotating its copies. Transfers use compression and one bounded partial directory;\nabandoned transfers and leftover rsync scratch files are cleaned under the\ntransfer lock. A failed backup never replaces a verified recovery point. A new\nbackup temporarily needs space for a third generation before rotation completes.\nHistorical migration scripts describe their original keep-all behavior; use the\ncurrent service and pull workflow instead. Rotation never touches live databases,\noriginal research artifacts, or application code rollback directories.\n\nFor **code rollback**, restore only that release's changed files from its verified rollback copy, preserve all newer production data, and restart only if required. Database recovery is a separate authorized operation with all writers stopped and an integrity-checked consistent backup; do not blindly execute the original migration restore notes or their old database inventory. Never enable a second authoritative collector.\n\n",
+        "priorText": "4. Deploy only tested, required files. Run lightweight private-route, scheduler and settlement smoke checks on hoxbox; record results, migrations and actual restarts. Documentation-only tasks need neither application deployment nor a restart.\n\nProduction SQLite databases on hoxbox are authoritative. Research uses consistent SQLite online-backup snapshots transferred to an isolated Black-Box directory, with hash/integrity checks before use. Never copy active database files directly, replace production data with local copies, or rewrite immutable forecasts. hoxbox owns scheduled backups; Black-Box retains verified off-host generations through the existing pull workflow. Check real copy freshness when the Mac has been asleep/offline. Preserve backups and avoid unnecessary disk-heavy operations on hoxbox, which has previously reported a bad disk sector.\n\nFor **code rollback**, restore only that release's changed files from its verified rollback copy, preserve all newer production data, and restart only if required. Database recovery is a separate authorized operation with all writers stopped and an integrity-checked consistent backup; do not blindly execute the original migration restore notes or their old database inventory. Never enable a second authoritative collector.\n\n"
+      }
+    ],
+    "ops/pull_backups.py": [
+      {
+        "addedText": "from datetime import datetime,timezone\nimport fcntl,json,os,re,shlex,subprocess,sys\nfrom verify_backup import verify\nfrom backup_retention import clean_transfers, clean_transfer_files, rotate, verified\nos.umask(0o077)\nHOME=Path('/Users/jameslyons');OPS=HOME/'courtside-operations';DEST=HOME/'courtside-offhost-backups'/'hoxbox';DEST.mkdir(parents=True,exist_ok=True,mode=0o700)\nSSH=['/usr/bin/ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=2','-o','HostName=100.110.83.107','-o','HostKeyAlias=10.0.0.79']\n",
+        "priorText": "from datetime import datetime,timezone\nimport fcntl,json,os,re,shlex,subprocess,sys\nfrom verify_backup import verify\nos.umask(0o077)\nHOME=Path('/Users/jameslyons');OPS=HOME/'courtside-operations';DEST=HOME/'courtside-offhost-backups'/'hoxbox';DEST.mkdir(parents=True,exist_ok=True,mode=0o700)\nSSH=['/usr/bin/ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=2','-o','HostName=100.110.83.107','-o','HostKeyAlias=10.0.0.79']\n"
+      },
+      {
+        "addedText": "try:\n remote=\"python3 -c 'from pathlib import Path;import json;print(json.dumps(sorted(p.name for p in Path(\\\"/home/lyonsjx/backups/courtside\\\").glob(\\\"daily-*\\\") if (p/\\\"COMPLETE\\\").is_file())))'\"\n names=json.loads(run(SSH+['hoxbox',remote]).stdout);assert names,'No completed backups available'\n # Bound backfill and retained copies to the two newest production generations.\n targets=names[-2:]\n clean_transfers(DEST,preserve={'.incoming-'+name for name in targets})\n for name in targets:\n  assert re.fullmatch(r'daily-[0-9TZ.]+',name), 'Unexpected generation name'\n  dest=DEST/name\n  if not verified(dest,offhost=True):\n   assert not dest.exists(),'Existing unverified generation needs inspection; never overwrite'\n   incoming=DEST/('.incoming-'+name);incoming.mkdir(exist_ok=True,mode=0o700)\n   assert not incoming.is_symlink(),'Linked transfer directory refused'\n   run(['/usr/bin/rsync','-az','--partial-dir=.rsync-partial','-e',' '.join(shlex.quote(x) for x in SSH),'hoxbox:/home/lyonsjx/backups/courtside/'+name+'/',str(incoming)+'/'],timeout=1800)\n   clean_transfer_files(incoming)\n   result=verify(incoming);result.update(generation=name,verifiedAt=now(),physicallySeparateHost='Black-Box')\n   (incoming/'OFFHOST-VERIFIED.json').write_text(json.dumps(result,indent=2)+'\\n')\n   assert not dest.exists(),'Existing generation needs inspection; never overwrite'\n   incoming.rename(dest);copied.append(name)\n rotation=rotate(DEST,offhost=True)\n clean_transfers(DEST)\n latest=DEST/names[-1];receipt=json.loads((latest/'OFFHOST-VERIFIED.json').read_text())\n ack={'destination':'Black-Box','generation':names[-1],'backupCreatedAt':receipt['createdAt'],'verifiedAt':receipt['verifiedAt'],'lastSuccessfulPullAt':now(),'retention':'Two newest verified generations','requiresMacAwakeForNewCopies':True}\n run(SSH+['hoxbox','umask 077; mkdir -p /home/lyonsjx/.local/state/courtside-ops; cat > /home/lyonsjx/.local/state/courtside-ops/offhost.json.tmp; mv /home/lyonsjx/.local/state/courtside-ops/offhost.json.tmp /home/lyonsjx/.local/state/courtside-ops/offhost.json'],input=json.dumps(ack)+'\\n')\n state.update(status='VERIFIED',lastSuccessAt=now(),lastError=None,copied=copied,generations=len(rotation['kept']),rotation=rotation,latest=ack)\n if copied:print('OFFHOST VERIFIED: copied and integrity-checked '+str(len(copied))+' generations to '+str(DEST),flush=True)\nexcept Exception as e:\n state.update(status='WARNING',lastError=type(e).__name__+': '+str(e)[:500]);print('OFFHOST BACKUP WARNING: '+state['lastError'],file=sys.stderr,flush=True)\n",
+        "priorText": "try:\n remote=\"python3 -c 'from pathlib import Path;import json;print(json.dumps(sorted(p.name for p in Path(\\\"/home/lyonsjx/backups/courtside\\\").glob(\\\"daily-*\\\") if (p/\\\"COMPLETE\\\").is_file())))'\"\n names=json.loads(run(SSH+['hoxbox',remote]).stdout);assert names,'No completed backups available'\n # Prioritize the newest verified recovery point; do not re-copy every old generation.\n # Older backups remain preserved on both hosts. Explicit --all permits backfill.\n for name in (names if '--all' in sys.argv else names[-1:]):\n  assert re.fullmatch(r'daily-[0-9TZ.]+',name), 'Unexpected generation name'\n  dest=DEST/name\n  if not (dest/'OFFHOST-VERIFIED.json').exists():\n   incoming=DEST/('.incoming-'+name);incoming.mkdir(exist_ok=True,mode=0o700)\n   run(['/usr/bin/rsync','-a','--partial','-e',' '.join(shlex.quote(x) for x in SSH),'hoxbox:/home/lyonsjx/backups/courtside/'+name+'/',str(incoming)+'/'],timeout=1800)\n   result=verify(incoming);result.update(generation=name,verifiedAt=now(),physicallySeparateHost='Black-Box')\n   (incoming/'OFFHOST-VERIFIED.json').write_text(json.dumps(result,indent=2)+'\\n')\n   assert not dest.exists(),'Existing generation needs inspection; never overwrite'\n   incoming.rename(dest);copied.append(name)\n latest=DEST/names[-1];verified=json.loads((latest/'OFFHOST-VERIFIED.json').read_text())\n ack={'destination':'Black-Box','generation':names[-1],'backupCreatedAt':verified['createdAt'],'verifiedAt':verified['verifiedAt'],'lastSuccessfulPullAt':now(),'retention':'All generations retained; no deletion','requiresMacAwakeForNewCopies':True}\n run(SSH+['hoxbox','umask 077; mkdir -p /home/lyonsjx/.local/state/courtside-ops; cat > /home/lyonsjx/.local/state/courtside-ops/offhost.json.tmp; mv /home/lyonsjx/.local/state/courtside-ops/offhost.json.tmp /home/lyonsjx/.local/state/courtside-ops/offhost.json'],input=json.dumps(ack)+'\\n')\n state.update(status='VERIFIED',lastSuccessAt=now(),lastError=None,copied=copied,generations=len(names),latest=ack)\n if copied:print('OFFHOST VERIFIED: copied and integrity-checked '+str(len(copied))+' generations to '+str(DEST),flush=True)\nexcept Exception as e:\n state.update(status='WARNING',lastError=type(e).__name__+': '+str(e)[:500]);print('OFFHOST BACKUP WARNING: '+state['lastError'],file=sys.stderr,flush=True)\n"
+      }
+    ],
+    "tests/ci-suite.json": [
+      {
+        "addedText": "    \"test_analytics\",\n    \"test_automatic_pl_audit\",\n    \"test_backup_verifier\",\n    \"test_backup_retention\",\n    \"test_bet_accounting\",\n    \"test_bet_log_request\",\n    \"test_betlog\",\n",
+        "priorText": "    \"test_analytics\",\n    \"test_automatic_pl_audit\",\n    \"test_backup_verifier\",\n    \"test_bet_accounting\",\n    \"test_bet_log_request\",\n    \"test_betlog\",\n"
+      }
+    ],
+    "tests/market_request_stall_audit_guard.py": [
+      {
+        "addedText": "\n\ndef before_market_request_stall(rel, raw):\n    from backup_retention_audit_guard import before_backup_retention\n    raw = before_backup_retention(rel, raw)\n    audit = json.loads((ROOT / 'docs/market-request-stall-source-hashes.json').read_text())\n    if rel not in audit['sourceReversals']:\n        return raw\n",
+        "priorText": "\n\ndef before_market_request_stall(rel, raw):\n    audit = json.loads((ROOT / 'docs/market-request-stall-source-hashes.json').read_text())\n    if rel not in audit['sourceReversals']:\n        return raw\n"
+      }
+    ],
+    "tests/intelligence_integration_audit_guard.py": [
+      {
+        "addedText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_intelligence_integration(rel,raw):\n if rel!='AGENTS.md':return raw\n from backup_retention_audit_guard import before_backup_retention\n raw=before_backup_retention(rel,raw)\n a=json.loads((ROOT/'docs/intelligence-integration-audit.json').read_text())\n binary=isinstance(raw,bytes);text=raw.decode() if binary else raw\n assert hashlib.sha256(text.encode()).hexdigest()==a['installedHash'],rel\n",
+        "priorText": "ROOT=Path(__file__).resolve().parents[1]\ndef before_intelligence_integration(rel,raw):\n if rel!='AGENTS.md':return raw\n a=json.loads((ROOT/'docs/intelligence-integration-audit.json').read_text())\n binary=isinstance(raw,bytes);text=raw.decode() if binary else raw\n assert hashlib.sha256(text.encode()).hexdigest()==a['installedHash'],rel\n"
+      }
+    ],
+    "tests/test_market_request_stall_audit.py": [
+      {
+        "addedText": "import unittest\nfrom pathlib import Path\nfrom market_request_stall_audit_guard import before_market_request_stall\nfrom backup_retention_audit_guard import before_backup_retention\n\nROOT = Path(__file__).resolve().parents[1]\n\n",
+        "priorText": "import unittest\nfrom pathlib import Path\nfrom market_request_stall_audit_guard import before_market_request_stall\n\nROOT = Path(__file__).resolve().parents[1]\n\n"
+      },
+      {
+        "addedText": "        audit = json.loads((ROOT / 'docs/market-request-stall-source-hashes.json').read_text())\n        self.assertEqual(audit['preservedFrozen'], json.loads((ROOT / 'deploy/artifacts.json').read_text())['frozenFiles'])\n        for name, expected in {**audit['sourceHashes'], **audit['preservedFrozen'], **audit['preservedAuthorities'], **audit['preservedHistoricalAudits']}.items():\n            self.assertEqual(hashlib.sha256(before_backup_retention(name, (ROOT / name).read_bytes())).hexdigest(), expected, name)\n        for name, expected in audit['priorHashes'].items():\n            raw = (ROOT / name).read_bytes()\n            self.assertEqual(hashlib.sha256(before_market_request_stall(name, raw)).hexdigest(), expected, name)\n",
+        "priorText": "        audit = json.loads((ROOT / 'docs/market-request-stall-source-hashes.json').read_text())\n        self.assertEqual(audit['preservedFrozen'], json.loads((ROOT / 'deploy/artifacts.json').read_text())['frozenFiles'])\n        for name, expected in {**audit['sourceHashes'], **audit['preservedFrozen'], **audit['preservedAuthorities'], **audit['preservedHistoricalAudits']}.items():\n            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)\n        for name, expected in audit['priorHashes'].items():\n            raw = (ROOT / name).read_bytes()\n            self.assertEqual(hashlib.sha256(before_market_request_stall(name, raw)).hexdigest(), expected, name)\n"
+      }
+    ],
+    "tests/test_intelligence_integration_audit.py": [
+      {
+        "addedText": "import hashlib,json,unittest\nfrom pathlib import Path\nfrom intelligence_integration_audit_guard import before_intelligence_integration\nfrom backup_retention_audit_guard import before_backup_retention\nROOT=Path(__file__).resolve().parents[1]\nclass IntelligenceIntegrationTests(unittest.TestCase):\n def test_exact_addition_and_unchanged_package(self):\n  a=json.loads((ROOT/'docs/intelligence-integration-audit.json').read_text());raw=(ROOT/'AGENTS.md').read_bytes()\n  self.assertEqual(hashlib.sha256(before_backup_retention('AGENTS.md',raw)).hexdigest(),a['installedHash'])\n  self.assertEqual(hashlib.sha256(before_intelligence_integration('AGENTS.md',raw)).hexdigest(),a['priorHash'])\n  for p,want in a['packageHashes'].items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n def test_other_policy_edits_are_rejected(self):\n",
+        "priorText": "import hashlib,json,unittest\nfrom pathlib import Path\nfrom intelligence_integration_audit_guard import before_intelligence_integration\nROOT=Path(__file__).resolve().parents[1]\nclass IntelligenceIntegrationTests(unittest.TestCase):\n def test_exact_addition_and_unchanged_package(self):\n  a=json.loads((ROOT/'docs/intelligence-integration-audit.json').read_text());raw=(ROOT/'AGENTS.md').read_bytes()\n  self.assertEqual(hashlib.sha256(raw).hexdigest(),a['installedHash'])\n  self.assertEqual(hashlib.sha256(before_intelligence_integration('AGENTS.md',raw)).hexdigest(),a['priorHash'])\n  for p,want in a['packageHashes'].items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)\n def test_other_policy_edits_are_rejected(self):\n"
+      }
+    ],
+    "docs/courtside-influence-map.json": [
+      {
+        "addedText": "    }\n  ],\n  \"protectedRuntime\": {\n    \"README.md\": \"ce62bd4eaa90926162273a43e9d96c2f9e213df2e54d37ccd2086cf8fa624d1f\",\n    \"access_policy.py\": \"d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955\",\n    \"analytics.py\": \"e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e\",\n    \"backtest.py\": \"b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b\",\n",
+        "priorText": "    }\n  ],\n  \"protectedRuntime\": {\n    \"README.md\": \"3c3692daf7cb5a40559ff6719613ca75eeb453a90c27782a9de4e0be576ed48c\",\n    \"access_policy.py\": \"d7b8d646fe8cc28c1260d8c834c02be65b8263ed376fdee44255aea04f972955\",\n    \"analytics.py\": \"e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e\",\n    \"backtest.py\": \"b3adc9f01011f9cd5eb6e34b3fa4ce98d534ad5600ee1daa731f3ea344f3f40b\",\n"
+      }
+    ]
+  },
+  "preservedFrozen": {
+    "recommendations.py": "67732bd5f9753a1bc173a7bafd3a39605674cd7d67dc3937313356a9205ca6cd",
+    "analytics.py": "e858ce7211427e502e1be8ee03ab625b21a9710088d57bd47125c967c9f3b12e",
+    "web/joint-probability.mjs": "05bdbbb191b37d3d0f72a5863dde29faa47e81ffb1a6126baa63bebc9cd21424",
+    "joint_models.py": "b10ec617330896a5b61efb1d88218ed2e67f8d4f5ce099be6d03dcb9bd51bcc6",
+    "shadow_models.py": "b1f0d5f4fe1df8d4e8531ea87b8ccb014b8cd39af971c7a5890b80caab5b5960",
+    "shadow_support.py": "c5b4ac5f4ba7c8ddefdb76f6edd125047480df578c1accca694c9945f8269e0b",
+    "reports/joint-probability-2025-26/historical-dependency-v1.json": "5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18",
+    "reports/joint-probability-2025-26/calibrated-independence-v1.json": "3285e1f8bf57d03c8f6eb5ccfb09ab20487af13801c1d17ceb7760f3485b135d",
+    "reports/joint-probability-2025-26/game-simulation-v1.json": "16286a4a30c262d5fdfe65cdcfa6f953bcae78377361c831c4689a97b3f3a11c",
+    "expanded_features.py": "4b5ce979b298fccfe02d1eded21d2d9ffc9f4eca604ffa26181bb67418514777",
+    "expanded_model.py": "e5d015b6dd4383a00617da49d2b4c46d4f7e34184916d6a3ee2e088d93ad78c9",
+    "expanded_settings.py": "e202e6ce94310ccb1633dd4c9a2587c070e4a7b7f97429f51027c26fef67e686",
+    "reports/joint-probability-expanded/historical-dependency-expanded-v1.json": "3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0",
+    "shadow_pilot.py": "26c070df499ad81595031b5888227045b79f03f20cc205121014a8ea36b9b35d",
+    "reports/shadow-validation/three-model-pilot/hybrid-policy.json": "005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50",
+    "minutes_challenger.py": "263a16e97c5d49a2880b468f7457b29ad9c1adf793ee4d9c317d3851b8724ee7",
+    "models/minutes-role-v1.json": "a0eae0ef48410489cd58888fa443dac2b80f9f931d7bbf45771e0228848d2788",
+    "reports/shadow-validation/three-model-pilot/activation.json": "0554ca20c19d845f03e8f5ccd877e14038a3a3f70633cacfce352f03c487176b"
+  },
+  "preservedHistoricalAudits": {
+    "docs/adaptive-pricing-source-hashes.json": "238035829e2958e99114a605811fa92cd114ab3874c6f8a04bb37f14362205fb",
+    "docs/advisor-context-source-hashes.json": "c5e1a6e8557577e6b1ebd1a920346b51c8c0466616032f062ad7cf4a0eaa387a",
+    "docs/application-stability-source-hashes.json": "8af441498e9071b8efb24cc0de79d5f44f768d7a2d417ac425483ccc93c2181a",
+    "docs/automatic-pl-source-hashes.json": "680b1bfa68f5027e5373326c3e3040111056bab0b829cb5b5a6ae82f6acf5082",
+    "docs/bet-log-request-source-hashes.json": "8cb702cce79a6bcb04b70d318811a735c340bc1f1c88dfcd0fe8e85874e70c9d",
+    "docs/bet365-alias-source-hashes.json": "eea573a5ac561e951d36faeb8e466c357d8c974d9d655fada0381e548e0ca2f6",
+    "docs/betlog-financial-source-hashes.json": "04f810339398f84d3087faa25316b1f32509c52ff7fb75753223c5107fa4dd46",
+    "docs/compact-player-rows-source-hashes.json": "c42301a5d2d6075f4ee3c2a4a2eac2919df9b6ad1884e9f795dc9b7b04aefc3b",
+    "docs/compact-slip-source-hashes.json": "f63215c1e6e4c1c2c1b86529ac2d9764b6873dbf6dfbc1d7a45c15532bc8f7ac",
+    "docs/connected-research-source-hashes.json": "3152083b2e4dba455d5be80dca4cd8473e9d699921d3f0277a72531227be5a9c",
+    "docs/courtside-replay-source-hashes.json": "3a442798be309e5479b25182ab1ffbf231806052b458945c0db1206679d7aa61",
+    "docs/daily-briefing-source-hashes.json": "c4b65c00a78c055507d62e7542f6b383ba2fc38525569d997b74e8de215ab737",
+    "docs/data-quality-source-hashes.json": "e1c72acc762f2ccb59c398c37b99ef7b7099a7323e847fd2ad2e049c1a9c9a1b",
+    "docs/deployment-health-probes-source-hashes.json": "38b9d12327970b7baef6ca9ac407883926b08660fa1b34f34b7a45ed99aca6de",
+    "docs/fanduel-cache-source-hashes.json": "2d502a44e244ef0fd455818e22357995385e806be68db0b0638962acb6db02ae",
+    "docs/feed-recovery-source-hashes.json": "716d6e01fc4abcfbbfa2148cb233fbd07eb7a14763b1d3606a9f0c77377b7fa8",
+    "docs/full-stack-performance-source-hashes.json": "7b2302104876804ea5cbba63cd35d009eed4e4000b45073423c1f6ed2285cc96",
+    "docs/game-lab-source-hashes.json": "94dad5f4d170be0666872913cbd8fec28a82828a796bf3ee8843052310c7d90f",
+    "docs/github-setup-source-hashes.json": "baf81eb70d6df5162b350f68375fcd5c0cb71ac9d4411ecf53024e070d0e3604",
+    "docs/http-burst-source-hashes.json": "848fc35e221577c3cf024b65bfe0d5a4b09e374fadf4fb7df528a99f896a6df4",
+    "docs/interface-review-source-hashes.json": "5355356addba2f045e6814e8c18f1721f7bc1d648102a1f067683dbb5ed91ca6",
+    "docs/lab-cache-source-hashes.json": "2b1402976511e7c26e3545606f10983ffedfef4c4a8bf6608056b705f3ef3d18",
+    "docs/lab-comparison-source-hashes.json": "4b5169a4771582a4d4cc4879db9ad89b9dde1467fe78709a0d6beed00213048e",
+    "docs/lab-loading-source-hashes.json": "363f13a46b8aeb9a92accf007f13589bcd4a0f8bcab6edb3c33a839be687aad4",
+    "docs/lab-transfer-source-hashes.json": "ca95a7123c6920174fd7b7e6b77566bca5faf6366570955b4ed0e14c857cd9f9",
+    "docs/live-sgp-tracker-source-hashes.json": "c333dd57b49a1d0b2af6ea233bd336820aa2298ee5e9058e5906a7f965a5d25a",
+    "docs/market-request-stall-source-hashes.json": "54b903c6b6b173f3da509ee1809f83e2b94a88ff587ee46ddef11f92b36fa44e",
+    "docs/material3-source-hashes.json": "5a8cd726bfa70a5ae1994138737807df565d5787d3a3fbcd3d0aa1461cc37211",
+    "docs/milestone-heatmaps-source-hashes.json": "ab1fba96a19ac038921b4fc3192f931f72cbb8c836adc9e64bc0f82512ae16af",
+    "docs/milestone-labels-source-hashes.json": "35e1e72481a25966d71baa7f4b3213f1b217e3569e4d67121119184897db507b",
+    "docs/mobile-navigation-source-hashes.json": "25f4d1cdb83c8e4f07ff30fee5c6b4eebed92c989e94aa08116aa5793659eda1",
+    "docs/mobile-performance-source-hashes.json": "87f3639cf24a9dac2c55cc4c85add5a3c0e61eba9e51b991042b62064320359b",
+    "docs/parlay-lab-redesign-source-hashes.json": "17a21d1982177b4ecb3c2d2e2689f5c13b8e81ba31a4a0da44008cd17952ffe0",
+    "docs/player-context-sync-source-hashes.json": "faf97264239a953bf876537b4a1e03fead6adcace5ef12dd55660b1ee8130679",
+    "docs/player-explorer-source-hashes.json": "13c0bf10e7eac607117fa7caf9cd68cd97dafe49d896e76a0279cdb0c0aae1ba",
+    "docs/portfolio-risk-source-hashes.json": "c91d7c86ef6274dda432cc83e45e29a07915c7a167a922d075907f32c949589e",
+    "docs/pregame-intelligence-source-hashes.json": "73ef018922d034c315827dcbd0c7b9f489a365348f4e3846daf6bfe910caff58",
+    "docs/reviewed-pair-source-hashes.json": "0314b38500feec4d1aa73f5164f27eee0a699876199b06e2f8d9d2889819a320",
+    "docs/role-monitor-source-hashes.json": "66c672cfcf4ef1282c8ac93d5be0981fe7831303361958a5ae82d1ae2959311c",
+    "docs/runtime-influence-source-hashes.json": "b00ab0a9cc9581793de878bc78088779a238c12a749fe6c62b8687cd20c100fa",
+    "docs/selected-game-timeout-source-hashes.json": "f145264c37b73dcf8433bb15b9b4bc25437110ef9a48043372b46b5b0bc25cae",
+    "docs/sgp-playground-source-hashes.json": "e144c01f1e1496e8dd240c69223127490c1f2493778725d699bb9d2bab2e7ae6",
+    "docs/shadow-collection-source-hashes.json": "fd9e2af8b58e8cf22d4c3ddd390e2d75649a5337d9ffdb76b3347036caeb1b51",
+    "docs/slate-rollover-source-hashes.json": "978e6d52abe9245458efdc750b5a999f6b39d18d10eec5d68384a53a25dfb5d7",
+    "docs/startup-bundle-source-hashes.json": "c1b084616bf1c2852c20e257f9a8f9bdbc7005ce168085e1bf69b1ad6e307df9",
+    "docs/suggested-cards-source-hashes.json": "ae166675d7e96c4bfb87d3c2efa70fa7f1c1c196d1aada9962de442c6ade72be",
+    "docs/sweat-score-source-hashes.json": "1c28dae2e2a08bd8cedcb2949d601b4637c3e7509bb4de881edba03a6a04a38c",
+    "docs/time-to-milestone-source-hashes.json": "7baed94fc7928bf3e54a7629b8557a0e081603fc045673df37dfbd41497e7db9",
+    "docs/timing-official-reconciliation-source-hashes.json": "8688212f69c52f42e23eee5edfe69db5df3cc5ced9e364af8a5a2eb15ff9f7d0",
+    "docs/ux-intelligence-source-hashes.json": "5fcb34bea43278091e786b7ca7a334a0b6f1a13698b011d82b522db46fbe3984",
+    "docs/visual-refinement-source-hashes.json": "bcebe9a4897ac8c0652cc84d95adca95c3e081759c5a22329e8b4ab5020d4be4"
+  }
+}

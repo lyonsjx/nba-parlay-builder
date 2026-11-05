@@ -1,0 +1,9 @@
+[Unit]
+Description=SQLite-consistent Courtside backup with two-generation rotation
+[Service]
+Type=oneshot
+WorkingDirectory=/home/lyonsjx/apps/courtside
+ExecStart=/usr/bin/python3 /home/lyonsjx/.local/lib/courtside-ops/run_backup.py
+UMask=0077
+NoNewPrivileges=true
+Nice=10

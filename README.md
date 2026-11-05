@@ -53,6 +53,19 @@ For an authorized release:
 
 Production SQLite databases on hoxbox are authoritative. Research uses consistent SQLite online-backup snapshots transferred to an isolated Black-Box directory, with hash/integrity checks before use. Never copy active database files directly, replace production data with local copies, or rewrite immutable forecasts. hoxbox owns scheduled backups; Black-Box retains verified off-host generations through the existing pull workflow. Check real copy freshness when the Mac has been asleep/offline. Preserve backups and avoid unnecessary disk-heavy operations on hoxbox, which has previously reported a bad disk sector.
 
+Backup retention is **the two newest verified generations on each machine**.
+The production service runs `ops/run_backup.py` around the existing native online
+backup utility. It checks free space, serializes creation, and removes older
+generations only after the replacement passes the native integrity checks.
+Black-Box verifies transferred hashes, SQLite integrity and inventories before
+rotating its copies. Transfers use compression and one bounded partial directory;
+abandoned transfers and leftover rsync scratch files are cleaned under the
+transfer lock. A failed backup never replaces a verified recovery point. A new
+backup temporarily needs space for a third generation before rotation completes.
+Historical migration scripts describe their original keep-all behavior; use the
+current service and pull workflow instead. Rotation never touches live databases,
+original research artifacts, or application code rollback directories.
+
 For **code rollback**, restore only that release's changed files from its verified rollback copy, preserve all newer production data, and restart only if required. Database recovery is a separate authorized operation with all writers stopped and an integrity-checked consistent backup; do not blindly execute the original migration restore notes or their old database inventory. Never enable a second authoritative collector.
 
 Policy verification and the documented source discrepancy are in [reports/development-policy/](reports/development-policy/).

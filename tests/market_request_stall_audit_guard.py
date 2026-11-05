@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def before_market_request_stall(rel, raw):
+    from backup_retention_audit_guard import before_backup_retention
+    raw = before_backup_retention(rel, raw)
     audit = json.loads((ROOT / 'docs/market-request-stall-source-hashes.json').read_text())
     if rel not in audit['sourceReversals']:
         return raw
