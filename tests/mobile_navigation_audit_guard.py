@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def before_mobile_navigation(rel, raw):
+    from market_request_stall_audit_guard import before_market_request_stall
+    raw = before_market_request_stall(rel, raw)
     audit = json.loads((ROOT / 'docs/mobile-navigation-source-hashes.json').read_text())
     if rel not in audit['sourceReversals']:
         return raw

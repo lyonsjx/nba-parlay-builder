@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from connected_research_audit_guard import before_connected_research
 from mobile_navigation_audit_guard import before_mobile_navigation
+from market_request_stall_audit_guard import before_market_request_stall
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,7 +31,7 @@ class ConnectedResearchAuditTests(unittest.TestCase):
         self.assertEqual({p for p in audit['sourceHashes'] if p.startswith('web/')},
                          {'web/md-shell.js', 'web/md-layout.css', 'web/startup-assets.json'})
         for rel, expected in {**audit['sourceHashes'], **audit['preservedFrozen'], **audit['preservedAuthorities'], **audit['preservedHistoricalAudits']}.items():
-            self.assertEqual(hashlib.sha256((ROOT / rel).read_bytes()).hexdigest(), expected, rel)
+            self.assertEqual(hashlib.sha256(before_market_request_stall(rel, (ROOT / rel).read_bytes())).hexdigest(), expected, rel)
         for rel, expected in audit['priorHashes'].items():
             raw = (ROOT / rel).read_bytes()
             self.assertEqual(hashlib.sha256(before_mobile_navigation(rel, raw)).hexdigest(), expected, rel)

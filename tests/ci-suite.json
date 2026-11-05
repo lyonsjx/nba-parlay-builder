@@ -51,7 +51,8 @@
     "test_startup_loading",
     "test_ux_intelligence_audit",
     "test_visual_refinement_audit",
-    "test_workflow_recovery"
+    "test_workflow_recovery",
+    "test_market_request_stall_audit"
   ],
   "localFullSuite": [
     "test_adaptive_pricing",

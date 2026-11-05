@@ -57,6 +57,23 @@ class SelectedLabTests(unittest.TestCase):
  def test_no_implicit_slate_optimization_and_readonly_get(self):
   self.lab.maintain();self.assertIsNone(self.lab.report('fanduel')['run']);self.assertEqual(self.scans,[])
   r=self.select();self.assertIsNone(self.lab.last_error,r);self.assertEqual(len(r['run']['games']),1);self.assertEqual(r['gameId'],game(1)['id']);self.assertTrue(all(l['gameId']==r['gameId'] for t in [r['run']['primary'],*r['run']['games'][0]['result']['alternatives']] if t for l in t['legs']));self.assertFalse(r['stale']);self.assertEqual(self.scans,[])
+ def test_selected_game_never_loads_unrelated_research_payloads(self):
+  from unittest.mock import Mock
+  expected=self.select()['run']['primary']
+  calls=[]
+  def scoped(day,book,gid):
+   calls.append((day,book,gid))
+   return {k:copy.deepcopy(v) for k,v in self.priors[book].items() if k[0]==gid}
+  self.parlay.scoped_prior=scoped
+  self.parlay.prior=Mock(side_effect=AssertionError('Selected-game view loaded the entire slate'))
+  self.parlay.cache[(self.schedule['date'],'fanduel',game(2)['id'],'PTS')]=Mock(__deepcopy__=Mock(side_effect=AssertionError('Copied an unrelated UI board')))
+  report=self.select()
+  self.assertIsNone(report['error']);self.assertFalse(report['stale'])
+  self.assertEqual(report['run']['primary']['id'],expected['id'])
+  self.assertEqual(report['run']['primary']['probability'],expected['probability'])
+  self.lab.verify(report['run']['id'],report['run']['primary']['id'])
+  self.assertTrue(calls);self.assertTrue(all(gid==game(1)['id'] for _,_,gid in calls))
+  self.parlay.prior.assert_not_called()
  def test_http_lab_uses_current_schedule_without_mutating_research_snapshot(self):
   from automatic_http import attach_automatic
   from types import SimpleNamespace

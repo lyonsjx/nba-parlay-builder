@@ -135,16 +135,19 @@ PRAGMA user_version=1;''')
   if not max(c['minLegs'],p['minLegs'])<=min(c['maxLegs'],p['maxLegs']):raise ValueError('No allowed leg count qualifies for this promotion')
   return p
  def due(self):return time.monotonic()>=self.next_tick
- def snapshot(self,schedule,book,c):
-  now=self.clock();priors=self.parlay.prior(schedule['date'],book)
+ def snapshot(self,schedule,book,c,game_id=None):
+  now=self.clock();scoped=getattr(self.parlay,'scoped_prior',None)
+  priors=scoped(schedule['date'],book,game_id) if game_id is not None and scoped else self.parlay.prior(schedule['date'],book)
   # Consume shared cached boards only. This service never requests provider data.
   with self.parlay.lock:
    for k,b in self.parlay.cache.items():
-    if k[0]==schedule['date'] and k[1]==book:priors.setdefault((k[2],k[3]),[]).append(copy.deepcopy(b))
+    if k[0]==schedule['date'] and k[1]==book and (game_id is None or k[2]==game_id):priors.setdefault((k[2],k[3]),[]).append(copy.deepcopy(b))
   if self.boost:
-   for b in self.boost.boards(schedule['date'],book):priors.setdefault((b['game']['id'],b['metric']),[]).append(b)
+   for b in self.boost.boards(schedule['date'],book):
+    if game_id is None or b['game']['id']==game_id:priors.setdefault((b['game']['id'],b['metric']),[]).append(b)
   out=[]
   for g in schedule['games']:
+   if game_id is not None and g['id']!=game_id:continue
    if not eligible(g,now):continue
    if c['lockedLegs'] and g['id']!=c['lockedLegs'][0]['gameId']:continue
    rows=[];coverage=[]
@@ -268,7 +271,7 @@ PRAGMA user_version=1;''')
   if any(c[k]!=self.settings(c['book'])[k] for k in DEFAULTS):raise ValueError('Strategy changed; wait for recomputation')
   s=self.schedule();now=self.clock();g=next((g for g in s.get('games',[]) if g['id']==c['gameId'] and eligible(g,now)),None)
   if not g or s.get('date')!=tonight_date(now) or s.get('stale') or (now-instant(s['fetchedAt'])).total_seconds()>360:raise ValueError('A fresh pregame schedule is required before copying')
-  pools=self.snapshot(s,c['book'],c);pool=next((p for p in pools if p['game']['id']==g['id']),None)
+  pools=self.snapshot(s,c['book'],c,game_id=g['id']);pool=next((p for p in pools if p['game']['id']==g['id']),None)
   if not pool:raise ValueError('Current market unavailable')
   current={l['id']:l for l in pool['rows']};legs=[]
   for l in t['legs']:

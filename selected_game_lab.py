@@ -93,7 +93,7 @@ class SelectedGameLab(AutomaticParlay):
  def view_key(book,game):return 'selected:'+VERSION+':'+book+':'+str(game)
  def selected_pool(self,schedule,book,c,game):
   subset={**schedule,'games':[g for g in schedule['games'] if g['id']==game]}
-  pools=self.snapshot(subset,book,c)
+  pools=self.snapshot(subset,book,c,game_id=game)
   if not pools:raise ValueError('This matchup is no longer open for pregame recommendations')
   pool=pools[0]
   # Quote-only acceptance updates pricing immediately, not selection inputs.
@@ -119,7 +119,9 @@ class SelectedGameLab(AutomaticParlay):
   for metric in CORE:
    if cancel():raise BlockingIOError('Selection changed or higher-priority work is due')
    key=(schedule['date'],book,game,metric,schedule['season'],kind)
-   choices=list(self.parlay.prior(schedule['date'],book).get((game,metric),[]))
+   scoped=getattr(self.parlay,'scoped_prior',None)
+   priors=scoped(schedule['date'],book,game) if scoped else self.parlay.prior(schedule['date'],book)
+   choices=list(priors.get((game,metric),[]))
    with self.parlay.lock:
     if self.parlay.cache.get(key):choices.append(self.parlay.cache[key])
    if self.boost:choices += [b for b in self.boost.boards(schedule['date'],book) if b.get('game',{}).get('id')==game and b.get('metric')==metric]
