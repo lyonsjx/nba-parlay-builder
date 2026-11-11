@@ -1,0 +1,412 @@
+{
+  "uniqueHistoricalSourceFiles": [
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/server.py",
+      "sha256": "df2a066b98d58d8e03516b754a9cae83dce3153a798815628029c3375097a5cc",
+      "bytes": 26071,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/server.py",
+        "~/projects/courtside-market-diagnostics-staging-20261023/server.py",
+        "~/projects/courtside-same-game-staging-20261023/server.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/parlay_service.py",
+      "sha256": "c8d01060b94e53eb209e0afb58f38c7beecab2ea270204cd9b61a9dda68dbbf8",
+      "bytes": 18022,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/parlay_service.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/points_feed.py",
+      "sha256": "ec67a8f7114c9cd0b4b3cad2e00975974187d5a590025d225cc2a8a18b0832bc",
+      "bytes": 12360,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/points_feed.py",
+        "~/projects/courtside-mobile-market-staging-20261023/points_feed.py",
+        "~/projects/courtside-mobile-staging-20261023/points_feed.py",
+        "~/projects/courtside-same-game-staging-20261023/points_feed.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/parlay-lab.js",
+      "sha256": "686ae46c48e0c4c0ab1506b507877b64c956ecf640e057ff1b59207e7b8bc9d6",
+      "bytes": 15928,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/parlay-lab.js"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/exact-lab.css",
+      "sha256": "48f6b7517a7bec1d22c49d9246d4129c79de243218721a258aec28efe417b809",
+      "bytes": 4180,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/exact-lab.css",
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/exact-lab.css",
+        "~/projects/courtside-same-game-staging-20261023/web/exact-lab.css"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/index.html",
+      "sha256": "4238c7124edbe0be19270b1f7c861d1ef3c7dc0ae971e0f03b1a4b1556b8d68f",
+      "bytes": 27305,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/index.html"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/mobile-betting.css",
+      "sha256": "58d15e50684660a574697fdc465f8cb3d13c4e19432bcdd3f10b5bcfc18d1569",
+      "bytes": 17366,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/mobile-betting.css",
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/mobile-betting.css",
+        "~/projects/courtside-mobile-market-staging-20261023/web/mobile-betting.css",
+        "~/projects/courtside-same-game-staging-20261023/web/mobile-betting.css"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/points.js",
+      "sha256": "7e9504513283f4d0b39e9e64ecbe544786f1c33f4ec7ef77b8b63eed5b769378",
+      "bytes": 50225,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/points.js"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/shadow-validation.css",
+      "sha256": "960298fc31facaf0a5d1156414425dac0447efde57c6ab9d7673741fc16a0369",
+      "bytes": 3608,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/shadow-validation.css",
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/shadow-validation.css",
+        "~/projects/courtside-mobile-market-staging-20261023/web/shadow-validation.css",
+        "~/projects/courtside-mobile-staging-20261023/web/shadow-validation.css",
+        "~/projects/courtside-same-game-staging-20261023/web/shadow-validation.css"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/style.css",
+      "sha256": "08cf4fa96f4bccf58f8920d7aaeb63c748138dd6f1793ced0f54e920436d72c3",
+      "bytes": 58678,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/style.css",
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/style.css",
+        "~/projects/courtside-mobile-market-staging-20261023/web/style.css",
+        "~/projects/courtside-mobile-staging-20261023/web/style.css",
+        "~/projects/courtside-same-game-staging-20261023/web/style.css"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/exact-optimizer.mjs",
+      "sha256": "c64550aed7b4d30fd1c92db483bcebc0f248857d49e516df4fd56f87eb792fcf",
+      "bytes": 9636,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/exact-optimizer.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/shadow-validation.html",
+      "sha256": "5e3807eeeee75370bd82cbd634622adc73db146c9ad34bfa94c2b737ab21f9b6",
+      "bytes": 11161,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/shadow-validation.html",
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/shadow-validation.html",
+        "~/projects/courtside-mobile-market-staging-20261023/web/shadow-validation.html",
+        "~/projects/courtside-mobile-staging-20261023/web/shadow-validation.html",
+        "~/projects/courtside-same-game-staging-20261023/web/shadow-validation.html"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/web/mobile.css",
+      "sha256": "445b3c10924aa9255dc38a49a5ee74e2ad4bf6dad185dfbbbf927c3f86b72cf9",
+      "bytes": 28853,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/web/mobile.css",
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/mobile.css",
+        "~/projects/courtside-mobile-market-staging-20261023/web/mobile.css",
+        "~/projects/courtside-mobile-staging-20261023/web/mobile.css",
+        "~/projects/courtside-same-game-staging-20261023/web/mobile.css"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/test_parlay_lab.mjs",
+      "sha256": "4f659eef32c11250fd6f6660ac2fa4bd576d7492c1103618e5f52d8bdbfbf73d",
+      "bytes": 2883,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/test_parlay_lab.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/test_exact_optimizer.mjs",
+      "sha256": "1b6c42c597b3fb9a5686706a9ec80361cd3a919dbe264767164c84ebdcbd5290",
+      "bytes": 7526,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/test_exact_optimizer.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/test_points_math.mjs",
+      "sha256": "9ca08cce6efe4b8a945ae49a29f31fdb9b94057973abbe37af673bffedeaae28",
+      "bytes": 11720,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/test_points_math.mjs",
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/test_points_math.mjs",
+        "~/projects/courtside-mobile-market-staging-20261023/tests/test_points_math.mjs",
+        "~/projects/courtside-mobile-staging-20261023/tests/test_points_math.mjs",
+        "~/projects/courtside-same-game-staging-20261023/tests/test_points_math.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/test_expanded_research.py",
+      "sha256": "e4729da49efbffa40e672e6a80ef426f282edf528634dbf3c1917b705142c3e9",
+      "bytes": 13860,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/test_expanded_research.py",
+        "~/projects/courtside-same-game-staging-20261023/tests/test_expanded_research.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/mobile-market.browser.cjs",
+      "sha256": "0ec8df9dc73b66f35adf41273f2122b9b813de5e1ab6911ef5cbefcd8cb9bf94",
+      "bytes": 22761,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/mobile-market.browser.cjs",
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/mobile-market.browser.cjs",
+        "~/projects/courtside-mobile-market-staging-20261023/tests/mobile-market.browser.cjs",
+        "~/projects/courtside-same-game-staging-20261023/tests/mobile-market.browser.cjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/test_parlay_service.py",
+      "sha256": "4bd3c10ffb8b875742bbdaeefab91a8ce517d6b7650f4c5c7b917c162b99ab82",
+      "bytes": 10452,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/test_parlay_service.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-exact-staging-20261023/tests/exact-lab.browser.cjs",
+      "sha256": "4748a59cb4e7dc28bfef8dd4adc02ea690bf45a903a2d80124237e0a2ce65ca5",
+      "bytes": 12095,
+      "originalPaths": [
+        "~/projects/courtside-exact-staging-20261023/tests/exact-lab.browser.cjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/parlay_service.py",
+      "sha256": "d7547ab6347f999f295caab2a478c983e70945fcfe95ea2bbb3337c8779565bc",
+      "bytes": 19442,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/parlay_service.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/points_feed.py",
+      "sha256": "c275fe5622611d1f0dd3ccd503422af10bc6b2886e57018269b531db5c13f927",
+      "bytes": 13017,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/points_feed.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/web/index.html",
+      "sha256": "8005d070077a647c19e0c366b326225d955559efae5c9706aacc9f7df5c9fdeb",
+      "bytes": 27437,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/index.html",
+        "~/projects/courtside-same-game-staging-20261023/web/index.html"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/web/points.js",
+      "sha256": "77c453316086d7fb2b2dd58021f2229208488e349b38858bb91680310782becb",
+      "bytes": 50251,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/web/points.js",
+        "~/projects/courtside-same-game-staging-20261023/web/points.js"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/tests/test_parlay_lab.mjs",
+      "sha256": "38c1c1e213d4539aeadaf6d7c33ac43ac5b2e3fa9dec229c0255e18cc13db449",
+      "bytes": 4884,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/test_parlay_lab.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/tests/test_exact_optimizer.mjs",
+      "sha256": "beec411a323e1532680d7017558850127b7b49a16793d3996b3e9ba73eba2273",
+      "bytes": 12132,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/test_exact_optimizer.mjs",
+        "~/projects/courtside-same-game-staging-20261023/tests/test_exact_optimizer.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/tests/test_shadow.py",
+      "sha256": "4465741cf550eb69dd738cec9f9c6bcd8b7a921ec6f79e6e3032d1adb796ed87",
+      "bytes": 21189,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/test_shadow.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/tests/test_expanded_research.py",
+      "sha256": "cb990424425ca1eb5763ce3b510e935e70aea0e75706b977b9eec28570b27da4",
+      "bytes": 14073,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/test_expanded_research.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-market-diagnostics-staging-20261023/tests/test_parlay_service.py",
+      "sha256": "f483e73c730f2f4ef6017d6df01e039aad8a3be49c1af7ce7e7086a1081ca5b8",
+      "bytes": 13859,
+      "originalPaths": [
+        "~/projects/courtside-market-diagnostics-staging-20261023/tests/test_parlay_service.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-mobile-market-staging-20261023/server.py",
+      "sha256": "b7b535ad09e4c156455f5169690bbcee914085313a6824e326946333b513aa2c",
+      "bytes": 22901,
+      "originalPaths": [
+        "~/projects/courtside-mobile-market-staging-20261023/server.py",
+        "~/projects/courtside-mobile-staging-20261023/server.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-mobile-market-staging-20261023/web/index.html",
+      "sha256": "9544970e209e6627d382b7a762f8a5d5773d34968e3ef2cf8b8e1879e4387e4a",
+      "bytes": 26355,
+      "originalPaths": [
+        "~/projects/courtside-mobile-market-staging-20261023/web/index.html"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-mobile-market-staging-20261023/tests/test_parlay_lab.mjs",
+      "sha256": "c1ec00a69486583ff46cae805d6d84a3269885727d52c1d48488e486204df42f",
+      "bytes": 2577,
+      "originalPaths": [
+        "~/projects/courtside-mobile-market-staging-20261023/tests/test_parlay_lab.mjs",
+        "~/projects/courtside-mobile-staging-20261023/tests/test_parlay_lab.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-mobile-staging-20261023/web/index.html",
+      "sha256": "94366e4c64e8432ac695a9a52421324375cdb5bc4ca4a3e786496e9cbdce81a8",
+      "bytes": 26305,
+      "originalPaths": [
+        "~/projects/courtside-mobile-staging-20261023/web/index.html"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-same-game-staging-20261023/parlay_service.py",
+      "sha256": "04825570f1f5480e7f73aef64c9b77ac1ab0f54990c2241bc1bfa23056fb3954",
+      "bytes": 19250,
+      "originalPaths": [
+        "~/projects/courtside-same-game-staging-20261023/parlay_service.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-same-game-staging-20261023/web/parlay-lab.js",
+      "sha256": "c0070aecb9fdfb63e9bc0d4e1e464e818ca8919d8e07b412d4ad89e378b640a1",
+      "bytes": 17410,
+      "originalPaths": [
+        "~/projects/courtside-same-game-staging-20261023/web/parlay-lab.js"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-same-game-staging-20261023/tests/test_parlay_lab.mjs",
+      "sha256": "778c8c1ccb4dd54cc64dd7e98585000833d7e87355459c4c2c931fda67765418",
+      "bytes": 3935,
+      "originalPaths": [
+        "~/projects/courtside-same-game-staging-20261023/tests/test_parlay_lab.mjs"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-same-game-staging-20261023/tests/test_parlay_service.py",
+      "sha256": "d47356a86d79e69a3d043899c8b6c0be8418b688945ef5b1b80ce34aaa5a1c63",
+      "bytes": 13092,
+      "originalPaths": [
+        "~/projects/courtside-same-game-staging-20261023/tests/test_parlay_service.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/courtside-health.timer",
+      "sha256": "e21ce94c5e4c7e9c06312e648f9ef8f850a4ec6bd5ea264857c667277abf6bf8",
+      "bytes": 176,
+      "originalPaths": [
+        "~/courtside-operations/courtside-health.timer"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/test_healthcheck.py",
+      "sha256": "8f39bbde2fe913fa95eff38821510dea73ecc6d158e9badb096fee88d0fbe0cd",
+      "bytes": 3846,
+      "originalPaths": [
+        "~/courtside-operations/test_healthcheck.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/wait_network.py",
+      "sha256": "62fed247b98d7d281774e84327da82100b47fd75055d78796f0e7457be06ea45",
+      "bytes": 1080,
+      "originalPaths": [
+        "~/courtside-operations/wait_network.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/final_audit.py",
+      "sha256": "b6c148469b8ccc2770b34d632e57819ed7bab33bd4ffd3684081123249d0722e",
+      "bytes": 6347,
+      "originalPaths": [
+        "~/courtside-operations/final_audit.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/healthcheck.py",
+      "sha256": "8acfeada14ab4263c117689fbde026723a092176b82c8f537afbbbe7d8db85f2",
+      "bytes": 10431,
+      "originalPaths": [
+        "~/courtside-operations/healthcheck.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/test_wait_network.py",
+      "sha256": "4f38175a51b6739a3af4421eedd33d326f83a8e0e675e081e63c6759b3a2aeab",
+      "bytes": 585,
+      "originalPaths": [
+        "~/courtside-operations/test_wait_network.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/update_backup.py",
+      "sha256": "a6b3c7e27cb99934877016a66480bc4cc1e18b1b77c74e5d36d12a4eef9c2191",
+      "bytes": 807,
+      "originalPaths": [
+        "~/courtside-operations/update_backup.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/restore_test.py",
+      "sha256": "296c21ace9b48c454d7da001127c4df76e007409d2484849299c4d4b4f06dfa3",
+      "bytes": 1850,
+      "originalPaths": [
+        "~/courtside-operations/restore_test.py"
+      ]
+    },
+    {
+      "archivePath": "retirement/historical-source/courtside-operations/courtside-health.service",
+      "sha256": "37b1b0d8af26768a8c2f24a67c267417c2a47a7285d6500801b7a307707353a6",
+      "bytes": 296,
+      "originalPaths": [
+        "~/courtside-operations/courtside-health.service"
+      ]
+    }
+  ],
+  "scope": "Unique application and operational source outside existing Git history. Private runtime/research data, credentials, exports and backups excluded."
+}

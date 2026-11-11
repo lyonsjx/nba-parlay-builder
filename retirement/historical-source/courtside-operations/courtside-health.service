@@ -1,0 +1,12 @@
+[Unit]
+Description=Read-only Courtside operational health check
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/lyonsjx/.local/lib/courtside-ops/healthcheck.py
+TimeoutStartSec=120
+UMask=0077
+NoNewPrivileges=true
+Nice=10
+SyslogLevelPrefix=true
+StandardOutput=journal
+StandardError=journal
