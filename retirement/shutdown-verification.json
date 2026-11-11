@@ -1,0 +1,43 @@
+{
+  "mac": {
+    "knownRootsAbsent": true,
+    "launchAgents": [
+      {
+        "name": "com.courtside.nba-research",
+        "lookupCode": 113,
+        "loaded": false
+      },
+      {
+        "name": "com.courtside.offhost-backup",
+        "lookupCode": 113,
+        "loaded": false
+      }
+    ],
+    "processes": [],
+    "remainingAutomations": []
+  },
+  "hoxbox": {
+    "checkedAt": "2026-11-11T22:20:41.603851+00:00",
+    "remainingRemovedPaths": [],
+    "projectProcesses": [],
+    "unitFiles": "",
+    "units": "",
+    "appConnection": {
+      "code": 7,
+      "stderr": "curl: (7) Failed to connect to 127.0.0.1 port 8766 after 0 ms: Couldn't connect to server\n"
+    },
+    "projectNamedTopLevel": []
+  },
+  "hoxboxCourtsideRouteRemoved": true,
+  "otherHoxboxRoutesPreserved": true,
+  "privateGitHubRepository": true,
+  "githubActionsEnabled": false,
+  "originalRefsVerified": 65,
+  "runtimeSourceHashMatches": 586,
+  "runtimeSourceHashMismatches": 0,
+  "sourceArchiveCommitsBeforeFinalReport": [
+    "c07344ab7ba19c05129e0ad2909bace1289e4489",
+    "8ade95e356567f1de3cf15615b6a4264f2f7c78f"
+  ],
+  "temporaryWorkspace": "The final temporary checkout and verification files are removed after this report is pushed and its GitHub ref is verified; the chat completion reports that final check."
+}

@@ -10,4 +10,4 @@ The former operating policy remains historical documentation. Do not restart col
 
 Source verification: the repository guard and a scan of newly archived files are required before publication. The full Git-history scan identified six apparent secrets, each independently verified to be an existing Git commit identity or an exact source-file SHA256; see `history-secret-scan-review.json`. No real credential was found in those findings. Application regression tests are not run for this archival operation, and no deployment or model promotion is performed.
 
-Decommissioning verification is recorded separately in `shutdown-status.md` when complete.
+Shutdown and file-removal verification is recorded in [shutdown-status.md](shutdown-status.md), with the deletion inventory in `removed-paths.json`. The supplementary hoxbox archive preserves 108 additional source files; see `hoxbox-source-manifest.json`. GitHub Actions and the research heartbeat are disabled/deleted. Both installations are offline.
