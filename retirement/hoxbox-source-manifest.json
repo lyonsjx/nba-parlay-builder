@@ -1,0 +1,766 @@
+{
+  "files": [
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-boost-refresh-20261025/rollback/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-boost-refresh-20261025/rollback/README.md",
+      "size": 110746,
+      "gitBlob": "e910a52141c84d8f84004ff8f69074d487254c8c",
+      "sha256": "84594b7402435b6ea4b440c20cc5b4b43543db52ef88b48a2c7df33992a7e5db"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-boost-refresh-20261025/rollback/tests/test_model_health.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-boost-refresh-20261025/rollback/tests/test_model_health.py",
+      "size": 22008,
+      "gitBlob": "b4309f2176f2365171c8e3d8bf2b2dbd1b5371b8",
+      "sha256": "9ccb88d19323bbda36e9f51ea2713864b1541eceac7f2f1d1fa6c41bbbdbc85c"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-boost-refresh-20261025/stage/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-boost-refresh-20261025/stage/README.md",
+      "size": 111226,
+      "gitBlob": "383c1f3d0a5bec183eb5b10e0978b323fb5338db",
+      "sha256": "3d1fdbe010b8b4ab7da9a4bda92764a7cf4a5e23699d6b8f527ae28238c9bca3"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.moonshot-rollback-20261023/web/exact-lab.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.moonshot-rollback-20261023/web/exact-lab.css",
+      "size": 4525,
+      "gitBlob": "2432ae5a692de3d8ee7f9ba82658561c67e83640",
+      "sha256": "692f52f058ad27e9a551ef2b10675dc2e72d3b85df75074d53e59299f1d1d807"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.moonshot-rollback-20261023/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.moonshot-rollback-20261023/web/index.html",
+      "size": 28184,
+      "gitBlob": "181b5af38040d6ed486fc7ca4ef723dad5f556d4",
+      "sha256": "b320bdab64f4bd3db76b5cd14ae17d0900892ef0f19c13bb834298be3e0fb706"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/server.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/server.py",
+      "size": 29968,
+      "gitBlob": "9e2c692cf1d74052eba86caf84f1f39cc47c3514",
+      "sha256": "874a5bdb7d4a2caf14bbd0b62333c09741ec97cb031fb41366b79b8b2045477a"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/README.md",
+      "size": 79958,
+      "gitBlob": "89a07eeb2b0016ffdcf6dd992aa691c7fbf910b3",
+      "sha256": "0e8b107a155406b2624d2b6bdbbd1e21f4683c6d4f559fd8be007e11cb4c4f99"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/parlay-lab.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/parlay-lab.js",
+      "size": 33368,
+      "gitBlob": "4fb77b27820118c640a34987d1165877fe312242",
+      "sha256": "a1f7bb350e394a414fede2853ae940d93f2d1fc156f767ade7b3917e97544b8b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/exact-lab.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/exact-lab.css",
+      "size": 8368,
+      "gitBlob": "9d1d5879ad71287f280ad37e7ed0ebcec9442eb4",
+      "sha256": "59b6a47d6a423a462138cbec7661d81d61f05642c66b4dc563b00215e361b11d"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/index.html",
+      "size": 30710,
+      "gitBlob": "9d8270fa926ab1b0a25ee222bef7a2b046263b1f",
+      "sha256": "b10bb9e93d2d0f2340af17330735e69dee0ef08a65ade61cd771203f529b2d23"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/sgp-feedback.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/rollback/web/sgp-feedback.js",
+      "size": 7917,
+      "gitBlob": "07c29835e177274557357611eca3b5d028d64aee",
+      "sha256": "2f287ba74ba88261c5d1159cf6f32855e728092f149ad9275527f83c642f6b7d"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/stage/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/stage/README.md",
+      "size": 87238,
+      "gitBlob": "6244eeb86f07c5c557fa4deac991333182637835",
+      "sha256": "e45a69c1f0e0fc15915922f0446d08ec7a9da7e3033f89bf471df52cb331a5a6"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-pricing-20261024T031258Z/stage/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-pricing-20261024T031258Z/stage/web/index.html",
+      "size": 30778,
+      "gitBlob": "3607a3187a6393c0c652abf3ea8bc39b9931f3b5",
+      "sha256": "3347910ff15a55e7dfa20ca0f693d27528cbdf88659c13ca290b1dc50f6f3732"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-final-20261025/rollback/insights.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-final-20261025/rollback/insights.py",
+      "size": 15572,
+      "gitBlob": "7fb898d29ae7cb4ef3880c5f98ef9037c57b6264",
+      "sha256": "66c0dbb4521858854fadf379108c4a5bc1f3801887dda4f6267e2f5479ef831b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-final-20261025/rollback/tests/test_insights.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-final-20261025/rollback/tests/test_insights.py",
+      "size": 7203,
+      "gitBlob": "ecf389ef6167c08ed26ed1e9c4cca4853c49f39c",
+      "sha256": "99afd18b2db2833f0cc9107dfa041b8b8bb1aad16fecd889a140e6a493e15861"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-final-20261025/rollback/web/insights.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-final-20261025/rollback/web/insights.js",
+      "size": 4684,
+      "gitBlob": "eb61573ac802396737d4840d104d16cee0e6adb3",
+      "sha256": "204a72526eba894e341565f27d46959019dd7d306ff65aba5f42144d5f6a493c"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.selected-game-rollback-20261023/parlay_service.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.selected-game-rollback-20261023/parlay_service.py",
+      "size": 18549,
+      "gitBlob": "8deaa4f3f3d420b4491e4f1589f50202c301a405",
+      "sha256": "266ab6a38b9eb35bbcbeca4eb04bec97eed6789f31524ede217a192722186234"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.selected-game-rollback-20261023/web/parlay-lab.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.selected-game-rollback-20261023/web/parlay-lab.js",
+      "size": 16646,
+      "gitBlob": "03bf496c1c929d5cf3c6ebe828fd62072f92e655",
+      "sha256": "cba04c0bfae4dbd1e2b4d536e97034ad8f04b1d73bd07c3ee5b87b37506d801b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.selected-game-rollback-20261023/web/exact-optimizer.mjs",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.selected-game-rollback-20261023/web/exact-optimizer.mjs",
+      "size": 11630,
+      "gitBlob": "07e130770edf6d5133abbe6935e80011d7095a33",
+      "sha256": "8d6aa05aaacf57a2aba4ccd5065d072f37497a7d6f580bd272797376827b0b1a"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.selected-game-rollback-20261023/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.selected-game-rollback-20261023/web/index.html",
+      "size": 27453,
+      "gitBlob": "7f6e1b2894effae3e5affd05b588bbbe033686e1",
+      "sha256": "a85b8ac73195eb09fc9062a4bb47b4779d06935e55e2c2b1b0a50d9342963fbe"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/rollback/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/rollback/README.md",
+      "size": 106224,
+      "gitBlob": "1754db33c4df4380a94836a246df7e257651aaab",
+      "sha256": "79e99c608b88c5ea6658cc5fc22ff6e450f8125b2e7663ac374e75936846be9b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/rollback/player_identity.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/rollback/player_identity.py",
+      "size": 1808,
+      "gitBlob": "9083f97cf186552d37029b6bce481b48d91cc3cf",
+      "sha256": "2591e39a8577d43771a63b1dcb18609a6deefe13d0ff77aa68351b8a42b0197c"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/rollback/tests/test_model_health.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/rollback/tests/test_model_health.py",
+      "size": 21966,
+      "gitBlob": "125a8bae7e3c22840955a9fe9417aa5ccf7c7cf0",
+      "sha256": "6b3e3040036c457907f05d0c250e5d0289a8e4160dc2158b949bc3628ef2b700"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/rollback/tests/test_market_coverage.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/rollback/tests/test_market_coverage.py",
+      "size": 16190,
+      "gitBlob": "ca6e2b72db209c3290ce43336d60d59fafc6b3d2",
+      "sha256": "1773175ddde64b667ee6021ab4ea44b942856d2d5db398ef9d8bcf37123e6ca9"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/rollback/tests/test_slate_boost.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/rollback/tests/test_slate_boost.py",
+      "size": 13988,
+      "gitBlob": "62e9b2889c7ca00e63ccdbfe1b068154e473fd6b",
+      "sha256": "3a6b58581180cf80226590fadbadad9b9090ec74299218bee7fc6d8a23b5b282"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/stage/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/stage/README.md",
+      "size": 106455,
+      "gitBlob": "2aed7436fad1af30074a40718ca6e0178eae6312",
+      "sha256": "441235c7986ba096a6c43af6bb09ecf50e6c3e95224349c18af65f6bfffe3f63"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/stage/tests/test_market_coverage.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/stage/tests/test_market_coverage.py",
+      "size": 17858,
+      "gitBlob": "1e378654b6ac1000849a856a613e841a55126a42",
+      "sha256": "60ad1cb5e179ae74a4ad476ec274fd187c532f3bbc31dc063df85a0f45572ea5"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-cache-20261024/stage/tests/test_slate_boost.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-cache-20261024/stage/tests/test_slate_boost.py",
+      "size": 14030,
+      "gitBlob": "95033e3e2fea22b2adcbcb2ba0b08671ebedbb61",
+      "sha256": "e3236a2031b6ad9e5c5814bb4fe7417e8fc458a60d7fb92ea384ae618157108d"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/runner-initial.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/runner-initial.py",
+      "size": 3386,
+      "gitBlob": "c378da8cfb54f4ed317a3ca934542133af00b7bc",
+      "sha256": "be534b3ab9a729097669f312df07015ec952731dd86a6bfb3c517af227136c1b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/engine-before-inventory-cache.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/engine-before-inventory-cache.py",
+      "size": 43805,
+      "gitBlob": "593acd3d18588996c24ca9fc66cfd02c4de8edea",
+      "sha256": "8fc9af1acf9174fad81c1f40979732ff4300e7f7a5a70eda17d8e78da1c1f17c"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/engine-initial.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/engine-initial.py",
+      "size": 43236,
+      "gitBlob": "ca6dc12cd57c2326e317b384cc0e254968031327",
+      "sha256": "366e82379e67f217e4f4ab51880a3c275c13eeefed53481131cdd41699794fd7"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/before-quote-upgrade/postgame_diagnostics.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/before-quote-upgrade/postgame_diagnostics.py",
+      "size": 45033,
+      "gitBlob": "3303facbdc3c06532958b84191291752633d263f",
+      "sha256": "889d3c4c6bcf0b71d0fe0407fc145fe4b92c0a92488b133af93b2b7db89117f7"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/before-quote-upgrade/web/postgame-diagnostics.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/before-quote-upgrade/web/postgame-diagnostics.js",
+      "size": 12916,
+      "gitBlob": "35bcbd63d75a6190322049777c44174561d2b806",
+      "sha256": "8c655b280f119d3c67165da9322964a5f2edb8409e7b861312e093478109e7e3"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/rollback/web/model-health.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/rollback/web/model-health.html",
+      "size": 7122,
+      "gitBlob": "b42800695e4d2f78d0576b84d514066de0505a3a",
+      "sha256": "e5b51d6d331727c4316ec18dde991418e897d162fd759fec05ca788272336b9a"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/rollback/web/shadow-validation.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/rollback/web/shadow-validation.html",
+      "size": 14446,
+      "gitBlob": "7024c2e5265632e183ff407feda2a54c43c5b83f",
+      "sha256": "b4acfb6c233430fa4a7e73b18c89dfa247423a7f68decbee219893ce81b4d19f"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/rollback/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/rollback/web/index.html",
+      "size": 30978,
+      "gitBlob": "ddb22b90ccfed8d4655133f18c042a4e492f1776",
+      "sha256": "36f23377430d91f9c9e8b73db0c6c3269b3823a87ec0598ea323f27886cfdf8e"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/before-publication-upgrade/postgame_diagnostics.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/before-publication-upgrade/postgame_diagnostics.py",
+      "size": 47158,
+      "gitBlob": "1425a29eff687e8321f31b953f24cc740a2157e3",
+      "sha256": "7adb40600ec3702b7525a50c6458a98c7ae4b8b9a65abdb2c9882dfa02520b81"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/before-publication-upgrade/web/postgame-diagnostics.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/before-publication-upgrade/web/postgame-diagnostics.js",
+      "size": 13163,
+      "gitBlob": "3f9b2eb59c67c92f7c48bb7a49050c53172e985b",
+      "sha256": "b9422a4035c1d6ee8586edccbdc8f07128f91f5561ec6d22bc3bee64e3b10cd7"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/stage/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/stage/README.md",
+      "size": 97909,
+      "gitBlob": "bc054b9d09c94256b164ebb87598fd053671e008",
+      "sha256": "3e41b1a07ba3ade7f423d07d0f3da391e275f64588eeb007b5f9203153764ff6"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/stage/web/postgame-diagnostics.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/stage/web/postgame-diagnostics.html",
+      "size": 5491,
+      "gitBlob": "05bc9ec8175d6e161a65423c34c5f874afe2a54d",
+      "sha256": "b5b510926253246bd631bf583554860b0e6cd26efa72f098e99da8d2a9df2849"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/stage/web/model-health.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/stage/web/model-health.html",
+      "size": 7175,
+      "gitBlob": "44cc9c27b9eae3acb7732d350d6b8570311a701c",
+      "sha256": "de2ae588858888cf374428b753cf40a2aa4af81708cef3dad727a24e8de9c4ac"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.postgame-20261024T1900Z/stage/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.postgame-20261024T1900Z/stage/web/index.html",
+      "size": 31052,
+      "gitBlob": "18da4f064530946aee71331a9fdf07bd087acad6",
+      "sha256": "6244357b4f823a93fcedd38fc6e1b3fa25211ea715d59f6f671d220da5852ebc"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-static-20261024/rollback/tests/test_market_coverage.mjs",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-static-20261024/rollback/tests/test_market_coverage.mjs",
+      "size": 2843,
+      "gitBlob": "8f48b6f267b1604552b835199e3389033419de62",
+      "sha256": "affe206a67e964a332d1a6c563faa5912c02b53ea403665385afa958897be116"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-static-20261024/rollback/web/market-coverage.mjs",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-static-20261024/rollback/web/market-coverage.mjs",
+      "size": 2871,
+      "gitBlob": "81d06a38a83dda74ea86bd6bb8c41a5d08c7b25b",
+      "sha256": "b0af132d82e176f2e05f2cb3558d909a3591c0553b9ebdfe114d028442f46c4f"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/server.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/server.py",
+      "size": 31180,
+      "gitBlob": "ac534c3f42440e28afa14e62d1b8848a3a487929",
+      "sha256": "fa4453dd446381805796bea98fb2b254a520464dcad316ebf9c5728b7d2562ed"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/README.md",
+      "size": 109069,
+      "gitBlob": "774342d8edcf5a59d8836761060b89bc7665d4a4",
+      "sha256": "1017f642432550ebc57c567f62e4a24edce53ffec3aa685442f95edf2e33fa8b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/tests/test_slate_boost.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/tests/test_slate_boost.py",
+      "size": 14341,
+      "gitBlob": "403b2ef93044477a45fb5638b82cc6e85ab663fa",
+      "sha256": "66e400097a1e536167c72aec1f50e205615f139e5a3468103a79dcdaada9ff7b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/tests/test_postgame.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/tests/test_postgame.py",
+      "size": 19415,
+      "gitBlob": "d0f4305034926ff97e3a215a11e153bd182f972f",
+      "sha256": "ca61d0e8098f4e2224b51271286feef9b267dfa96a9b7e1de7852b054c1e5369"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/web/mobile-shell.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/web/mobile-shell.js",
+      "size": 8461,
+      "gitBlob": "5bcf143e29ce47a2f225d590a921414985b3c0d5",
+      "sha256": "5ed74fd195cf65d6888e66a66502f24b9f0dfc5531991588638e04a1dd50bd8a"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/web/automatic-lab.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/web/automatic-lab.js",
+      "size": 14921,
+      "gitBlob": "8b714826fdedcd9f4a9062e6ea3056b330d29fa4",
+      "sha256": "b63ba9950884e6703df29dd0b31e32333f7680aca2bec21fe9f162849ef19ff4"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/web/parlay-lab.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/web/parlay-lab.js",
+      "size": 33753,
+      "gitBlob": "9e0dd586504da912f813c7188ecc6a82d8ec61a6",
+      "sha256": "e975cd5fe2307b01628a4977d3732e4c7cbc7ee1a0367b38345ca2eaee505627"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/rollback/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/rollback/web/index.html",
+      "size": 27194,
+      "gitBlob": "4278cfa43011e0bdbba33c2b18340fa809c16c4c",
+      "sha256": "0d5b496ad6fd1da72ad861fe36f8d53b0687da66b3b7637a8cc4e7c47886b31b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.courtside-insights-20261025/stage/web/insights.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.courtside-insights-20261025/stage/web/insights.js",
+      "size": 4613,
+      "gitBlob": "e4a5f731c0ec8603c43d0e4f93586586306f663d",
+      "sha256": "9fbff120ced3f5ce50d33108b94ff578b6842364f4aa38822e14c3e15f618928"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.minutes-role-rollback-20261023/web/shadow-validation.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.minutes-role-rollback-20261023/web/shadow-validation.html",
+      "size": 13390,
+      "gitBlob": "3dc96401380a10429ae93ba80517e79e77e273b7",
+      "sha256": "ecea5b46f05467a39dc90dc0640f5a0e6b2270b44997dd7d771e745d86b13519"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.minutes-role-rollback-20261023/web/shadow-validation.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.minutes-role-rollback-20261023/web/shadow-validation.css",
+      "size": 4040,
+      "gitBlob": "f6aa2c5727897cecb1f796ce17d130368a6811c7",
+      "sha256": "08f24caa9d0fb8f01441b386c3e49f8c5b7fc7a8dff61ff69efdee73448d4f54"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.minutes-role-rollback-20261023/web/exact-lab.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.minutes-role-rollback-20261023/web/exact-lab.css",
+      "size": 4996,
+      "gitBlob": "348b24987b6290ae91c0931e4a69daea6ae15526",
+      "sha256": "7b0b6e4d1601954f8ef6185db11bd79990740c442ef184ac3ad4bead87264df3"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.minutes-role-rollback-20261023/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.minutes-role-rollback-20261023/web/index.html",
+      "size": 29138,
+      "gitBlob": "51a0aa67e7adb70f26ed66fbe3fa46f8f307d309",
+      "sha256": "6d195725ce4e72fde77d4b395ecb13aea37bf4546ca14b4440125b89202e99eb"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.minutes-role-rollback-20261023/web/style.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.minutes-role-rollback-20261023/web/style.css",
+      "size": 59297,
+      "gitBlob": "a399fd6bc24cc8176520150140f916ffbdd93f31",
+      "sha256": "8b903ba26e83c5c08ab956a390bc4db8da9079be7cce8b0566ddda5a85db9386"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-status-20261024/rollback/market_coverage.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-status-20261024/rollback/market_coverage.py",
+      "size": 12942,
+      "gitBlob": "21643f1bff9c5e04d37116a4276548c667ee2d1f",
+      "sha256": "753550a7c0591399c850301e6719c00ecd1c774a41ffada13a5c3839ebc08143"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-status-20261024/stage/tests/test_market_coverage.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-status-20261024/stage/tests/test_market_coverage.py",
+      "size": 18284,
+      "gitBlob": "fc83a8f2a2417997dc5caed147d633c41b0d66ab",
+      "sha256": "f8186ba4c93f00ff2d62f8bc70439966310636edb6b60c69904904a94f855518"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/model-health.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/model-health.html",
+      "size": 6867,
+      "gitBlob": "cbc3756912e50078436413303d68855aa2e7e0ac",
+      "sha256": "bb65a6d34580c0c4130f19fd4846e8d32aa4de7ce47799642e478babc6c080c6"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/model-health.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/model-health.css",
+      "size": 4400,
+      "gitBlob": "f1f932060ec29b979956795346dc094624054fe3",
+      "sha256": "d7798a2b676435fb056f8acd5f809704781db384d12bd93ed22c887fd4178bdc"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/shadow-validation.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/shadow-validation.html",
+      "size": 14191,
+      "gitBlob": "de0917a6d414828d5240f328e24ee4ef7ad45dd7",
+      "sha256": "c2a1c2330b83acc863233229001f72a5405f0f19c586fd47d567515cf982bb1d"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/shadow-validation.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/shadow-validation.css",
+      "size": 4239,
+      "gitBlob": "e79ba6976a59ebedbf2e3d31ac67c3aeee2d376a",
+      "sha256": "a9ecff7f7cf3ceca60954bfd10df9d6efd96473132fbe075c79fa0359c7b906c"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/style.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.visual-redesign-20261024T042407Z/rollback/web/style.css",
+      "size": 59608,
+      "gitBlob": "44265d3c07da201d2f97fa88bd8fa1abb93dd7bc",
+      "sha256": "712f390ccea6e042fcf72635136ade4ecb86d9b8e633058884731c7692a65ec1"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.visual-redesign-20261024T042407Z/stage/web/media-credits.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.visual-redesign-20261024T042407Z/stage/web/media-credits.html",
+      "size": 22026,
+      "gitBlob": "2ff6d3cae5389e6044152f595798ec957b425f70",
+      "sha256": "d038baa6434fd54b9a05b6d532bdc9b731b07af38457ab045bcbff91943461be"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-sgp-v2-20261024/rollback/server.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-sgp-v2-20261024/rollback/server.py",
+      "size": 31050,
+      "gitBlob": "67de02c420babc7c2e88cf9e442dab7c1bdf4904",
+      "sha256": "d59109c92357763bde08445e1fea811e2e78d85e982a84fdb8d09c1af67f88a0"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-sgp-v2-20261024/rollback/advisor_http.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-sgp-v2-20261024/rollback/advisor_http.py",
+      "size": 4139,
+      "gitBlob": "47270d377bd38cc3fec7fd89b9d186f6467e8c09",
+      "sha256": "8804b696afa33243f5ac83472313594f1e987e2bdb6e15804d2095a4bf297cde"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-sgp-v2-20261024/rollback/tests/test_postgame.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-sgp-v2-20261024/rollback/tests/test_postgame.py",
+      "size": 18764,
+      "gitBlob": "e0b9f13b254ac06593dc8e13ae354cdbf90883e3",
+      "sha256": "eebc8b2f96fc75de286377fc0a040df3cc50aa2858bfe4fb667503675bc16b8c"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-sgp-v2-20261024/rollback/web/points.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-sgp-v2-20261024/rollback/web/points.js",
+      "size": 58857,
+      "gitBlob": "b4d859c9562689280d48226af6fb4bc03fca407a",
+      "sha256": "25d8118a468ef7d512c69b91f408f878227f559e22e692eb886979324a08c555"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.automatic-sgp-v2-20261024/rollback/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.automatic-sgp-v2-20261024/rollback/web/index.html",
+      "size": 31296,
+      "gitBlob": "cbaa5ae6f73f396f0784816152bf143bf0994596",
+      "sha256": "e2494c68a62c1e9d8ca12d7e76a572e4bf726e7f41e8fcb645cc4e39a32de4cf"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.coverage-budget-20261024/rollback/points_feed.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.coverage-budget-20261024/rollback/points_feed.py",
+      "size": 17172,
+      "gitBlob": "ce843c3859d716eac1357f3cc30c1499cc3b7688",
+      "sha256": "97c12e446b8cfd75e29f7bbfb8c238c1840060df479b8ea6902bff7b988cbac5"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.exact-before-progress-20261023/parlay-lab.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.exact-before-progress-20261023/parlay-lab.js",
+      "size": 15826,
+      "gitBlob": "e8d30bdc44648041d8fc1b6c7e9a0d16a62e634c",
+      "sha256": "1d091a204acd0006ce2cc91d9c9a3d5bced7692a3f31fbd152eec451bd70e401"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-rollback-20261023/web/shadow-validation.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-rollback-20261023/web/shadow-validation.html",
+      "size": 14142,
+      "gitBlob": "c263a2ac36248455439fd675f8b9bd927e454d96",
+      "sha256": "05245d93e89ebdf8b3f7d7566b24fe22d3bca3b2a17b5868cb7c0d63c3bace28"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-rollback-20261023/web/exact-lab.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-rollback-20261023/web/exact-lab.css",
+      "size": 5280,
+      "gitBlob": "1fd875feb25ffb894fe1160ae50a182546410017",
+      "sha256": "e181a403f3a17c2a2865a20e06a4ad731b3f0811c9913d612562c9e0b2533983"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-rollback-20261023/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-rollback-20261023/web/index.html",
+      "size": 29815,
+      "gitBlob": "4264cd2334ca11c518e68ebd9564de4e76253518",
+      "sha256": "a0cffab1b99cee6432afe1a84ab65ed9fa373d8915cd90f2fa1aa2010a8d2558"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.slate-boost-intelligence-20261024/rollback/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.slate-boost-intelligence-20261024/rollback/README.md",
+      "size": 100217,
+      "gitBlob": "d67d8d4745619325f33d066aa3ffd0ddfc12ae53",
+      "sha256": "0c541551e029feec37b5d228e573c4e7cfe6e782f571b76095e854e0f0d7dc8e"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.slate-boost-intelligence-20261024/rollback/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.slate-boost-intelligence-20261024/rollback/web/index.html",
+      "size": 31198,
+      "gitBlob": "66db4958a74736cdec62c804e5b45bea635724a9",
+      "sha256": "604b6f626b7c26ca3feb2aca67e12fd0d5f706a397c0d8f9c380ab62b7d8620f"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.slate-boost-intelligence-20261024/rollback-final/web/points.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.slate-boost-intelligence-20261024/rollback-final/web/points.js",
+      "size": 58427,
+      "gitBlob": "759b7ce4b0e0ae439047c33acb9c5e4214e575d0",
+      "sha256": "f3a4864862799e06d74a50847a6c7cc749003d86975219de13e4a628f892b13e"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.slate-boost-intelligence-20261024/stage/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.slate-boost-intelligence-20261024/stage/README.md",
+      "size": 102960,
+      "gitBlob": "65cb9eda9c85e590e68e36d855c5ed662b6ec4a2",
+      "sha256": "9ebcade7e123be6ceabe43d0ef2066b5b884dc2f0aac0046e7ffb58d088a6b2f"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.slate-boost-intelligence-20261024/stage/advisor_http.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.slate-boost-intelligence-20261024/stage/advisor_http.py",
+      "size": 4076,
+      "gitBlob": "baa77b2ff82d1ed988685e7e585a66a51b4fc76d",
+      "sha256": "6410b31b5d0a579408d602a10ebad600b1b40b7a0f4bf2987955d1e5a0d0e6a4"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.slate-boost-intelligence-20261024/stage/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.slate-boost-intelligence-20261024/stage/web/index.html",
+      "size": 31245,
+      "gitBlob": "22459a8f18c07f4af8e0aedcba7014a0bf5df97e",
+      "sha256": "8f61a93ca5649e1372ab03a0e4ebea44679db2ff68cb51adf18ec414767cc017"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.minutes-role-support-fix-20261023/exact_shadow.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.minutes-role-support-fix-20261023/exact_shadow.py",
+      "size": 9611,
+      "gitBlob": "d70125687fbd7c0ac85b43b983b947ae26847ef1",
+      "sha256": "5bcb39acc5ecd5a45efa2b70242f7c6e7b0eddfe8b4c633bc6bf54176514e4b7"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-compatibility-rollback-20261023/web/exact-lab.css",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-compatibility-rollback-20261023/web/exact-lab.css",
+      "size": 6397,
+      "gitBlob": "02840d829ef7043b3bebc0fedd9c5ac32295a965",
+      "sha256": "1c09b6cbdd47a36ea39198e9e3546561da50b78ce74d6eab0240e779418dc856"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.sgp-compatibility-rollback-20261023/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.sgp-compatibility-rollback-20261023/web/index.html",
+      "size": 30125,
+      "gitBlob": "4203f4ff03a24bb66d40d333106c85612efb1fc3",
+      "sha256": "b1776bcd4bc9f249fbd498e61e5c20028e0fadf9c052fc3c281ea6fb5ab5020f"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.web-rollback-mobile-20261023/app.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.web-rollback-mobile-20261023/app.js",
+      "size": 31796,
+      "gitBlob": "4907ebc811ac8ce6af55a9fdea26852c1704e7e0",
+      "sha256": "a8d28439c249cef67d1f9fb2d7f13c000126e5a5f6b54b26c2bfe2c5b7081ac2"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.web-rollback-mobile-20261023/points.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.web-rollback-mobile-20261023/points.js",
+      "size": 44383,
+      "gitBlob": "12d0c4ffcb91f8b1bef6d7c784849d465d289fed",
+      "sha256": "a2e01918203c72f729c40b8363a181df19d8563ac915daa31815fd27f2281ff2"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.web-rollback-mobile-20261023/shadow-validation.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.web-rollback-mobile-20261023/shadow-validation.html",
+      "size": 11045,
+      "gitBlob": "4ad1b94626ff70494ea457f016e595e705de1f18",
+      "sha256": "627a99850d1a75778ef6ec9829e4b99e476618045329378ad04f3102d3c894ac"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.web-rollback-mobile-20261023/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.web-rollback-mobile-20261023/index.html",
+      "size": 26231,
+      "gitBlob": "1cde578e330346fc1a4171a3319fe2476f7aa1c9",
+      "sha256": "733aaeee30130193a27823074e422ff8bd8fb846b4484ecd218c7475190c0995"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/README.md",
+      "size": 75068,
+      "gitBlob": "5541ef5db95ca961815333f42388478b34bfc639",
+      "sha256": "bd53c20f413c58b3ef9886552376ce97e8c68dd62eb04de60ca368c8bf084241"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/web/index.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/web/index.html",
+      "size": 30640,
+      "gitBlob": "f5b521ce5836773c330f0a3ecf81468d2b73c0f0",
+      "sha256": "3e5981e6040c7166a9dabeded07cc02b4d8d4d175dd6e169a473326752090c03"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/initial-monitoring/model_health_metrics.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/initial-monitoring/model_health_metrics.py",
+      "size": 6625,
+      "gitBlob": "63978c0e88bd72d992fd26a6b958701a07afaecf",
+      "sha256": "7a4069a18470131fafa1e5e4111a7aefa5fa7934e452747ff6890827395c8c06"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/initial-monitoring/README.md",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/initial-monitoring/README.md",
+      "size": 79957,
+      "gitBlob": "b84c5c39869d4cf39934026b6f1540360ccc5e8e",
+      "sha256": "9e0315d7f330fe204e724e8489ff42e4e9724f10118726bb9ff82716727a7762"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/initial-monitoring/model_health.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/initial-monitoring/model_health.py",
+      "size": 23320,
+      "gitBlob": "45d456c339f78afd162dc60848f386907b5759bf",
+      "sha256": "2b93237196009718cd277f52977afe9f5b51161170e8faebdc60c8622d53a27b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/initial-monitoring/model_drift.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/initial-monitoring/model_drift.py",
+      "size": 6404,
+      "gitBlob": "93f794ee7c074dac25df6fbee7f12e9abac76ba4",
+      "sha256": "cb0ed77725ca6217d8a23c76c82946fc6dc42734c0a3fd59884800c5277cbe35"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/initial-monitoring/web/model-health.js",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/initial-monitoring/web/model-health.js",
+      "size": 11349,
+      "gitBlob": "b6d454ddf3b532637c4e365e6d8bb97db8c378c2",
+      "sha256": "00e1749d0e53e4b0e74fc4faef5ac177e21d111bd63aa1d419726eeb679c6eec"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.model-health-rollback-20261023/initial-monitoring/web/model-health.html",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.model-health-rollback-20261023/initial-monitoring/web/model-health.html",
+      "size": 6765,
+      "gitBlob": "2133c6bc158b0a128cb5d20920cc66fb400439cb",
+      "sha256": "2c80fc7ace67e2bfdb423df6402555c2529081eb9d070247d1ef9dd7929b96a4"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.evidence-rollback-20261023/parlay_service.py",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.evidence-rollback-20261023/parlay_service.py",
+      "size": 19588,
+      "gitBlob": "c2f99ac667a0ed1be2dbe616899582101e5c86bd",
+      "sha256": "1071008cd18b553f96ae58b0b5a3f313afde64304a1ce4570cfac13e9e3fbf49"
+    },
+    {
+      "originalPath": "/home/lyonsjx/apps/courtside/.betslip-advisor-20261024/engine-before-quote-comparison.mjs",
+      "archivedPath": "retirement/hoxbox-source/apps/courtside/.betslip-advisor-20261024/engine-before-quote-comparison.mjs",
+      "size": 15894,
+      "gitBlob": "18063f341be8417f965556fcf48a8eaff5033d82",
+      "sha256": "d01b909582650c3379398a875862afea921253abcb2e383246e9a8412af2c235"
+    },
+    {
+      "originalPath": "/home/lyonsjx/courtside-ops-releases/rotation-20261105-36b9c34/rollback/courtside-backup.service",
+      "archivedPath": "retirement/hoxbox-source/courtside-ops-releases/rotation-20261105-36b9c34/rollback/courtside-backup.service",
+      "size": 254,
+      "gitBlob": "f0824bacb5d326299a2cb5149ba1c27ac619d906",
+      "sha256": "22f2a9d79836395b8251bb0594960f154d6f93097a8902869511e992836a7939"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.local/lib/courtside-ops/verify_backup.py",
+      "archivedPath": "retirement/hoxbox-source/.local/lib/courtside-ops/verify_backup.py",
+      "size": 1866,
+      "gitBlob": "e43dcb656f11e0d0531c6d9d5d2c295ab1a11f23",
+      "sha256": "2ee5dfd6af9eb7cef8502397684e02c69746fb0750917724f85f57fd94fa9957"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.cache/build-courtside-numpy.sh",
+      "archivedPath": "retirement/hoxbox-source/build-scripts/build-courtside-numpy.sh",
+      "size": 1214,
+      "gitBlob": "ae97c3aebfd9ad27f7df44073a41fcaec2ae1fe9",
+      "sha256": "1952a2758137c035ddb121f24ec36a0dd1f1a35435d8e1462d8f7992e1fa2ad2"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.cache/verify-courtside-linux.sh",
+      "archivedPath": "retirement/hoxbox-source/build-scripts/verify-courtside-linux.sh",
+      "size": 1726,
+      "gitBlob": "f851494f815f81fb15c144cdd4fbb314e1066757",
+      "sha256": "882bd535fc7b7d7531247bd99a7085dded5adfb04823232c7d4a4fbd24edc94b"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.cache/verify-courtside-posttest.sh",
+      "archivedPath": "retirement/hoxbox-source/build-scripts/verify-courtside-posttest.sh",
+      "size": 1630,
+      "gitBlob": "ef83f1dea847cd41f35fca20877ba0881e394f0b",
+      "sha256": "1a27a4779b0f3273e65b46181b0197d20662ac5d7fc70d40e7ada2ec9dfbf31e"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.cache/stage-courtside.py",
+      "archivedPath": "retirement/hoxbox-source/build-scripts/stage-courtside.py",
+      "size": 1740,
+      "gitBlob": "ba2695fe16cdeb8283ce5f98df8632e356469de2",
+      "sha256": "8b99cf470e57401f73308c50305d173f92bce5a9eadeda05ef33c221fa5839c2"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.cache/install-final-courtside.py",
+      "archivedPath": "retirement/hoxbox-source/build-scripts/install-final-courtside.py",
+      "size": 2101,
+      "gitBlob": "a088d6b84e8cb82a0b0bb4f3c3ceed329783651f",
+      "sha256": "1dccd1b26b0d38c46edfbaecf4f55e197241948e3bdeffb0ccf61ca0e753d736"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.config/systemd/user/courtside.service",
+      "archivedPath": "retirement/hoxbox-source/.config/systemd/user/courtside.service",
+      "size": 1066,
+      "gitBlob": "cfe7812ddd0e54b941dcb1bdff77d568986f390f",
+      "sha256": "52b6e41dd60de23445e19cf4b0739771199a2f8d41180d3fa6379cb9bee60242"
+    },
+    {
+      "originalPath": "/home/lyonsjx/.config/systemd/user/courtside-backup.timer",
+      "archivedPath": "retirement/hoxbox-source/.config/systemd/user/courtside-backup.timer",
+      "size": 183,
+      "gitBlob": "880c7348f1dbad25389bee28d5e656dc1488ef5e",
+      "sha256": "4b5eb323a13c078baf7325228ffcddf365d010511d354d43c06761f2c65990f7"
+    }
+  ],
+  "releaseVerification": {
+    "releaseId": "r-20261105t044203z-36b9c343920f",
+    "commit": "36b9c343920f6ef712590403e5469c1b0f49935e",
+    "runtimeFiles": 586,
+    "mismatches": []
+  }
+}

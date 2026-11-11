@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily Courtside database and model backup
+[Timer]
+OnCalendar=*-*-* 04:15:00 America/Toronto
+Persistent=true
+RandomizedDelaySec=180
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,32 @@
+[Unit]
+Description=Courtside NBA Prop Lab and automated research
+
+[Service]
+Type=simple
+WorkingDirectory=/home/lyonsjx/apps/courtside
+EnvironmentFile=/home/lyonsjx/.config/courtside/odds.env
+EnvironmentFile=/home/lyonsjx/.config/courtside/runtime.env
+Environment=PATH=/home/lyonsjx/.local/lib/node-v26.0.0-linux-x64/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=MPLCONFIGDIR=/home/lyonsjx/.cache/courtside-matplotlib
+Environment=LD_LIBRARY_PATH=/home/lyonsjx/.local/lib/courtside-build-deps/usr/lib/x86_64-linux-gnu/openblas-pthread
+ExecStartPre=/usr/bin/python3 /home/lyonsjx/.local/lib/courtside-ops/wait_network.py
+TimeoutStartSec=90
+ExecStart=/home/lyonsjx/apps/courtside/.venv/bin/python -u /home/lyonsjx/apps/courtside/server.py --port 8766
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=90
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryHigh=2G
+MemoryMax=3G
+TasksMax=64
+LimitNOFILE=4096
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

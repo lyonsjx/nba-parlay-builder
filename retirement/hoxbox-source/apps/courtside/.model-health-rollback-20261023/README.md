@@ -1,0 +1,387 @@
+# Courtside — NBA Prop Lab
+
+NBA player research using [swar/nba_api](https://github.com/swar/nba_api) and NBA Stats game logs, with FanDuel US X+ prices from The Odds API, bet365 prices from MoviOdds, and supplemental ESPN current-game totals.
+
+## Run
+
+```sh
+cd /Users/jameslyons/projects/nba-parlay-builder
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python server.py
+```
+
+Open http://127.0.0.1:8766. Once dependencies are installed, double-click `start.command` to run it again. The Python backend runs on your Mac and serves both the app and its data API.
+
+HTML, styles, and the full JavaScript module graph share an automatic content revision and are served with `Cache-Control: no-store`. An ordinary reload picks up sportsbook changes without mixing new controls with cached application code.
+
+## Research
+
+- FanDuel player stat X+ matrices with category tabs, target filtering, American/decimal display, and progressive, season-blended individual-leg estimates for each matchup.
+- History, target, and odds-format controls share the stat-tab toolbar on wider screens. Suggested legs and the price grid follow that toolbar directly. A compact game-status summary beside the sportsbook opens the full date, stats/price check times, feed status, and current box score; feed warnings still appear above the toolbar when attention is needed.
+- The builder shows matchups and markets without a persistent research toolbar. Click a player in the grid, suggested legs, matchup roster, or betslip to open their research view. Back to builder returns to the same market and scroll position, with the ticket preserved. Navigation, browser Back/Forward, and shareable `view=research` URLs also open research. Season and competition filters live in that view; the history label above the grid opens them. Player analysis loads when research is opened.
+- Scan tonight’s unfinished games for the selected stat category to compare candidate legs across the slate; build a browser-local parlay shortlist in the fixed right-hand betslip. Its header aligns with the site banner and the sidebar fills the window height. Selected legs expand without a nested list scroller; the controls sit below them, and the sidebar body scrolls only when its contents exceed the available window height.
+- Enter a profit boost percentage in the betslip to see boosted odds, total return, and extra profit. The boost applies once to the full ticket’s profit: `boosted decimal = 1 + (base decimal − 1) × (1 + boost / 100)`. A $20 stake at +400 with a 25% boost returns $120, including $20 extra profit. Optional FanDuel ticket quotes must be entered before the boost. Clear resets the boost to 0%; changing legs or refreshing prices preserves it.
+- Browse tonight’s NBA games in a compact horizontal strip at the top of the builder. It scrolls on busy nights, with previous/next controls when games overflow; the strip also supports arrow keys and Home/End when focused. Games use Eastern time, and either team’s current-season roster is available below. Refresh games is always available; visible pages refresh the schedule every five minutes and retry failures or a new Toronto date after one minute. Refreshing preserves the selected sportsbook, matchup, player, and schedule scroll position when they remain available.
+- See tonight’s opponent in the comparison table and apply opponent/venue filters with one click.
+- Search active or historical NBA players.
+- Select a season and regular season or playoffs.
+- Points, rebounds, assists, threes, steals, blocks, turnovers, minutes, PRA, PR, PA, and RA.
+- Last 5, 10, 20, and season samples, filtered by venue and opponent.
+- Averages, median, range, minutes, and sample size.
+- Compare season, home, away, recent, and opponent splits.
+- Explore a manually entered prop line with over/under/push counts.
+- Export the selected game log as CSV with source and fetch time.
+- Save research filters to a browser-local watchlist; filters also appear in the URL.
+
+Recent windows are applied **after** venue and opponent filters. The Season/Home/Away comparison rows use the full chosen competition and season; the opponent row uses all games against that opponent in that season. DNPs and invalid data rows are excluded. Games played with zero points are retained. Combo metrics are calculated per game. Over/under percentages use every game in the sample as denominator; pushes remain visible. These are historical hit rates, not forecasts.
+
+The default is the previous season so there is an established sample at the start of a new NBA season. Seasons and competitions are never mixed automatically. The player directory is bundled in nba_api; active flags can lag roster changes. Game-log team names reflect the team at the time of each game.
+
+Tonight’s slate comes from `nba_api.stats.endpoints.scoreboardv3.ScoreboardV3`; matchup rosters come from `CommonTeamRoster` for the **current** season, independent of the season selected for historical research. Supplemental roster records are excluded. Roster membership does not establish game availability or confirm starters. Choosing a matchup player keeps a broad recent-form sample and adds a separate opponent comparison; the Opponent split and Venue split buttons explicitly narrow the sample. The slate uses the `America/Toronto` calendar date, including late games after UTC midnight. Schedule caches are date-specific (5-minute TTL); an expired same-day snapshot is served while one background refresh runs, with a one-minute retry cooldown after refresh attempts. Progress polls use job snapshots and never wait behind an NBA network refresh. Rosters have a 1-hour TTL. A schedule or roster failure is shown without switching providers.
+
+NBA requests run server-side and are serialized. Successful responses are cached under `.cache/nba/` for 15 minutes in the current season, 24 hours for earlier seasons. Manual refresh has a 60-second cooldown. Failed fetches can show an explicitly marked stale saved snapshot. Without a snapshot, the UI reports the upstream failure; it does not fabricate data or switch providers.
+
+## Test
+
+```sh
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+`NBA_API_TIMEOUT` controls the upstream timeout (default 15 seconds). Bind address is loopback only.
+
+## FanDuel stat milestones
+
+Set `THE_ODDS_API_KEY` on the Python server. By default, the app reuses that variable from the sibling `mlb-model/.env` without copying the key. Override that location with `NBA_ODDS_ENV_PATH`. Credentials stay server-side. Only `bookmakers=fanduel` is requested. The stat tabs support points, rebounds, assists, threes, PRA, PR, PA, RA, steals, blocks, and turnovers using their corresponding `player_*_alternate` markets. Minutes remain available for NBA research but have no milestone market in this feed. One category is fetched per selected matchup; Scan tonight scans the selected category or the four core categories across unfinished games, according to the recommendation scope. Category-specific caches prevent prices and histories from mixing, and switching back can reuse cached data. A category with no offered prices shows an explicit empty state. Pregame odds and event lookups have a 5-minute cache; after-tip-off odds use a 60-second cache. Forced refresh has a 60-second minimum interval. The shared provider quota is used. Stats-only research still works without a key.
+
+Only half-integer Over contracts from the alternate feed are converted to equivalent integer X+ milestones (19.5 → 20+). Points are restricted to multiples of five (5+, 10+, 15+…). Rebounds are restricted to 2/4/6/8/10/12/14/16+, assists to 2/4/6/8/10/12/14+, and threes to 1–8+. These categories use those fixed grid columns; unavailable quotes remain blank. Other categories retain their actual offered integer targets. The same restrictions apply to feed normalization, saved price snapshots, ranked signals, and restored shortlist legs. Under outcomes, integer lines that can push, unrelated markets, and other books are excluded. Player matching uses exact accent/punctuation/suffix-normalized names within the current game’s NBA rosters; ambiguous names are left unmatched.
+
+The grid continues to show exact hit samples for the selected research season and competition. Recommendation inputs are independent: the slate date determines the current and immediately previous season, and NBA game IDs determine regular season versus playoffs. Each completed current-season appearance contributes once; last season supplies at most **20 equivalent games**, capped by the number of actual prior appearances. With a full prior, current-season weights are 0/20/33/50/67% after 0/5/10/20/40 appearances. No team schedule count is used. No overlapping last-5/10/20, venue, or opponent samples are added to the evidence. Those splits remain available as context.
+
+The per-milestone beta prior has mean `(prior hits + 0.5) / (prior games + 1)` and strength `min(20, prior games)`. Each current hit adds one to alpha and each miss one to beta. With no prior-season appearances, use a neutral Beta(0.5, 0.5) prior plus the current results; with neither season, there is no estimate. This smooths finite samples away from certainty. Duplicate game IDs and games on or after the slate date are excluded from model inputs; NBA logs provide dates rather than final timestamps. Missing or failed requests are distinguished from legitimate empty seasons. Stale NBA model inputs prevent suggestions; an unavailable selected research season does not block otherwise valid model inputs.
+
+A prior-to-current team change, another team in the current-season sample, or a substantial minutes change caps prior strength at **5 games**. Minutes compare the last five current appearances with all prior appearances, require at least three appearances in both seasons, and trigger only if the absolute change is at least five minutes **and** 20%. This reduces old-season influence and widens model uncertainty; it does not model a new role’s production. Starter/injury data is not available to this model. **Limited** evidence means fewer than five current appearances, fewer than 20 effective games, or a detected change with fewer than ten current appearances. **Stronger** requires 20 current appearances and 40 effective games without a detected change; other cases are **Moderate**. These are evidence labels, not measured accuracy ratings.
+
+Cards default to a minimum **70% estimated hit chance**, independent of the full grid. The estimate is compared with the actual book break-even `1 / decimal odds`; estimated return is `probability * decimal odds - 1`. Suggestions also default to **−500 or better** (decimal 1.20, at least 20% individual-leg profit), adjustable independently of the hit-chance floor. Both filters apply before choosing one target per player/game/stat, so a useful higher milestone can replace a negligible-return favorite. With a valid ticket goal, rank by `estimated probability × min(individual decimal price, remaining per-leg payout pace)`, then lower-bound estimated return and mean return. Capping payout credit at the remaining pace rewards reliability once a candidate contributes enough, rather than chasing larger prices. The balance score is an explicit payout preference, not a probability or a backtested profitability score. A higher target still needs a positive model edge: a better payout alone does not establish value. The **90% beta model interval** remains available as uncertainty context. “Model edge” additionally needs the lower estimate above break-even, at least Moderate evidence, fresh odds and NBA inputs, and an unstarted game. Other positive margins show Review. Cards show the estimated hit chance, book break-even, season weights, evidence strength, underlying samples, model range, and flags. After tip-off or with an aged/suspended quote, cards remain clearly labeled **references**, below fresh pregame suggestions; live totals remain separate and do not update the model. The actual grid and betslip remain usable. The 20/5-game strengths and minutes thresholds are initial heuristics. The first chronological probability backtest is documented below; they are **not fitted calibration or proof of profitable bets**. Model intervals reflect those assumptions, not verified forecast coverage. Matchup effects, availability, starters, in-game conditional probabilities, and dependency-aware joint parlay probability are not modeled. Game logs load progressively using the existing NBA cache and serialized upstream connection.
+
+The shortlist allows up to eight legs and replaces overlapping targets for the same player and stat. Different stats for one player can coexist. Older saved point legs migrate to the new IDs; intermediate point targets are removed. All ticket prices calculate automatically by multiplying the individual decimal prices. Same-game and SGP+ tickets are labeled as independent-legs estimates, with estimated returns, because individual prices do not determine the correlation adjustment. An optional full FanDuel ticket quote overrides the calculation; clearing it restores the calculated estimate. The slip shows the resulting decimal product and uses full precision for the return. For example, two −110 legs produce decimal (21/11)² ≈ 3.6446, about +264, and $72.89 total return on a $20 stake. The app does not infer a calibrated joint win forecast from historical hit rates. Grid prices use the last successful feed-check timestamp and become stale after 15 minutes; a cache read or failed refresh never resets that timestamp. Saved legs reconcile by game, player, stat, and target whenever their market refreshes, including after a grid refresh or scan. The visible page checks only selected markets after 10 minutes, with five-minute retry backoff after a failure; the betslip also has a manual Refresh odds action. Prices no longer being offered and games that have started are labeled separately. Saved-price estimates stay available while prices cannot be confirmed, and saved contracts remain selectable for reference and logging after tip-off. An entered ticket quote is preserved when individual odds change, with a reminder to check the quote. Nothing places bets.
+
+Test the shortlist pricing rules with `node --test tests/test_points_math.mjs`.
+
+
+
+The default ticket goal is **six legs, $25 stake, at least $200 total return including stake**. Six is a target rather than the ticket cap; the Return goal disclosure supports one through eight target legs, and the actual slip/journal preserve up to eight selections. Each book saves its own stake, boost, target return, target leg count and draft. Existing nonempty or custom-stake drafts are preserved; empty old-default $20 drafts move to the requested $25 default. The minimum-suggestion-price preference is browser-local and does not remove manually selectable grid prices.
+
+The goal uses required unboosted decimal odds `1 + (target_return / stake - 1) / (1 + boost / 100)`. Remaining payout pace divides that requirement by the selected individual decimal product, then takes the root for remaining target slots. With no boost, $25 to $200 over six legs needs decimal 8.00 overall, approximately 1.414/−241 per leg. A 70% profit boost reduces the required base price to about 5.118. Progress uses an entered full-ticket quote when supplied, with the boost applied once; remaining-slot suggestions still use an independent-price estimate. Seven legs at a full-ticket quote of +1778 with a 70% profit boost return **$780.65** on $25. The goal does not promise that available high-probability or positive-edge legs can reach the chosen payout, and same-game correlation can change the book's quote.
+
+Collapsed suggestion cards have equal heights; odds occupy a fixed text slot and shrink to fit, including four-digit American odds and decimal display. Expanding evidence opens the selected card normally. This keeps a long odds string from wrapping the chance/break-even text onto another row.
+
+## Walk-forward backtest
+
+Run `.venv/bin/python backtest.py`. The fixed experiment uses full NBA LeagueGameLog player inputs for 2023–24, 2024–25 and 2025–26 (1,230 games each), archived in `data/backtests/*.json.gz` outside the disposable cache. Source timestamps, SHA-256 input/code hashes and declared settings are saved with each report. The script rejects partial league responses. It never selects players using today's roster or today's minutes.
+
+2024–25 is the development season, with 2023–24 as its prior. A preset 5/10/20/40/80-game prior grid is compared using Brier error on each player's first 20 appearances. The choice is frozen before replaying 2025–26 with 2024–25 as its prior. Predictions use the same posterior and team/minutes rules as production, with strictly earlier dates only. Every date's forecasts precede adding any of that date's results. The cohort needs at least ten historical appearances and at least 20 average minutes over the latest ten; outcomes are conditional on appearing. Retired/departed players remain in the input universe.
+
+The fixed 101-target grid spans all 11 categories, including both books' rebound/assist milestones. These are **hypothetical contracts**, because we do not have the books' offered markets and prices for those historical seasons. The held-out cohort contains **16,269 player appearances and 1,643,169 nested milestone forecasts**; these forecasts are correlated and are not independent bets.
+
+| Model | Held-out Brier (lower is better) |
+| --- | ---: |
+| Live 20-game blend | 0.085986 |
+| Development-selected 10-game blend | 0.085977 |
+| Last 10 appearances | 0.089870 |
+| Current season only | 0.091371 |
+| Last season only | 0.107823 |
+
+The blend also beats these baselines on the held-out first-20 subset. The 10-game versus 20-game difference is very small: a paired calendar-week bootstrap's approximate 95% interval crosses zero, so the live setting remains **20**. Other comparisons, log loss, by-category and by-phase results, per-target scores, evidence groups and ten-bin calibration tables are included in `reports/backtest-2025-26/results.json` and `scores.csv`. The human-readable report is `report.html`, also served at `/backtest.html` and linked from **How the price screen works**. In the held-out 70–80% bin, the live model averaged 75.0% and outcomes hit 75.1%; the 80–90% bin averaged 85.1% and hit 84.5%. These are descriptive calibration checks, not an individual forecast guarantee.
+
+Uncertainty comparisons resample whole calendar weeks to retain dependence between nested targets and nearby games; these approximate intervals do not cover all selection or model uncertainty. NBA data is final/revised history fetched now, rather than historical as-published snapshots. This is one development and one held-out regular season. Injuries, historical availability, actual offered-market selection, value-ranking performance, profits, boosts and parlay correlation have **not** been validated. No synthetic odds or ROI are reported.
+
+New fresh **pregame** forecasts are now archived with their actual sportsbook quotes, original feed-check and archive timestamps, model version/code hash, and feature/estimate snapshot in `data/forecasts.sqlite3` (`COURTSIDE_FORECAST_DB` overrides the location). Repeated identical snapshots deduplicate; changed quotes append without replacing earlier evidence. Stale data, saved/suspended quotes and started games are excluded. This is separate from the bet journal, and archives forecasts whether or not the user places a bet. It provides evidence for a later forward price/value study; it does not grade bets or establish profitability yet. Archive errors appear in the game/data details and do not disable the pricing grid.
+
+## Sportsbook selector and bet365
+
+Choose **FanDuel** or **bet365** above the stat tabs. The matchup, research filters, and selected stat stay in place; each book has independent prices, candidates, target rules, and a saved ticket draft (including stake, boost, and entered quote). Existing FanDuel shortlist selections migrate without changing targets or prices. Tickets cannot mix books, and refreshing one book cannot update the other book's selections. The bet journal labels each ticket's book; existing records retain their original prices and settlement data.
+
+bet365 uses MoviOdds' public basketball feed, without an API key. Rebounds and assists use **3/5/7/10/13/15/17/20+**; points retain five-point steps, and threes and combination stats use supported offered integer milestones. Only exact full-game milestone groups are mapped. Quarter/half markets, O/U strings, ambiguous duplicates, and invalid prices are excluded. Turnovers have no mapped milestone group in this feed and show an explicit unavailable state.
+
+NBA games match both teams and a start time within one hour. Player names match within the feed's team and the current NBA roster. bet365 selections retain their full decimal prices for calculations and journal snapshots; rounded American prices are for display. Break-even and boost calculations use the original decimal value. The public feed is filtered to supported prop groups and shared across games/categories, with a two-minute pregame / 30-second in-play cache and a 15-second manual-refresh minimum.
+
+Price freshness uses each market group's `polled_at`, not its last price-change timestamp or the fixture's overall update time. Missing, stale, and suspended prices are marked accordingly; failed refreshes preserve saved prices and their original confirmation times. The source is labeled **bet365 via MoviOdds**. Regional prices may differ from your Canadian book quote; the full-ticket quote field can override the estimate. Profit boosts still apply once to unboosted ticket profit. MoviOdds' authenticated pregame Bet Builder pricing is not integrated; SGP estimates and manual quotes work as before. NBA history, ESPN live context, and final-only NBA grading are unchanged.
+
+Run all checks with `.venv/bin/python -m unittest discover -s tests` and `node --test tests/test_*.mjs`.
+
+## Bet journal and results
+
+Use **Log this bet** in the slip to save a ticket, then open **Bet log** for its history. Each record keeps its original selections, individual prices, full-ticket quote (if entered), stake, boost, and potential return. Data lives in `data/bets.sqlite3`, outside the disposable feed cache. SQLite transactions and a request ID prevent duplicate saves after retries; an event table records grading, manual settlements, and archive/restore actions.
+
+The server checks due, unresolved tickets every three minutes while running, using `nba_api.stats.endpoints.boxscoresummaryv3` to confirm the game is final and `boxscoretraditionalv3` for the player's totals, including overtime. Calls are shared by game and cached. No result is inferred from history or an in-progress game. Every game in a multi-game ticket must finish before it is graded won/lost. DNPs, missing players, unknown participation, or missing final statistics are flagged **Needs review**. NBA outages leave tickets pending and retry automatically. Checks resume after the app server restarts; **Check results** checks on demand and can refresh recent settled tickets for stat corrections.
+
+Returns and profit/loss use the immutable logged price; calculated SGP prices remain labeled estimates. **Bookmaker settlement** lets you record an actual win return, loss, or void/refund, pausing automatic ticket grading until **Resume automatic grading** is selected. This covers void rules, revised SGP prices, boost restrictions, and other bookmaker adjustments. Archive hides a record without deleting it; choose **Archived** to restore it. The live draft stays in the slip after saving, and the same draft is marked Logged for the current browser session. Change the ticket to log another.
+
+Development can set `COURTSIDE_BET_DB` to a separate SQLite path so test records do not enter the real journal.
+
+## Halftime and current-game context
+
+The prop grid shows the player's current total, minutes, and personal fouls alongside each offered full-game X+ target. Each price cell shows the remaining amount (for example, 12 points now → needs 8 more for 20+), or **Target reached**. The same context appears on suggested legs and the betslip. All stat tabs are supported, including threes made and component-summed PRA/PR/PA/RA. This is current-game context; the historical hit rates and rankings still describe past full games and are not live probabilities.
+
+A score banner identifies the quarter, clock, explicit halftime state, or final status. Expand **Current box score** to see player totals even when FanDuel has no prices or suspends the market. **Refresh stats** checks totals independently of odds. Visible pages check every 30 seconds; one shared game snapshot serves every stat tab, with a 25-second live cache and a 15-second minimum for manual retries. Pregame snapshots cache for two minutes and final snapshots for five. The displayed timestamp is the app's retrieval time; upstream score updates can lag.
+
+ESPN's public NBA scoreboard and summary APIs supply only this supplemental current-game view because the NBA live feed is unavailable here. Both teams, home/away assignment, and start time must match the NBA game. Players map to current NBA rosters by unique normalized name within the correct team; ESPN IDs are never treated as NBA IDs. Missing values and DNPs show **—**, not fabricated zeroes. Failed refreshes retain the original timestamp and label the snapshot **Saved**. Live snapshots older than 90 seconds are also marked saved. Historical research and automatic bet settlement continue to use NBA Stats exclusively; reaching a live target does not settle a ticket.
+
+Test current-game parsing and progress with `.venv/bin/python -m unittest discover -s tests -v` and `node --test tests/test_*.mjs`.
+
+After-tip-off behavior: there is no time-based selection lock. Fresh quotes updated after scheduled tip-off are labeled live; in-game freshness is two minutes, with one-minute feed checks for the visible matchup and selected markets. Scan tonight includes ongoing games. Old, suspended, unavailable, and final-game prices remain selectable as labeled saved references; use the full FanDuel ticket quote to record an actual payout price. Empty live responses do not erase the last saved offered contracts. Historical candidates stay available, explicitly labeled as full-game history without an in-game state model.
+
+
+## Experimental Parlay Lab and unified recommendations
+
+Choose **All four stats** beside Suggested legs to rank PTS, REB, AST and FG3M together. The individual stat tabs and grid remain independent of this recommendation scope. The target dropdown still filters the selected stat grid; it does not apply a numeric threshold across unrelated stats in unified mode. Hit-chance and minimum-price filters still apply, as does the existing positive individual estimated-edge requirement. Evidence, model intervals and research drilldowns remain available. `rankLegs()` remains the baseline individual ranking, including explicitly labeled saved/live references in category mode. Unified recommendations and the Lab accept only fresh, offered, pregame prices with eligible model estimates.
+
+`candidate-pool.mjs` aggregates completed boards only for the selected book, research season/competition and currently available slate games. Contracts deduplicate by book/game/player/stat/threshold, with the newest observation preferred before filtering. Different stats for one player remain separate candidates; alternate thresholds stay in the search pool as mutually exclusive alternatives. Missing markets are **unknown**, loading and failed markets are **incomplete**, and a completed market without offers is explicitly empty. An incomplete scan never establishes that the full slate has no eligible selections.
+
+**Scan tonight** follows the selected recommendation scope. **Scan all four stats** inside the Lab always loads all four core categories, across unfinished games, through the existing `/api/prop-board` endpoint. `scan-markets.mjs` retains two concurrent market workers, progressive polling and a 90-second deadline per market. A timeout remains incomplete and can be retried. Book/history/slate changes cancel incompatible scans; changing the visible stat does not cancel a four-stat scan. Existing provider caches, refresh cooldowns, shared feed locks, and the server's per-player/season log locks remain in charge of upstream calls. The same NBA history is reused across categories. Live boards still load for manual use, while their prices cannot become pregame recommendations.
+
+Open **Parlay Lab** below Suggested legs. Set sportsbook, stake, return target, exact leg count (1–8), minimum individual hit estimate, boost, candidate cap, and optional existing-slip locks. Its per-book preferences are stored separately in `courtside-parlay-lab-v1`; the existing per-book draft and journal formats remain intact. Lab values are copied to the manual slip only when **Copy legs to slip** is clicked. Nothing submits a wager. `ticket-selections.mjs` handles quote binding when copying: a changed selection set clears the old full-ticket quote and explains why; an identical selection set retains its quote. Price refreshes retain the existing quote-check reminder. The manual sportsbook quote input is unchanged.
+
+### Search and separate objectives
+
+`parlay-optimizer.mjs` is a pure, separately tested module. `parlay-worker.mjs` runs it off the main UI thread. It filters actual candidates, resolves locks to their newest available observations, rejects stale/in-play/unsupported/filtered locks, removes locked player/stat alternatives, and caps the remaining candidate pool (default 80; configurable 1–240). A lock is additional to that unlocked-candidate cap. No price or player probability is generated to fill missing data.
+
+The deterministic **multi-objective beam search** expands combinations in canonical contract order, so selection permutations cannot create duplicate tickets. Each intermediate layer retains at most 160 states by round-robin selection from four independent orderings: estimated hit product, product of individual lower estimates, partial hypothetical return times hit product, and decimal-price product. The same diversity rule caps the input pool. These are bounded search retention heuristics, not a blended final recommendation score. Conflicting thresholds for a player/stat/game cannot coexist; different stats and multiple selections within a game or across games can. Exact locked selections are retained. With N capped candidates, B beam width and K remaining slots, expansion is bounded by roughly K×B×N states (plus sorting); this avoids enumerating an entire sportsbook board. Small pools with no discarded states are exhaustive within that filtered pool. Larger results are **best found**, never a claim of global optimality or proven infeasibility.
+
+Complete tickets are evaluated and reported separately:
+
+1. Highest estimated hit probability **among tickets meeting the target return**.
+2. Highest **hypothetical expected profit**, including clear below-goal status when applicable.
+3. Largest product of individual lower model bounds **among tickets meeting the target**, explicitly a conservative heuristic, not a joint credible interval.
+
+Up to three distinct tickets per objective are retained and deduplicated for comparison. The three objective winners appear first. If no generated ticket reaches the goal, the Lab reports the closest found shortfall without relaxing the exact leg count or filters. Insufficient compatible candidates are reported separately. Caps and discarded beam states are included in search metadata. The algorithm evaluates full-ticket payout and probability cost: a larger headline payout does not by itself mean a better expected return.
+
+### Probabilities, quotes and hypothetical return
+
+`joint-probability.mjs` exposes `estimateJointProbability(legs, context)`, returning probability, individual probabilities, model identifier, assumptions, warnings and validation status. The initial identifier is **independence-baseline-v1**, with **unvalidated** status. It multiplies the existing Bayesian individual estimates. It flags repeated games and players but applies no correlation multiplier or pairwise-lift adjustment. Individually calibrated forecasts would not establish calibrated joint probabilities. The unchanged production estimator, its 20/5-game prior strengths, and all current feature/date-cutoff rules remain in `recommendations.py`.
+
+Pricing reuses `parlayPrice()`, `legDecimal()`, `applyProfitBoost()` and `ticketGoal()`. bet365's original decimal precision is preserved. With no exact-ticket quote:
+
+* Combined decimal = product of individual decimal prices.
+* Boosted decimal = `1 + (combined decimal - 1) * (1 + boost / 100)`.
+* Hypothetical total return = stake × boosted decimal, including the stake.
+* Hypothetical expected profit = independent hit estimate × hypothetical return − stake.
+
+The boost applies once to profit. Expected profit is a money-weighted expectation, distinct from hit probability: a more likely ticket can have lower expected profit and vice versa. These calculations do **not** establish verified positive EV or historical profitability. Same-game dependency affects both actual joint outcomes and the book's quote.
+
+An entered actual quote is used only when its book and exact contract set match the evaluated ticket, regardless of selection order, and the slip has not marked that quote for rechecking. Otherwise the result stays hypothetical. An exact quoted result displays its quoted return and probability-based expected profit separately from the multiplied-price hypothetical return; the highest-hypothetical-profit objective continues comparing multiplied-price estimates consistently. Even an actual quote does not validate the baseline joint probability or establish positive EV. No SGP quote API has been added.
+
+Each comparison shows all legs and their individual price, estimate, lower bound and evidence; independent hit product; return and expected profit with pricing basis; correlation warnings; and the oldest price check. Settings, source observations, freshness, quotes or locked-slip changes invalidate generated results. Copying an unlocked comparison without a quote keeps the other alternatives available. Copying rechecks the selected contracts against the current eligible pool and refuses expired, started, changed or missing offers. Refresh/scan again after a price expires. Feed outages leave missing markets incomplete rather than fabricating alternatives.
+
+### Validation and next dependency models
+
+Run `.venv/bin/python -m unittest discover -s tests` and `node --test tests/test_*.mjs`. New suites cover four-stat aggregation, distinct missing/empty states, stale/live exclusion, deduplication, bounded scans/cancellation, all exact leg counts, locks/conflicts, same-player and same-game combinations, precision/boost/profit math, exact-quote binding, infeasible goals, deterministic bounded output, and a brute-force oracle on a small synthetic pool. Existing Bayesian, walk-forward, provider, manual pricing, journal and final-settlement tests remain applicable. Synthetic inputs are used only in automated tests, never as displayed sportsbook offers.
+
+Known limits: the same individual season blend is used, so injuries, availability, rotation changes and within-game conditional estimates are still absent. Searches over capped pools are approximate. Lower-bound multiplication is not calibrated joint uncertainty. Actual SGP prices may differ materially from individual-price multiplication. Neither the historical probability backtest nor these synthetic optimizer tests establish historical parlay returns.
+
+Next, build a chronological game-level evaluation dataset from the existing archived **pregame** forecasts/prices and final NBA results, retaining source timestamps and the exact ticket-selection policy. Freeze development/holdout periods and account for market/availability selection. Compare the independence baseline with shrinkage-based historical dependency models and game-level simulations that share minutes, usage, pace and team outcomes. Treat pairwise association as exploratory evidence, not a sufficient multi-leg joint distribution. Validate joint calibration and proper scores by leg count, repeated player, repeated game and season phase, using game/date blocks for uncertainty. Evaluate monetary results only where actual archived offered prices or exact SGP quotes exist. A future model can implement the joint-estimator interface (also injectable into the pure optimizer); it must retain assumptions/validation metadata and pass chronological holdout checks before production promotion.
+
+Implementation files for this extension:
+
+* Created: `web/candidate-pool.mjs`, `web/scan-markets.mjs`, `web/joint-probability.mjs`, `web/parlay-optimizer.mjs`, `web/parlay-worker.mjs`, `web/parlay-lab.js`, `web/ticket-selections.mjs`.
+* Modified: `web/points.js`, `web/index.html`, `web/style.css`, `README.md`.
+* Added tests: `tests/parlay-fixtures.mjs`, `tests/test_candidate_pool.mjs`, `tests/test_scan_markets.mjs`, `tests/test_parlay_optimizer.mjs`, `tests/test_ticket_selections.mjs`, `tests/test_parlay_lab.mjs`.
+* No backend/API/production Bayesian parameter changes. The archived 2024–25 development and 2025–26 holdout replay reproduced the existing settings, model selection, forecasts, scores and comparison results exactly (`.cache/parlay-regression-backtest/results.json`).
+
+Validation on 2026-10-22: **109 Python + 80 JavaScript tests passed (189 total)**. The full cached historical replay reproduced holdout blend Brier **0.0859864181100275** and all prior report comparisons exactly. Real-feed browser checks covered an eight-market complete scan, six-leg generation/comparison/copy, per-book draft separation, locked exact-ticket quotes, 70% profit boosts, and explicit quote invalidation after changing selections. Browser QA used the isolated `localhost` draft and did not log wagers.
+
+## Historical joint-probability research (offline)
+
+The completed study is in `reports/joint-probability-2025-26/report.html`, with `results.json`, `scores.csv`, `calibration.csv`, `dependency-analysis.csv`, static calibration/comparison figures, frozen model JSON files, deterministic compressed ticket/residual/prediction archives, and `verification.json`. **Production remains `independence-baseline-v1`.** No sportsbook integration, Bayesian production parameter, recommendation, or Parlay Lab control changed.
+
+The held-out 2025–26 sample contains **43,606 generated unique hypothetical combinations**, of which **14,811** were gradable across **1,229 games, 164 dates and 379 players**. The other **28,795** remain ungradable in the archive; they were not counted as losses. Historical active rosters and injury reports are unavailable. Candidate membership uses the last strictly earlier known team, at least 10 earlier appearances, at least 20 mean minutes over the latest 10, history no older than 240 days, and a 30-day in-season inactivity proxy with offseason grace. Today's actual participant list does not choose candidates. Consequently these complete-case scores are conditional on every selected player appearing, and availability-related selection remains a major limitation.
+
+Ticket generation is fixed before holdout evaluation. Use the union of the supported PTS/REB/AST/FG3M milestones. At each 60/70/80% minimum, choose the highest threshold per player/stat meeting the floor with estimated probability at most 95%. No historical price, edge, payout target or eventual outcome chooses a contract. Each date samples 2–8 legs in five strata: same-player stats, distinct teammates, distinct opponents, one selection from each of distinct games, and mixed-category/multi-game tickets. There are two deterministic draws per date/floor/size/stratum, increased to six for six/seven legs, using seed **20261022** and stable condition-specific hashes. Mixed tickets use `min(legs, 4)` categories and repeat a player when size permits. Impossible strata are skipped, never filled with fabricated contracts. Identical tickets merge across floors/strata and keep their memberships. All forecasts for a date precede every outcome update for that date.
+
+The unchanged production `posterior_parameters()` and `role_context()` supply individual estimates, preserving the 20-game prior and 5-game changed-role cap. 2023–24 supplies context. Within 2024–25, dates before **2025-01-15** fit models and later dates choose regularization using equal-weight six/seven-leg Brier. Full-development refits and their source/artifact hashes are saved before evaluating 2025–26. The CLI rejects changed computation or model artifacts after freezing and refuses another development fit after a holdout result exists.
+
+Four approaches are compared on exactly the same tickets:
+
+* **Independence:** unchanged individual probability multiplication.
+* **Historical dependency (`historical-dependency-v1`):** ridge-regularized offset logistic regression with 23 pregame features, including player/game relationships, category mix, individual probabilities, relative threshold difficulty, earlier minutes, and an earlier shot-opportunity proxy. This proxy is `(FGA + 0.44 × FTA + TOV) / minutes`, not official usage percentage. Training dates receive equal total weight. Selected ridge: **0.001**.
+* **Calibration-only control (`calibrated-independence-v1`):** the same method with only baseline logit and leg count, so an overall bias correction is not mistaken for dependency modelling. Selected ridge: **0.0001**.
+* **Game simulation (`game-simulation-v1`):** hierarchical player/team/game Gaussian latent performance, estimated from earlier randomized rank residuals. Positive-semidefinite covariance components and development-selected shrinkage define a valid copula; 8,192 antithetic draws estimate milestone joint outcomes while retaining the individual marginals. Selected shrinkage: **0.25**. It produces milestone outcomes, not validated full box scores or injury/minutes simulations. Rank scores use local differences of smoothed milestone survival estimates, not a separately validated complete count distribution. Shared positive-variance factors restrict negative same-stat opponent dependence.
+
+| Held-out group | Tickets | Independence Brier | Historical logistic | Game simulation |
+| --- | ---: | ---: | ---: | ---: |
+| Overall | 14,811 | 0.199258 | **0.196725** | 0.199188 |
+| Six legs | 2,799 | 0.175726 | **0.173370** | 0.175696 |
+| Seven legs | 2,064 | 0.142835 | **0.140991** | 0.143161 |
+
+Historical-logistic Brier differences versus independence are **−0.002533 overall**, **−0.002357 for six legs**, and **−0.001844 for seven**. Their paired 95% two-week block intervals are respectively **[−0.003440, −0.001705]**, **[−0.004326, −0.000240]**, and **[−0.003136, −0.000348]**. Log loss also improves. The six/seven combined improvement survives the four-week block sensitivity check. Against the calibration-only control, the historical model improves overall and for six legs, while the separate seven-leg interval includes zero. Overall binned calibration error is **0.012456 versus 0.009933** for independence, so better proper scores do not imply uniformly better calibration. Eight-leg and pure cross-game gains are uncertain. The game simulation has no clear overall benefit and is worse for seven legs in the primary run; finite-draw numerical error further limits small-effect interpretation.
+
+Dependency analysis deduplicates observed contract pairs and reports smoothed P(A), P(B), P(A∩B), P(A)P(B), lift, P(B|A), Bayesian mean marginal products, and week-block uncertainty. Groupings cover player/team/opponent/game relationships, stat pairs, minimum probability, relative difficulty, earlier minutes and opportunity proxy. Same-player pooled lift is approximately **1.049 in development and 1.050 in holdout**; broad teammate/opponent/cross-game associations are small relative to the predeclared ±1 percentage-point joint-association band. Pooled lift can reflect heterogeneous probabilities and selection as well as dependence. It never directly determines multi-leg forecasts. Cells lacking 100 pairs, 10 dates or 6 observed weeks are not classified.
+
+Uncertainty resamples **two consecutive calendar weeks**, keeping shared-date/game/player tickets together; four-week sensitivity is included. These approximate intervals condition on fitted models and do not cover all fitting or availability uncertainty. Subgroups overlap and are exploratory without multiple-comparison correction. One held-out season, final/revised historical data, missing availability and synthetic selection prevent claims of live optimizer performance or betting profitability. The doubled-draw/second-seed check changes simulation probabilities by about **0.00329 on average**, underscoring its experimental status.
+
+**Decision:** keep the live independence baseline. The historical logistic model merits a separately frozen follow-up and forward shadow evaluation, especially on same-player/same-game tickets; the current simulation does not justify promotion. Next, test another untouched season/forward sample and actual offered-market availability, validate conditional joint calibration by ticket type, and archive exact SGP quotes before monetary evaluation. Neither model is silently enabled in the app.
+
+Reproduction (the app's existing environment already includes NumPy; Matplotlib is for static plots only):
+
+```sh
+.venv/bin/python -m pip install -r requirements-research.txt
+.venv/bin/python joint_backtest.py --stage development
+.venv/bin/python joint_backtest.py --stage holdout
+.venv/bin/python verify_individual_backtest.py
+.venv/bin/python -m unittest discover -s tests
+node --test tests/test_*.mjs
+```
+
+On an already completed output directory, rerun only `--stage holdout` to reproduce its frozen evaluation. To reproduce the full development/holdout process afresh, use the same new destination for both stages, for example `--output .cache/joint-reproduction`. No outcome-based tuning is performed by a repeat run. A later tuned investigation must use a separate output and be labeled exploratory relative to this holdout. Plotting can alternatively use an isolated `matplotlib` installation under `.cache/joint-plot-deps`; model fitting uses the existing NumPy installation.
+
+The full holdout rerun reproduced all forecasts, scores, calibration-control comparisons, block sensitivity and the prediction archive SHA-256 exactly. The existing individual backtest also reproduced its prior model selection, forecasts, scores and comparisons exactly; holdout Brier remains **0.0859864181100275**. Its served web report was restored byte-for-byte afterward. All 12 protected production/source files match the initial hashes.
+
+Research files created: `joint_data.py`, `joint_models.py`, `joint_evaluation.py`, `joint_backtest.py`, `joint_report.py`, `verify_individual_backtest.py`, `requirements-research.txt`, and `tests/test_joint_research.py`. Only this README is modified outside the new research files and report artifacts. The explicit offline interface is `joint_models.estimate_joint_probability(legs, {'model': load_model(path)})`, returning probability, individual estimates, version, validation status, assumptions and warnings. It is not imported by the server or production frontend.
+
+Final validation: **127 Python tests + 80 JavaScript tests = 207 passed**. The report audit also verifies every held-out joint outcome against its constituent results, every feature cutoff against its forecast date, probability bounds, and matching score/calibration denominators. `completion.json` lists new/modified source files, hashes, test totals and report artifacts; `verification.json` records exact reproduction and protected-production checks.
+
+## Automated forward shadow validation
+
+The research pipeline now collects during **normal Parlay Lab generation**. Open [the local dashboard](http://127.0.0.1:8766/shadow-validation.html), or use **Shadow validation** in the top navigation. Reload the builder once after upgrading. Collection needs a running server; background grading then continues without an open browser and resumes after restart. A generation with no complete tickets has nothing to archive.
+
+The active estimator remains `season-blend-v1` with its existing 20/5 pseudo-game settings. Live optimization still uses `independence-baseline-v1`. `historical-dependency-v1` is a frozen research prediction only; it neither filters nor ranks live suggestions. The fitted artifact SHA-256 is `5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18`. The loader pins the artifact and original feature/model/estimator source hashes. No current outcomes retrain it.
+
+Architecture and the limitations declared before implementation are in [docs/shadow-validation-architecture.md](docs/shadow-validation-architecture.md). `shadow_history.py` recovers auxiliary fields from already archived official NBA history with exact player/game/date/team/stat/minute agreement and source hashes, without network calls or production-cache mutation. `shadow_service.py` connects existing server boards and NBA caches to `shadow_models.py`, `shadow_forecasts.py`, `shadow_settlement.py`, and `shadow_evaluation.py`. The server uses the existing final NBA loader, cache locks and rate serialization. There is no second statistics ingestion service. The existing PlayerGameLog response additionally retains FGA/FTA/TOV auxiliary metadata; normalized games and all production model inputs are unchanged.
+
+### Collection and schema
+
+`data/shadow_forecasts.sqlite3` is separate from individual forecasts and actual bets. Override with `COURTSIDE_SHADOW_DB`. WAL mode, busy timeouts and immediate write transactions support simultaneous collection requests. Tables:
+
+| Table | Purpose |
+| --- | --- |
+| `contexts` | Immutable server-captured price/marginal/history provenance and full feature inputs, coverage, source hashes and UTC capture time |
+| `forecasts` | Content-addressed immutable ticket snapshots, eligibility reasons, independent/dependency estimates, payout provenance and current grading state |
+| `memberships` | Generation, displayed/objective/sample/quoted-slip membership and objective names; multiple memberships are retained |
+| `generations` | Durable collection receipts, duplicate counts and cap exclusions |
+| `quotes` | Immutable user-entered exact-contract/book quotes, server receipt time, odds, stake, boost and source |
+| `final_games` | Durable cached NBA final box scores, shared across shadow tickets and restarts |
+| `settlement_events` | Append-only original grades and outcome/statistic corrections |
+
+Groups A/B/C archive every displayed complete alternative, each of the three objective winners, and up to 12 additional complete evaluated combinations. Sampling is deterministic bottom-hash selection **after** production results are fixed; intermediate beam states are never archived. It is a sample of the bounded optimizer search, not a random sample of every possible parlay. The exact production outputs were compared against a captured pre-instrumentation run. Group and objective membership is reported by the local browser worker; numerical inputs, eligibility and prediction timing are verified by the server against its captured trusted boards and cached histories.
+
+Stable canonical identities use sorted book/game/player/stat/target contracts, matching the frontend byte for byte. Equal prediction snapshots suppress duplicates and merge memberships. Changed prices, probabilities, features, settings or code produce distinct snapshots. Earliest valid pregame forecast per canonical ticket/book/slate is primary; later snapshots are retained separately. The snapshot hash excludes receipt time and membership. Full feature references, source timestamps/hashes and model/code hashes make each record reproducible. UTC prediction time is the actual server scoring completion time. All predictions must finish before earliest tipoff. Browser timestamps or flags alone never establish eligibility.
+
+The server checks offered fresh prices, game state, model readiness, exact client/server snapshot agreement and the original posterior reconstructed from strictly earlier NBA history. Invalid attempts remain diagnostic and do not enter primary metrics. Both server market coverage and browser-visible coverage are stored; a scan is complete only when both agree all scheduled core markets are loaded. Collection failures leave the live Lab usable and show a research warning; the client reports success only after a durable receipt. Generation/capture is asynchronous in the browser. Collection itself completes transactionally within the archive request so there is no falsely acknowledged volatile archive queue.
+
+### Model coverage and quotes
+
+The frozen logistic model reproduces the original 23 feature transforms, standardization, baseline-logit offset and Frechet bounds. It supports 2–8 core-stat legs and needs recent minutes, difficulty and shooting-opportunity inputs from ten strictly earlier appearances. Old NBA cache files lack FGA/FTA. Exact matches in the already existing official NBA research archives can supply those missing fields, with file hash and fetch time recorded. When neither source supplies matching inputs, dependency predictions remain explicitly unavailable until normal history refresh supplies them. No zero proxy or independence fallback is labelled as a dependency prediction. Missing-history reasons, domain warnings and failures are archived. Single-leg tickets have only model A. Tickets with fewer than ten earlier appearances, recent minutes below 20, probabilities outside .60–.95 or a changed latest historical team are outside the original generator domain; if features exist, their dependency predictions are retained descriptively but excluded from the primary paired comparison. Historical roster/injury/lineup coverage and new-season distribution shift remain limitations.
+
+Entering a manual full-ticket quote captures an exact-book/contract quote event after a short input debounce, using the server's receipt time. It also attempts a separate pregame quoted-slip forecast. Existing quote/selection-clearing behaviour is preserved; quotes never migrate to changed contracts. Changing stake or boost requires re-entering the quote for a new research quote; it does not silently advance the old quote's timestamp. Legacy saved quote text is not assigned a fabricated original entry time after reload.
+
+Products of individual prices and their boosted returns remain explicitly hypothetical. Break-even and estimated expected profits are calculated **only** when an exact fresh pregame quote matches stake, boost and contracts. The quote-value cohort uses the earliest eligible *quoted* snapshot per ticket/book/slate, separately from the primary probability cohort. Later quotes never backdate or overwrite earlier predictions. Quotes are user-entered, not provider-verified; boost eligibility/caps remain the user's responsibility. The dashboard's confirmed realized returns use manually recorded settlements from actual logged wagers; automatic calculated payouts and all shadow tickets are excluded from confirmed returns.
+
+### Grading and evaluation
+
+Every 180 seconds, unresolved eligible forecasts are checked through the existing NBA final-result loader. Final boxes are retained in SQLite; cached finals are rechecked every six hours for seven days after prediction for corrections. Pending records resume from the database on restart. States are `pending`, `won`, `lost`, `ungradable`, `awaiting_data`, and `review_required`. All games must finish before assigning a complete outcome. Confirmed misses are losses only when all participation and required data are known. DNP/missing appearance is ungradable; absent boxes or missing final statistics await data; identification mismatch needs review; explicit cancelled/postponed games are ungradable. This research policy is conditional on participation and is separate from sportsbook void/settlement rules. NBA failures retry, and the dashboard exposes service errors and settlement delays.
+
+Primary paired metrics use exactly the same primary, eligible, in-domain, fully graded tickets with both predictions. Reports include Brier, clipped log loss, fixed decile calibration with counts, mean predictions, actual hit rates, games/dates/successes and the requested size/book/dependency/objective/group/marginal-threshold/scan cohorts. Six/seven-leg results are separate. Confidence intervals resample **paired two-week calendar blocks merged by shared games and multi-date tickets**. At least 30 tickets and six independent merged blocks are required; many overlapping tickets cannot manufacture sample size. Cohorts overlap and are descriptive; no automatic superiority declaration, model promotion or profitability claim is made from lower Brier alone.
+
+Four distinct questions remain separate: individual milestone calibration; joint-ticket calibration; estimated betting value at an actual sportsbook quote; realized profit on an actually placed and settled wager.
+
+### Controls, verification, backups and recovery
+
+Set environment variables before starting `server.py` (defaults shown):
+
+```
+COURTSIDE_SHADOW_SAMPLE=12              # 0–100 additional complete tickets per generation
+COURTSIDE_SHADOW_DAILY_LIMIT=10000      # 1–100000 new snapshots per UTC day
+COURTSIDE_SHADOW_SETTLEMENT_SECONDS=180 # 60–86400
+COURTSIDE_SHADOW_EVALUATION_SECONDS=60  # 10–86400; report cache interval
+COURTSIDE_SHADOW_RETENTION_DAYS=0       # disabled; no automatic deletion
+```
+
+Opt-in retention removes only old nonprimary ineligible diagnostics with no settlement audit events. Primary forecasts, valid movement snapshots, contexts, quotes and event history are preserved. Contexts are intentionally retained for reproduction, so disk use should be monitored. Cap exclusions are visible in receipts/dashboard; raising caps is an explicit operator choice.
+
+To verify collection, scan the four core markets, open Parlay Lab and generate. Its research status gives new/duplicate/eligible/unavailable counts. Open `/shadow-validation.html` to see receipts and model coverage. Poll `GET /api/shadow/report` or inspect SQLite read-only. A repeat with identical inputs should increase duplicate suppression without adding a primary ticket. Actual quote entry creates quote events and, when eligible, a quoted snapshot. No backfilled historical forecast is counted as prospective evidence. Future outcomes are not fabricated to populate the dashboard.
+
+Run `.venv/bin/python -m unittest discover -s tests` and `node --test tests/test_*.mjs`. Frozen computation protection is recorded in `docs/shadow-protected-sources.json`. Reproduce the individual experiment with `.venv/bin/python verify_individual_backtest.py`; reproduce the frozen joint holdout with `.venv/bin/python joint_backtest.py --stage holdout`. This does not refit the artifact. Research plot generation needs the optional research dependencies described above.
+
+Use SQLite's online backup API while the server is running, rather than copying only the `.sqlite3` file and omitting WAL transactions:
+
+```
+.venv/bin/python - <<'PY'
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+Path('backups').mkdir(exist_ok=True)
+destination = 'backups/shadow-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.sqlite3'
+with sqlite3.connect('data/shadow_forecasts.sqlite3') as source:
+    with sqlite3.connect(destination) as target:
+        source.backup(target)
+print(destination)
+PY
+```
+
+Back up frozen model/research source artifacts alongside the database. To recover, stop the local server, restore a verified database backup (preserve any damaged DB/WAL/SHM files for diagnosis), then restart with the same `COURTSIDE_SHADOW_DB`. Run `PRAGMA integrity_check` on the restored copy. Pending grading resumes; immutable source/model hashes identify the original implementation. Never erase the archive to fix a transient NBA error. The existing `data/bets.sqlite3` remains a separate journal and is not modified by this system.
+
+### Backdated bets
+
+Already-placed tickets can be imported through `POST /api/bets/import` using `JournalStore` in `historical_bets.py`. Supply a UUID `requestId`, `placedOn` as a past/local date, book, stake, boost, actual full-ticket quote, exact game/player/milestone selections and, when known, the result and actual return. This records a historical journal entry only: it creates no prospective forecast and places no wager. Individual odds may remain unknown when the full-ticket quote is supplied; they display as “Individual odds not recorded.” Do not substitute later market prices for the original prices.
+
+The journal shows the original date with a backdated label and retains the actual insertion timestamp and an audit event. Unknown placement/settlement times are not invented. User-reported settled returns override the calculated potential return without rewriting the original quote or boost. Pending imports can use existing automatic NBA grading; user-entered settlements remain protected. Repeating the same import request ID is idempotent. This adds an import API; the regular live-slip logging flow is unchanged.
+
+### Dependency coverage diagnostics and audit
+
+The [diagnostic audit](reports/shadow-validation/audit/report.md) explains the original 54-snapshot exclusions, exact feature parity and conservative support corrections. Reproduce its frozen-input JSON/CSV results with `.venv/bin/python shadow_audit.py`; its consistent `input-snapshot.sqlite3` is read-only to the audit. Original predictions and primary flags are not rewritten.
+
+The dashboard's **Dependency Model Coverage** section distinguishes numerical availability from checked research support, and snapshots from earliest primary tickets. Six/seven-leg and book coverage always include numerators/denominators; 0/0 means unobserved. Reason counts and relationship cohorts overlap. Download `/api/shadow/diagnostics.csv` for current identifier/structure/reason details without actual betting amounts or journal data.
+
+`historical-generator-support-v2` enforces original sizes/stats/target grids, cohort thresholds, known history age/activity restrictions and original sampling families. It is a conservative audit-time correction derived from pre-holdout research source, not permission to broaden the model. Missing season-opening information leaves prior-only inactivity support unverified when necessary. All such cases are excluded from paired comparisons; the model can still return a numerical research prediction. Missing data, feature transform errors, model integrity/loading failures, model-evaluation failures, unsupported research structures and pending settlement are separate categories. A later feature recovery does not replace an unavailable earliest primary forecast. Ordinary production rankings continue to use the unchanged Bayesian marginals and independence estimator.
+
+### Separate expanded dependency experiment
+
+[Expanded research report](reports/joint-probability-expanded/report.html) and [reproduction instructions](reports/joint-probability-expanded/completion.md) describe `historical-dependency-expanded-v1`. The isolated `expanded_*.py` modules reuse unchanged Bayesian marginals, earlier minute/team history, explicit missing-season indicators, broader deterministic synthetic sampling and selected dated official transactions. The original model and support policy remain unchanged.
+
+The candidate was selected only within 2024–25 and frozen before its expanded 2025–26 comparison. That historical season was already inspected and is not new independent validation. Existing-archive C scores are separate retrospective diagnostics. The server, optimizer and forward dashboard do not import or activate this candidate. Any prospective phase requires review and new captures after separate activation.
+
+Reproduce with `.venv/bin/python expanded_research.py --stage all`, then follow `completion.md` for original replay, tests and `.venv/bin/python verify_expanded_research.py`. The existing frozen artifact is reused; development refuses to retune it. No historical odds, missing appearances or original shadow predictions are fabricated.
+
+### Three-model prospective shadow pilot
+
+The authorized research-only pilot adds newly captured `historical-dependency-expanded-v1` (C) and the deterministic `hybrid-dependency-v1` (H), alongside unchanged independence (A) and original dependency (B). The earlier expanded study remains a separate, frozen retrospective experiment. Its activation flags describe that study; the new pilot's versioned activation record controls forward collection. Production recommendations, Bayesian parameters, Parlay Lab selection/sampling, odds, betslip and grading are unchanged.
+
+See [pilot completion](reports/shadow-validation/three-model-pilot/completion.md), [model manifest](reports/shadow-validation/three-model-pilot/model-manifest.json), [immutable hybrid policy](reports/shadow-validation/three-model-pilot/hybrid-policy.json), and [verification](reports/shadow-validation/three-model-pilot/verification.json). The actual collection start in UTC is recorded in `activation.json` in the same directory; only contexts captured after that start can produce pilot forecasts. None of the 54 older snapshots are populated with C/H or treated as prospective pilot evidence.
+
+B's frozen artifact SHA-256 is `5204f8a98715f90b4d6d5bf3b00f6566a4884b7ed6e9cbd32e7936cc2356cf18`; C's is `3bf9713c2a2d0f808d76eb4d2a40d7c29f190e5702c2efc330226fa55e8318e0`. H uses `support-first-v1`, policy SHA-256 `005f442025358e51d7471c618bf5a5c8f33f18d6737e3b7b591911cfe68a4d50`. H selects B when B is supported and valid, otherwise C when C is supported and valid, otherwise A. It never averages or chooses the highest probability. No parameters were refitted or chosen using shadow outcomes. Hash/schema/loading failures disable that dependency model and record the cause, while the other model and explicit H fallback remain available.
+
+New v2 contexts preserve C's full-history role/count/minute summaries through the existing `expanded_features.context_leg` adapter, using the same timestamped cached inputs and original marginals as B. New v2 forecast payloads contain `models.A/B/C/H`, common snapshot SHA-256/context ID/prediction time, model/expected hashes, feature references, support statuses, exact exclusion reasons and hybrid selection metadata. B/C are withheld outside their respective frozen support. The legacy B adapter is untouched for existing v1 contexts. Original support policy remains `historical-generator-support-v2`, including the 20-minute/ten-appearance/.60–.95/grid/history/activity/structure restrictions. C retains the separate five-minute/five-appearance/365-day/.60–.95/core-grid rules and exact missing-season indicators from its frozen experiment; missing source data is never assumed to be an empty season.
+
+The additive `pilot_commits` table records a durable post-forecast-transaction acknowledgement with the earliest tipoff and pregame eligibility. A forecast must have both its prediction and verified durable commit before earliest tipoff. Only then can it be primary. Missing receipts after a crash are excluded permanently; retries cannot manufacture a historical commit timestamp. Earliest canonical ticket/book/slate primacy is retained across the pilot boundary, so a later C/H capture never replaces an older primary. Historical payloads, timestamps, memberships, quotes and settlement audit events are retained. Existing old read-only audit databases remain readable without migration.
+
+The existing [shadow dashboard](http://127.0.0.1:8766/shadow-validation.html#pilot-title) now has **Prospective Model Comparison**: numerical/support/eligible/settled coverage with explicit denominators; four-model scores; all six exact paired comparisons; probability-bin calibration; original-supported/common-four, expanded-only/common-A/C/H, outside-both/A/H, all eligible and unknown/unavailable cohorts; sizes 2–8; six/seven emphasis; book, stat mix, sampling, player/game count and role/team-change breakdowns. Per-model n may differ in the all-ticket table; only paired rows compare identical outcomes and populations. Exact full-ticket quotes yield expected profit for every available model using the same boosted return; these estimates remain separate from calibration and verified actual wager returns.
+
+Pilot uncertainty conservatively unions two-week blocks across **all shared players, games and dates**, including tickets spanning multiple dates. These full-population blocks are retained when reporting subsets. The old minimum of 30 tickets and six effective blocks remains. Repeated NBA players may connect the entire season into one block, in which case confidence intervals remain unavailable. There is no automatic superiority label or model promotion. Known support means a frozen research domain, not demonstrated live calibration.
+
+To confirm normal collection: scan the core markets for a future game, generate a complete Parlay Lab ticket and check the research receipt. Refresh the dashboard. Its new pilot snapshot/primary counts should increase for new identities, with B/C availability and H selection shown. Repeating identical inputs should be suppressed. `/api/shadow/report` exposes `prospectiveComparison` and integrity warnings. A read-only SQL check is:
+
+```sql
+SELECT f.id, f.predicted_at, f.is_primary, c.committed_at, c.earliest_tipoff, c.eligible,
+       json_extract(f.payload,'$.models.H.selectedModel') AS hybrid_selected
+FROM forecasts AS f JOIN pilot_commits AS c ON c.forecast_id=f.id
+ORDER BY f.predicted_at DESC LIMIT 10;
+```
+
+The normal existing background settler supplies one shared outcome, never a model-specific result. All relevant games must finish; missing/DNP appearances remain ungradable, missing totals await data, and review/correction events are preserved. Keep the local server running. New pilot coverage can legitimately be 0/0 until normal future-game generation occurs; synthetic verification is isolated in temporary databases.
+
+Reproduce full checks with `.venv/bin/python -m unittest discover -s tests`, `node --test tests/test_*.mjs`, and the replay commands in the pilot completion report, then `.venv/bin/python verify_shadow_pilot.py`. The earlier expanded verifier's all-shadow-source baseline describes its original completion; authorized pilot-only source changes are documented and verified against a new baseline without changing frozen math or production hashes.
+
+### Fully automated pregame shadow collection
+
+The backend now discovers the current America/Toronto slate, scans FanDuel and bet365 PTS/REB/AST/FG3M through the existing feeds, calls the unchanged JavaScript optimizer through Node, and archives/settles research without opening a browser. [Automated Research Collection](http://127.0.0.1:8766/shadow-validation.html#automation-title) shows health, coverage, execution history and controls. [Completion](reports/automated-shadow-research/completion.md), [architecture/operations](reports/automated-shadow-research/architecture.md), [persisted configuration](reports/automated-shadow-research/scheduler-config.json) and [verification](reports/automated-shadow-research/verification.json) document the rollout.
+
+Defaults are 4h/2h/30m before each game's tipoff, a 20-minute grace, 90-second minimum lead, two market workers, at most three attempts with exponential backoff, and 240 distinct automatic snapshots per Eastern slate day. Research settings are $25 CAD/$200 target, six and seven legs, minimum hit 70%, minimum individual decimal 1.20, positive individual estimated edge, 0% boost, pool 80 and beam 160. They are independent of your manual betslip. Scheduled late games remain eligible after earlier games begin. Missing/stale/unmatched markets are visibly incomplete and no sportsbook prices are substituted or fabricated.
+
+A persistent SQLite lease prevents competing backend processes from executing the same research. Immutable configuration versions, per-window runs, market progress, attempt receipts and errors survive restarts. Four-model forecasts use the existing pre-tipoff durable-commit gate and unchanged frozen support/hybrid policy. Automatic, manual-builder and legacy origins are evaluated separately before an explicitly descriptive combined view; trigger/sample/diversity metadata is retained. Existing NBA settlement runs without a browser. No automated wager, betslip change or sportsbook full-ticket quote is created.
+
+The installed macOS login service `com.courtside.nba-research` starts this backend at login and restarts it after failure. It requires an **awake, logged-in Mac with network access**; it does not collect while asleep/offline and does not reconstruct missed pregame windows. The API credential still comes from the existing server lookup, without a key in the LaunchAgent or reports. Disable collection, change research JSON or queue a test in the dashboard. To stop the entire service, follow architecture.md; disabling research leaves normal app access and settlement running.
+
+The isolated full dry-run produced 12 synthetic temporary-DB forecasts and verified both books, all four categories, six/seven optimization, four-model archiving, duplicate suppression, settlement and dashboard counts. The real pregame operator check then loaded all eight DEN–OKC book/category markets and committed 40 real six/seven-leg forecasts before tipoff, with no browser interaction. Original B was correctly withheld outside its frozen support; A/C/H were available. The 54 earlier snapshots and nine existing journal payloads remain untouched. All returns remain hypothetical without an exact full-ticket sportsbook quote and verified actual wager settlement.
+
+Reproduce the isolated verification using `.venv/bin/python verify_automated_research.py --stage dry-run`; it never writes synthetic forecasts to the real archive. Run `.venv/bin/python -m unittest discover -s tests` and `node --test tests/test_*.mjs`, the historical replays documented in completion.md, then `.venv/bin/python verify_automated_research.py --stage verify`. Installation defaults disabled; this authorized rollout enabled the persisted scheduler after successful checks. Keep the SQLite database, scheduler configuration, frozen artifacts and source hashes together in consistent backups.

@@ -1,0 +1,9 @@
+[Unit]
+Description=SQLite-consistent Courtside backup
+[Service]
+Type=oneshot
+WorkingDirectory=/home/lyonsjx/apps/courtside
+ExecStart=/usr/bin/python3 /home/lyonsjx/apps/courtside/reports/hoxbox-migration/backup.py
+UMask=0077
+NoNewPrivileges=true
+Nice=10
