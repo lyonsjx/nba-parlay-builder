@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 from .domain import utc
 from .importers import nba_game_log
 from .passing import read_passing, sync_passing
+from .shooting_feed import sync_threes
 
 # Reuse the archive's pure normalization modules. Never import its server or collectors.
 ARCHIVE = Path(__file__).resolve().parents[2]
@@ -196,7 +197,10 @@ def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
     for side in ("away", "home"):
         tid, team = game[side]["id"], raw[side + "Team"]
         game[side] = {**game[side], "name": f"{team['teamCity']} {team['teamName']}".strip()}
-        for field, source_field in (("player_rebounds", "reboundsTotal"), ("player_assists", "assists")):
+        for field, source_field in (
+            ("player_rebounds", "reboundsTotal"), ("player_assists", "assists"),
+            ("three_made", "threePointersMade"), ("three_attempts", "threePointersAttempted"),
+        ):
             game[side].pop(field, None)
             total = (team.get("statistics") or {}).get(source_field)
             if game["status"] == 3 and total is not None:
@@ -286,4 +290,5 @@ def sync(store, day, history_days, read=page, tracking=True, passing_read=read_p
                 report["failures"].append({"game": game["id"], "reason": str(error)})
     if tracking:
         report["passing"] = sync_passing(store, day - timedelta(days=history_days), day, passing_read)
+        report["shooting"] = sync_threes(store, day - timedelta(days=history_days), day, passing_read)
     return report

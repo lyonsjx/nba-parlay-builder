@@ -182,6 +182,60 @@
                 </p>
               </details>
             </section>
+            <section id="three-panel" hidden aria-labelledby="three-heading">
+              <div class="section-heading"><h2 id="three-heading">Three-point shooting</h2></div>
+              <p id="three-summary"></p>
+              <p id="three-scenario" hidden></p>
+              <label
+                >Comparison shooters
+                <select id="three-role">
+                  <option value="all">All positions</option>
+                  <option value="guard">Guards</option>
+                  <option value="forward">Forwards</option>
+                  <option value="center">Centers</option>
+                </select>
+              </label>
+              <label
+                >Break down threes by
+                <select id="three-dimension">
+                  <option value="zones">Shot location</option>
+                  <option value="style">Shot type</option>
+                  <option value="distance">Closest defender</option>
+                </select>
+              </label>
+              <div id="three-table" class="table-wrap"></div>
+              <p id="three-coverage" class="footnote"></p>
+              <details class="panel">
+                <summary>Volume and sample sizes</summary>
+                <label
+                  >Defensive volume
+                  <select id="three-unit">
+                    <option value="100">Per 100 opposing possessions</option>
+                    <option value="team_game">Per team game</option>
+                    <option value="36">Per 36 shooter minutes</option>
+                  </select>
+                </label>
+                <div id="three-rates" class="table-wrap"></div>
+                <p id="three-evidence" class="footnote"></p>
+              </details>
+              <details class="panel">
+                <summary>Catch-and-shoot and pull-up threes by zone</summary>
+                <label
+                  >Shot type
+                  <select id="three-overlap-style">
+                    <option value="catch">Catch and shoot</option>
+                    <option value="pull">Pull-up</option>
+                  </select>
+                </label>
+                <p class="footnote">
+                  The NBA publishes location and shot type separately. Each range gives the smallest and
+                  largest count compatible with each shooter’s game totals and any verified shot tags. A
+                  single number means the count is determined.
+                </p>
+                <div id="three-overlap" class="table-wrap"></div>
+                <p id="three-overlap-sample" class="footnote"></p>
+              </details>
+            </section>
             <section id="rebounding-panel" hidden aria-labelledby="rebounding-heading">
               <div class="section-heading">
                 <h2 id="rebounding-heading">Rebounds allowed by position</h2>
@@ -274,9 +328,9 @@
               >Shot type
               <select id="shot-type">
                 <option value="all">All attempts</option>
-                <option value="catch_and_shoot">Catch and shoot (imported tracking)</option>
+                <option value="catch_and_shoot">Catch and shoot (event-tagged shots)</option>
                 <option value="pbp_pull_up">Pull-up (NBA play-by-play)</option>
-                <option value="pull_up">Pull-up (imported tracking)</option>
+                <option value="pull_up">Pull-up (event-tagged shots)</option>
               </select></label
             >
             <label
@@ -284,6 +338,8 @@
               <select id="shooter-group">
                 <option value="all">All shooters</option>
                 <option value="guards">Guards</option>
+                <option value="forwards">Forwards</option>
+                <option value="centers">Centers</option>
               </select>
             </label>
             <label
@@ -295,6 +351,7 @@
                 <option value="left_corner_three">Left corner three</option>
                 <option value="right_corner_three">Right corner three</option>
                 <option value="above_break_three">Above-the-break three</option>
+                <option value="backcourt">Backcourt</option>
               </select>
             </label>
             <div id="zone-summary" aria-live="polite"></div>

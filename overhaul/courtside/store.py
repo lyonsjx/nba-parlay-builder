@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS shot_classes (
  game_id TEXT NOT NULL, event_id TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(game_id,event_id,received)
 );
+CREATE TABLE IF NOT EXISTS nba_shooting (
+ day TEXT NOT NULL, season TEXT NOT NULL, phase TEXT NOT NULL, series TEXT NOT NULL,
+ received TEXT NOT NULL, source TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(day,season,phase,series,received)
+);
 CREATE TABLE IF NOT EXISTS boards (
  game_id TEXT NOT NULL, book TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(game_id, book, received)
@@ -186,6 +191,42 @@ class Store:
         with closing(self.connect()) as db:
             rows = [json.loads(v) for (v,) in db.execute(query, (utc(as_of).isoformat(),))]
         return {(r["game_id"], r["event_id"], r["team"], r["shooter"]): r["shot_type"] for r in rows}
+
+    def save_shooting(self, day, season, phase, batch, received, started):
+        received, started = utc(received).isoformat(), utc(started).isoformat()
+        changed = 0
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone() != ("observed",):
+                raise ValueError("Shooting data requires an observed NBA workspace")
+            for series, (source, rows) in batch.items():
+                key = (day, season, phase, series)
+                payload = json.dumps(rows, sort_keys=True, separators=(",", ":"))
+                last = db.execute(
+                    """SELECT received,source,payload FROM nba_shooting WHERE
+                    day=? AND season=? AND phase=? AND series=? ORDER BY received DESC LIMIT 1""", key,
+                ).fetchone()
+                if last and last[1:] == (source, payload):
+                    continue
+                if last and (last[0] > started or last[0] >= received):
+                    raise ValueError("A newer NBA shooting observation already exists")
+                if last and not rows and last[2] != "{}":
+                    raise ValueError(f"Empty NBA {series} response after a populated observation")
+                db.execute("INSERT INTO nba_shooting VALUES (?,?,?,?,?,?,?)",
+                           (*key, received, source, payload))
+                changed += 1
+        return changed
+
+    def shooting(self, season, as_of):
+        query = """SELECT day,phase,series,payload FROM nba_shooting JOIN
+          (SELECT day,season,phase,series,max(received) received FROM nba_shooting
+          WHERE season=? AND received<=? GROUP BY day,season,phase,series)
+          USING(day,season,phase,series,received)"""
+        result = {}
+        with closing(self.connect()) as db:
+            for day, phase, kind, raw in db.execute(query, (season, utc(as_of).isoformat())):
+                result.setdefault((day, season, phase), {})[kind] = json.loads(raw)
+        return result
 
     def save_board(self, game_id, book, received, markets):
         payload = json.dumps(markets, sort_keys=True)

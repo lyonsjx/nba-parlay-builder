@@ -42,6 +42,10 @@ class Refresh:
                     f"Tracking incomplete for {len(report['tracking_warnings'])} games"
                 )
             passing = report.get("passing", {})
+            if report.get("shooting", {}).get("warnings"):
+                result["warnings"].append(
+                    f"{len(report['shooting']['warnings'])} three-point shooting feeds unavailable"
+                )
             if passing.get("unmatched_games"):
                 result["warnings"].append(
                     f"NBA potential assists available for {passing['matched']} of "

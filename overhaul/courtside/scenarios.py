@@ -63,7 +63,12 @@ def summarize(rows: list[GameLog]) -> dict:
             else None,
             "games": len(known),
         }
-    return {"games": len(rows), "minutes": sum(row.minutes for row in rows), "metrics": metrics}
+    return {
+        "games": len(rows), "minutes": sum(row.minutes for row in rows), "metrics": metrics,
+        "three_point_shooting": {
+            "made": sum(r.three_made for r in rows), "attempts": sum(r.three_attempts for r in rows)
+        },
+    }
 
 
 def compare_scenario(logs: list[GameLog], scenario: Scenario, as_of: str) -> dict:

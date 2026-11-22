@@ -5,7 +5,9 @@ from collections import Counter, defaultdict
 
 from .domain import utc
 from .scoring import box_matchups, primary_position
+from .shooting_feed import game_partition
 from .spatial import ZONES
+from .threes import three_matchup
 
 PULL_UP = re.compile(r"\bpull[ -]?up\b", re.IGNORECASE)
 
@@ -79,7 +81,8 @@ def profile(
 ):
     if shot_type not in ("all", "pbp_pull_up", "catch_and_shoot", "pull_up"):
         raise ValueError("Unknown shot type")
-    if shooters not in ("all", "guards"):
+    roles = {"guards": "guard", "forwards": "forward", "centers": "center"}
+    if shooters != "all" and shooters not in roles:
         raise ValueError("Unknown comparison group")
     cutoff = utc(as_of)
     finals = [g for g in contexts if g["status"] == 3 and utc(g["startsAt"]) < cutoff]
@@ -98,6 +101,7 @@ def profile(
             default=None,
         )
     eligible = {g["id"]: g for g in finals if g["season"] == season}
+    feeds = store.shooting(season, as_of)
     classes = store.shot_classes(as_of)
     player, defense, player_peers, other_defenses = (ShotSample() for _ in range(4))
     all_allowed, all_other_defenses = ShotSample(), ShotSample()
@@ -112,6 +116,11 @@ def profile(
         if not shots:
             continue
         g = eligible[gid]
+        chart = feeds.get(game_partition(g), {}).get("chart", {}).get(gid, {})
+        for shot in shots:
+            item = chart.get(str(shot["event_id"]))
+            if item and item[:3] == [shot["team"], shot["shooter"], int(shot["made"])]:
+                shot["zone"] = item[3] if item[3] in ZONES else None
         rosters = g["rosters"]
         named.update(rosters.get(scenario.team_id, {}))
         positions = {
@@ -152,7 +161,7 @@ def profile(
                 unknown_positions["league"] += 1
                 if allowed:
                     unknown_positions["defense"] += 1
-            if shooters == "guards" and position != "guard":
+            if shooters in roles and position != roles[shooters]:
                 continue
             if shot_type != "all" and opponent:
                 all_defense_sample = all_allowed if allowed else all_other_defenses
@@ -186,6 +195,8 @@ def profile(
         ]
     return {
         "season": season,
+        "threes": three_matchup(boxes, eligible, feeds, opponent, scenario, player_game_ids, classes)
+        if boxes is not None else None,
         "scoring": box_stats.get("points"),
         "assists": box_stats.get("assists") if opponent else None,
         "player_assists": box_stats["assists"]["player"] if box_stats else None,

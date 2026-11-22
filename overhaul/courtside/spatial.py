@@ -13,6 +13,7 @@ ZONES = (
     "left_corner_three",
     "right_corner_three",
     "above_break_three",
+    "backcourt",
 )
 
 

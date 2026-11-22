@@ -148,7 +148,15 @@ function updatePlayer() {
   $("#shot-type").value = "all";
   $("#minutes-label").textContent = "Use historical role";
   const player = currentPlayer();
-  $("#shooter-group").value = /^(G|PG|SG|Guard)(-|$)/i.test(player?.position || "") ? "guards" : "all";
+  const role = /^(G|PG|SG|Guard)(-|$)/i.test(player?.position || "")
+    ? "guard"
+    : /^(F|PF|SF|Forward)(-|$)/i.test(player?.position || "")
+      ? "forward"
+      : /^(C|Center)(-|$)/i.test(player?.position || "")
+        ? "center"
+        : "all";
+  $("#three-role").value = role;
+  $("#shooter-group").value = role === "all" ? "all" : role + "s";
   $("#teammates").replaceChildren();
   $("#run-research").disabled = !player;
   if (!player) {
@@ -296,6 +304,119 @@ $("#shooter-group").addEventListener("change", scenarioChanged);
 $("#focus-zone").addEventListener("change", renderShotFocus);
 
 const positionNames = { all: "All players", guard: "Guards", forward: "Forwards", center: "Centers" };
+const threeLabels = {
+  all: "All threes",
+  left_corner_three: "Left corner",
+  right_corner_three: "Right corner",
+  above_break_three: "Above the break",
+  backcourt: "Backcourt",
+  catch: "Catch and shoot",
+  pull: "Pull-up",
+  other: "Other / unclassified",
+  very_tight: "Very tight (0–2 ft)",
+  tight: "Tight (2–4 ft)",
+  open: "Open (4–6 ft)",
+  wide_open: "Wide open (6+ ft)",
+  unknown: "Unclassified",
+};
+
+function renderThrees() {
+  const report = currentMatchup?.threes;
+  $("#three-panel").hidden = !report;
+  if (!report) return;
+  const player = currentPlayer(),
+    role = $("#three-role").value,
+    dim = $("#three-dimension").value;
+  const unit = $("#three-unit").value,
+    box = report.player.box;
+  const split = document.querySelector('[name="absent"]:checked') ? " with the selected teammates out" : "";
+  $("#three-summary").textContent = box.appearances
+    ? `${player.name} made ${box.made} of ${box.attempts} threes (${pct(box.rows.all.pct)}) across ${box.appearances} games${split}. That’s ${num(box.made / box.appearances)} makes on ${num(box.attempts / box.appearances)} attempts per game. Threes accounted for ${pct(box.three_attempt_rate)} of field-goal attempts.`
+    : `No verified shooting appearances for ${player.name}${split}.`;
+  const samples = [
+    [player.name, report.player, false],
+    ["Other shooters", report.peers[role], false],
+  ];
+  if (report.opponent)
+    samples.push(
+      [report.opponent + " allowed", report.opponent_samples[role], true],
+      ["Other defenses", report.league[role], true],
+    );
+  const keys = ["all", ...Object.keys(report.player[dim].rows)];
+  const sampleFor = (group, key) => group[key === "all" ? "box" : dim];
+  $("#three-table").innerHTML = table(
+    ["Three-point shots", ...samples.map(([label]) => label)],
+    keys.map((key) => [
+      threeLabels[key],
+      ...samples.map(([, group]) => {
+        const s = sampleFor(group, key),
+          r = s.rows[key];
+        if (!s.appearances) return "—";
+        const mix = key === "all" ? pct(s.three_attempt_rate) + " of FGA" : pct(r.share) + " of 3PA";
+        return `${r.made}/${r.attempts} · ${pct(r.pct)}<br><small>${mix}</small>`;
+      }),
+    ]),
+  );
+  $("#three-coverage").textContent =
+    "Cells show makes / attempts, shooting percentage and attempt share. " +
+    samples
+      .map(
+        ([label, group]) =>
+          `${label}: ${group[dim].classified}/${group.box.attempts} attempts assigned to named categories`,
+      )
+      .join(" · ") +
+    ".";
+  $("#three-unit").parentElement.hidden = !report.opponent;
+  const rateLabel = unit === "100" ? "100 possessions" : unit === "36" ? "36 min" : "team game";
+  $("#three-rates").innerHTML = table(
+    [
+      "3PM / 3PA",
+      ...samples.map(([label, , defensive]) => label + " / " + (defensive ? rateLabel : "36 min")),
+    ],
+    keys.map((key) => [
+      threeLabels[key],
+      ...samples.map(([, group, defensive]) => {
+        const row = sampleFor(group, key).rows[key];
+        const suffix = defensive ? (unit === "team_game" ? "_team_game" : unit) : "36";
+        return row["a" + suffix] == null ? "—" : num(row["m" + suffix]) + " / " + num(row["a" + suffix]);
+      }),
+    ]),
+  );
+  $("#three-evidence").textContent =
+    samples
+      .map(([name, group, defensive]) => {
+        const s = group[dim];
+        const pace = defensive
+          ? `, ${s.possessions} offensive possessions in ${s.team_games} complete team-games`
+          : "";
+        return `${name}: ${s.appearances}/${group.box.appearances} appearances, ${num(s.minutes)} shooter minutes${pace}`;
+      })
+      .join(" · ") +
+    ". Shooter comparisons use the selected position. The player follows the teammate filter. Each breakdown uses its own measured sample.";
+  const style = $("#three-overlap-style").value;
+  const range = ([lo, hi]) => (lo === hi ? String(lo) : lo + "–" + hi);
+  $("#three-overlap").innerHTML = table(
+    ["3PM / 3PA", ...samples.map(([label]) => label)],
+    Object.keys(report.player.overlap.rows[style]).map((zone) => [
+      threeLabels[zone],
+      ...samples.map(([, group]) => {
+        const joint = group.overlap;
+        if (!joint.appearances) return "—";
+        const cell = joint.rows[style][zone];
+        return range(cell.made) + " / " + range(cell.attempts);
+      }),
+    ]),
+  );
+  $("#three-overlap-sample").textContent =
+    samples
+      .map(
+        ([label, group]) =>
+          `${label}: ${group.overlap.attempts}/${group.box.attempts} attempts in games with both complete sources`,
+      )
+      .join(" · ") + ".";
+}
+for (const id of ["#three-dimension", "#three-role", "#three-unit", "#three-overlap-style"])
+  $(id).addEventListener("change", renderThrees);
 const teamGameRate = (s) =>
   s.per_game_min === s.per_game_max
     ? num(s.per_game_min)
@@ -486,6 +607,7 @@ function renderAssistLocations() {
     left_corner_three: "Left corner three",
     right_corner_three: "Right corner three",
     above_break_three: "Above-the-break three",
+    backcourt: "Backcourt",
     unresolved: "Unresolved destination",
   };
   const cell = (sample, zone) => {
@@ -514,7 +636,7 @@ function renderShotFocus() {
   const m = currentMatchup;
   if (!m) return;
   const zone = m.zones.find((z) => z.zone === $("#focus-zone").value);
-  const cohort = m.shooters === "guards" ? "guards" : "shooters";
+  const cohort = m.shooters === "all" ? "shooters" : m.shooters;
   const groups = [["player", currentPlayer().name, `other ${cohort}`]];
   if (m.opponent)
     groups.push(["defense", `${m.opponent} against ${cohort}`, `${cohort} against other defenses`]);
@@ -607,6 +729,7 @@ $("#research-form").addEventListener("submit", async (event) => {
       "points",
       "rebounds",
       "assists",
+      "threes",
       "two_attempts",
       "three_attempts",
       "ft_attempts",
@@ -658,6 +781,21 @@ $("#research-form").addEventListener("submit", async (event) => {
     const matchup = result.matchup,
       zoneName = (value) => (value || "Unknown zone").replaceAll("_", " ");
     currentMatchup = matchup;
+    $("#three-scenario").hidden = !hasAbsences;
+    if (hasAbsences) {
+      $("#three-scenario").textContent = [
+        [left, "With"],
+        [right, "Without"],
+      ]
+        .map(([group, label]) => {
+          const s = group.three_point_shooting;
+          return s?.attempts
+            ? `${label}: ${s.made}/${s.attempts} (${pct(s.made / s.attempts)}) over ${group.games} games`
+            : `${label}: ${group.games} games, no recorded three-point attempts`;
+        })
+        .join(" · ");
+    }
+    renderThrees();
     renderRebounding(matchup, player, hasAbsences);
     renderAssists(matchup, player, hasAbsences);
     renderShotFocus();
@@ -724,8 +862,11 @@ $("#research-form").addEventListener("submit", async (event) => {
         (matchup.shot_type === "pbp_pull_up"
           ? "Pull-ups require an explicit NBA play-by-play subtype. "
           : "") +
-        (matchup.shooters === "guards"
-          ? "Guards have a primary guard position on the roster or game box. Attempts with unknown position are excluded from comparisons (" +
+        (["catch_and_shoot", "pull_up"].includes(matchup.shot_type)
+          ? "This view uses individual shot tags. The Three-point shooting section also covers NBA game totals and type-by-zone ranges. "
+          : "") +
+        (matchup.shooters !== "all"
+          ? "Position uses the roster or game box. Attempts with unknown position are excluded from comparisons (" +
             (matchup.unknown_position_attempts.defense || 0) +
             " against this opponent, " +
             (matchup.unknown_position_attempts.league || 0) +
