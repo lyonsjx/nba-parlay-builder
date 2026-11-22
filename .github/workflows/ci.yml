@@ -35,6 +35,11 @@ jobs:
         run: python tools/repository_guard.py
       - name: Python and JavaScript syntax / frontend module checks
         run: python tools/ci.py static
+      - name: Daily props workspace
+        working-directory: overhaul
+        run: |
+          python -m unittest discover -s tests
+          node --check web/app.js
       - name: Portable Python fixtures
         run: python tools/ci.py test
       - name: Portable JavaScript regressions (archived cases run on Black-Box)

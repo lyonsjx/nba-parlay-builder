@@ -1,5 +1,9 @@
 # Courtside — NBA Prop Lab
 
+The active development branch opens the daily over/under workspace with `./start.command`. Setup, sources, paper-card rules and evaluation instructions are in [the overhaul guide](overhaul/README.md).
+
+The sections below document the retired milestone system. The retirement inventory is in [shutdown status](retirement/shutdown-status.md).
+
 ## Postgame SGP diagnostics
 
 Open **[Postgame diagnostics](https://hoxbox.tail2f7cb5.ts.net:9443/postgame-diagnostics.html)** from the builder, Model Health or shadow-validation page. Actual wagers, shadow tickets and exact-optimizer research have separate views. Compact expandable rows show final NBA milestone results, one/two-leg misses, shortfalls in each statistic's own units, archived pregame probabilities, quote provenance, boosts, confirmed payouts and diagnostic revision history. Filters include 90%+ missed milestones; the exposure view shows repeated players, contracts, games, teams and statistical categories.

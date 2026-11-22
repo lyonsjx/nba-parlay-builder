@@ -1,0 +1,58 @@
+# Courtside daily props
+
+Open the local workspace with `./start.command` at the repository root. It serves the overhaul at `http://127.0.0.1:8777`. The archive tag `archive/retired-20261111` preserves the retired system. This branch reuses its NBA schedule and roster normalization and exact sportsbook identity matching.
+
+## Use the workspace
+
+- **Daily card** lists the Toronto-date slate. **Refresh NBA slate and injuries** updates the schedule, current rosters, recent finals, tracking and the official injury report. The first refresh includes a week of history. Later refreshes include the preceding day so finished games can be graded.
+- **Player research** includes upcoming players and team history. Select any combination of absent teammates and compare full-game outcomes, minutes, shooting volume, touches and rebound chances. Each average shows its sample count. An inactive listing supplies evidence of absence. A coach's decision or an omitted record does not establish an injury. Historical comparisons describe association.
+- For upcoming games, move the minutes slider, compare offensive shot locations with the opposing defense, and inspect assist recipients and basket zones. Zone estimates use NBA shot coordinates. Defensive frequency and made/attempted totals use the loaded games in the same season. The shot-type filter uses measured event classifications when supplied. The standard NBA box and tracking pages do not identify catch-and-shoot attempts or potential assists.
+- **Record sportsbook prices** accepts the actual over and under for one standard full-game line. Both prices are American on entry. Once two props for the same player are present, enter both selections and the book's combined price. Whole lines also require the book's price for the surviving leg if the other pushes. A manual pair quote expires after five minutes or at tipoff, whichever comes first.
+- **Run and save paper card** ranks singles by model EV on exact, fresh over/under prices across the slate. At most three distinct players qualify. Each single can anchor its own same-player two-leg ticket. The second prop has the strongest positive hit correlation among pairs with a qualifying quoted price. Each slice is 0.25u, or up to 0.75u across three separate tickets. Singles stakes are unspecified. The engine can return fewer than three. The correlation grid also shows co-hit probabilities without requiring a pair price.
+- **Model evidence** compares mean absolute errors and interval coverage on later games. Saved paper selections are graded against final box scores using original prices. Singles and slices have separate reports. Missing results or DNPs remain ungraded. Paper returns assume the recorded settlement rules and do not represent sportsbook payments.
+
+## Local setup
+
+Python 3.11+ and Node for the optional JavaScript check. From this directory:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m courtside --serve
+```
+
+The PDF reader dependency enables official injury reports. Schedule, historical statistics, modeling, manual prices and the demo use Python's standard library. The local SQLite database defaults to `data/courtside-overhaul.sqlite3`. Source control excludes local data and virtual environments.
+
+```sh
+# One NBA date, optionally including up to 31 preceding days
+.venv/bin/python -m courtside --sync-nba 2026-11-21 --history-days 14
+.venv/bin/python -m courtside --injuries
+# Evaluate appearances in an inclusive date window after importing earlier games
+.venv/bin/python -m courtside --evaluate-history 2026-11-15 2026-11-20
+# Optional automatic standard price intake using your provider key in THE_ODDS_API_KEY
+.venv/bin/python -m courtside --sync-nba 2026-11-21 --odds-book fanduel
+# To include that book in subsequent browser refreshes
+.venv/bin/python -m courtside --serve --odds-book fanduel
+```
+
+The [event-odds API](https://the-odds-api.com/sports/nba-odds.html) charges against the configured account's quota. Book and region coverage depend on the provider. Automatic imports bind the two sides to the same bookmaker, NBA game, roster player, market, line and update. An empty later board withdraws the earlier offers. Book prices are never derived from box scores or from different books. Automatic bet365 combined pricing needs separate [Bet Builder access](https://moviodds.com/doc). The workspace supports entering those quotes directly.
+
+## Evidence and limitations
+
+The joint model samples a historical player-game, giving shooting opportunities, assists, rebounds and minutes shared context. For a specific absence scenario it shrinks the exact combination toward broader history. Eight minutes of pooled opportunity rates stabilize short appearances, and six attempts of prior shooting accuracy stabilize game-level percentages. These are experimental settings. No model is approved for live recommendations. Paper and regular cards both enforce the configured price, history and EV requirements. Treat the printed 20 effective games, 3% modeled EV and freshness settings in `strategy.py` as engineering defaults.
+
+Backfilled boxes and reports keep actual receipt times. The next-appearance review reconstructs earlier games using their final statistics, conditions on playing, and compares the candidate with a last-ten average on the same appearances. It does not reconstruct contemporaneous injury news, bookmaker lines or profitability. Verified shot-class intersections, consistent early-exit designations and prospective quoted outcomes for a reviewed model remain data dependencies. The shot-zone trial learns a bounded coefficient on earlier games, then compares the adjusted forecast with the same unadjusted last-ten baseline on later appearances. A zero fitted coefficient keeps the adjustment at zero. The evidence tab reports both errors.
+
+Each observed game update is atomic and identical successive content is deduplicated. Final box scores, participation and plays share a snapshot. The injury report supplements game inactives for two hours from publication. The workspace uses local manual refreshes and excludes production services and schedules.
+
+## Optional data imports
+
+Use `--import-bundle PATH` for schema version 1 JSON containing `synthetic` and arrays of `logs`, `markets`, `quotes`, or `shot_classifications`. The first three match the types in `courtside/domain.py`. A classification row contains string NBA `game_id`, play `event_id` (actionNumber), `team`, `shooter`, measured `shot_type` (`catch_and_shoot`, `pull_up`, `other`, `unknown`), timestamp `available_at`, and `source`. Only an exact event/team/shooter match contributes. The display reports classification coverage. Separate databases hold synthetic and observed data.
+
+```sh
+.venv/bin/python -m unittest discover -s tests
+node --check web/app.js
+.venv/bin/python -m courtside --demo --serve
+```
+
+The demo uses an automatically removed temporary database. Store, pricing, scenario, correlation, ingestion, revision, identity, settlement and application tests run offline.

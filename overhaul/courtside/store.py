@@ -1,0 +1,303 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from contextlib import closing
+from dataclasses import asdict
+from pathlib import Path
+
+from .domain import GameLog, Market, PairQuote, utc
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS injury_reports (
+ published TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(published,received)
+);
+CREATE TABLE IF NOT EXISTS shot_classes (
+ game_id TEXT NOT NULL, event_id TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(game_id,event_id,received)
+);
+CREATE TABLE IF NOT EXISTS boards (
+ game_id TEXT NOT NULL, book TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(game_id, book, received)
+);
+CREATE TABLE IF NOT EXISTS nba_games (
+ id TEXT NOT NULL, received TEXT NOT NULL, digest TEXT NOT NULL, context TEXT NOT NULL,
+ logs TEXT NOT NULL, shots TEXT NOT NULL, PRIMARY KEY(id, received)
+);
+CREATE TABLE IF NOT EXISTS logs (
+ game_id TEXT NOT NULL, player_id TEXT NOT NULL, available_at TEXT NOT NULL,
+ payload TEXT NOT NULL, PRIMARY KEY(game_id, player_id, available_at)
+);
+CREATE TABLE IF NOT EXISTS markets (
+ id TEXT NOT NULL, observed_at TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(id, observed_at)
+);
+CREATE TABLE IF NOT EXISTS quotes (
+ id TEXT NOT NULL, observed_at TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(id, observed_at)
+);
+CREATE TABLE IF NOT EXISTS forecasts (
+ id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+"""
+
+
+class Store:
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self.connect()) as db:
+            db.executescript(SCHEMA)
+            db.commit()
+
+    def connect(self):
+        db = sqlite3.connect(self.path, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        return db
+
+    def import_bundle(self, bundle: dict) -> dict:
+        if bundle.get("schema_version") != 1:
+            raise ValueError("Expected canonical import schema_version=1")
+        # Validate the whole batch before changing the database.
+        logs = [
+            GameLog(**{**row, "early_exit_ids": tuple(row.get("early_exit_ids", []))})
+            for row in bundle.get("logs", [])
+        ]
+        markets = [Market(**row) for row in bundle.get("markets", [])]
+        quotes = [
+            PairQuote(**{**row, "leg_keys": tuple(row["leg_keys"])}) for row in bundle.get("quotes", [])
+        ]
+        counts = {"logs": 0, "markets": 0, "quotes": 0}
+        classes = bundle.get("shot_classifications", [])
+        if classes:
+            counts["shot_classes"] = 0
+        kind = "synthetic" if bundle.get("synthetic") is True else "observed"
+        with closing(self.connect()) as db, db:
+            existing = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
+            if existing and existing[0] != kind:
+                raise ValueError("Synthetic and observed data must use separate databases")
+            db.execute("INSERT OR IGNORE INTO metadata VALUES ('data_kind', ?)", (kind,))
+            for row in classes:
+                if row.get("shot_type") not in (
+                    "catch_and_shoot",
+                    "pull_up",
+                    "other",
+                    "unknown",
+                ) or not row.get("source"):
+                    raise ValueError("Tracking classification needs a measured shot type and source")
+                if not all(
+                    isinstance(row.get(k), str) and row[k]
+                    for k in ("game_id", "event_id", "shooter", "team")
+                ):
+                    raise ValueError(
+                        "A tracking classification needs exact NBA event, player and team IDs"
+                    )
+                values = (
+                    row["game_id"],
+                    row["event_id"],
+                    utc(row["available_at"]).isoformat(),
+                    json.dumps(row, sort_keys=True),
+                )
+                self._insert_immutable(
+                    db, "shot_classes", ("game_id", "event_id", "received"), values, counts
+                )
+            for row in logs:
+                values = (
+                    row.game_id,
+                    row.player_id,
+                    utc(row.available_at).isoformat(),
+                    json.dumps(asdict(row), sort_keys=True),
+                )
+                self._insert_immutable(
+                    db, "logs", ("game_id", "player_id", "available_at"), values, counts
+                )
+            for row in markets:
+                values = (
+                    row.id,
+                    utc(row.observed_at).isoformat(),
+                    json.dumps(asdict(row), sort_keys=True),
+                )
+                self._insert_immutable(db, "markets", ("id", "observed_at"), values, counts)
+            for row in quotes:
+                values = (
+                    row.id,
+                    utc(row.observed_at).isoformat(),
+                    json.dumps(asdict(row), sort_keys=True),
+                )
+                self._insert_immutable(db, "quotes", ("id", "observed_at"), values, counts)
+        return counts
+
+    @staticmethod
+    def _insert_immutable(db, table, key_columns, values, counts):
+        where = " AND ".join(f"{column}=?" for column in key_columns)
+        old = db.execute(f"SELECT payload FROM {table} WHERE {where}", values[:-1]).fetchone()
+        if old and old[0] != values[-1]:
+            raise ValueError(
+                f"Conflicting immutable {table} snapshot; provide a later observation timestamp"
+            )
+        if not old:
+            db.execute(f"INSERT INTO {table} VALUES ({','.join('?' for _ in values)})", values)
+            counts[table] += 1
+
+    def load(self, table: str, as_of: str | None = None):
+        mapping = {
+            "logs": (GameLog, "available_at"),
+            "markets": (Market, "observed_at"),
+            "quotes": (PairQuote, "observed_at"),
+        }
+        if table not in mapping:
+            raise ValueError("Unknown table")
+        cls, timestamp = mapping[table]
+        query = f"SELECT payload FROM {table}"
+        params = ()
+        if as_of:
+            query += f" WHERE {timestamp}<=?"
+            params = (utc(as_of).isoformat(),)
+        with closing(self.connect()) as db:
+            rows = [json.loads(row[0]) for row in db.execute(query, params)]
+        for row in rows:
+            if "leg_keys" in row:
+                row["leg_keys"] = tuple(row["leg_keys"])
+            if "early_exit_ids" in row:
+                row["early_exit_ids"] = tuple(row["early_exit_ids"])
+        if table == "logs":
+            for _, received, entries in self.nba_snapshots(as_of, "logs"):
+                rows.extend(dict(entry, available_at=received) for entry in entries)
+        return [cls(**row) for row in rows]
+
+    def shot_classes(self, as_of):
+        query = """SELECT payload FROM shot_classes JOIN
+          (SELECT game_id,event_id,max(received) received FROM shot_classes WHERE received<=?
+           GROUP BY game_id,event_id) USING(game_id,event_id,received)"""
+        with closing(self.connect()) as db:
+            rows = [json.loads(v) for (v,) in db.execute(query, (utc(as_of).isoformat(),))]
+        return {(r["game_id"], r["event_id"], r["team"], r["shooter"]): r["shot_type"] for r in rows}
+
+    def save_board(self, game_id, book, received, markets):
+        payload = json.dumps(markets, sort_keys=True)
+        received = utc(received).isoformat()
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            kind = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
+            if not kind or kind[0] != "observed":
+                raise ValueError("Sync an observed NBA slate before adding a sportsbook board")
+            self._insert_immutable(
+                db,
+                "boards",
+                ("game_id", "book", "received"),
+                (game_id, book, received, payload),
+                {"boards": 0},
+            )
+
+    def board_markets(self, as_of):
+        query = """SELECT payload FROM boards JOIN
+          (SELECT game_id,book,max(received) received FROM boards WHERE received<=?
+           GROUP BY game_id,book) USING(game_id,book,received)"""
+        with closing(self.connect()) as db:
+            return [
+                Market(**row)
+                for (blob,) in db.execute(query, (utc(as_of).isoformat(),))
+                for row in json.loads(blob)
+            ]
+
+    def save_nba_game(self, game, logs, shots, received):
+        received = utc(received).isoformat()
+        # Arrival time is stored once for the entire verified snapshot.
+        logs = [{k: v for k, v in row.items() if k != "available_at"} for row in logs]
+        parts = [
+            json.dumps(value, sort_keys=True, separators=(",", ":")) for value in (game, logs, shots)
+        ]
+        digest = hashlib.sha256("\n".join(parts).encode()).hexdigest()
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
+            if existing and existing[0] != "observed":
+                raise ValueError("Use a separate database for observed NBA data")
+            db.execute("INSERT OR IGNORE INTO metadata VALUES ('data_kind','observed')")
+            last = db.execute(
+                "SELECT received,digest FROM nba_games WHERE id=? ORDER BY received DESC LIMIT 1",
+                (game["id"],),
+            ).fetchone()
+            if last and last[1] == digest:
+                return False
+            if last and last[0] >= received:
+                raise ValueError("NBA snapshot conflicts with a newer or simultaneous observation")
+            db.execute(
+                "INSERT INTO nba_games VALUES (?,?,?,?,?,?)", (game["id"], received, digest, *parts)
+            )
+        return True
+
+    def nba_snapshots(self, as_of, part="context"):
+        if part not in ("context", "logs", "shots"):
+            raise ValueError("Unknown NBA snapshot field")
+        cutoff = utc(as_of).isoformat() if as_of else "9999"
+        query = f"""SELECT n.id,n.received,n.{part} FROM nba_games n JOIN
+          (SELECT id,max(received) received FROM nba_games WHERE received<=? GROUP BY id)
+          latest USING (id,received)"""
+        with closing(self.connect()) as db:
+            return [(gid, stamp, json.loads(data)) for gid, stamp, data in db.execute(query, (cutoff,))]
+
+    def save_report(self, published, received, report):
+        if utc(received) < utc(published):
+            raise ValueError("Report has a future publication time")
+        with closing(self.connect()) as db, db:
+            existing = db.execute(
+                "SELECT payload FROM injury_reports WHERE published=? ORDER BY received DESC LIMIT 1",
+                (published,),
+            ).fetchone()
+            payload = json.dumps(report, sort_keys=True)
+            if not existing or existing[0] != payload:
+                db.execute("INSERT INTO injury_reports VALUES (?,?,?)", (published, received, payload))
+
+    def latest_report(self, as_of):
+        with closing(self.connect()) as db:
+            row = db.execute(
+                "SELECT published,payload FROM injury_reports WHERE received<=? ORDER BY published DESC,received DESC LIMIT 1",
+                (utc(as_of).isoformat(),),
+            ).fetchone()
+        return dict(json.loads(row[1]), published=row[0]) if row else None
+
+    def save_review(self, report):
+        with closing(self.connect()) as db, db:
+            db.execute(
+                "INSERT OR REPLACE INTO metadata VALUES ('latest_review',?)", (json.dumps(report),)
+            )
+
+    def latest_review(self):
+        with closing(self.connect()) as db:
+            row = db.execute("SELECT value FROM metadata WHERE key='latest_review'").fetchone()
+        return json.loads(row[0]) if row else None
+
+    def paper_forecasts(self, as_of):
+        with closing(self.connect()) as db:
+            return [
+                json.loads(row[0])
+                for row in db.execute(
+                    "SELECT payload FROM forecasts WHERE id LIKE 'paper:%' AND created_at<=? ORDER BY created_at",
+                    (utc(as_of).isoformat(),),
+                )
+            ]
+
+    def record_forecast(self, id: str, created_at: str, payload: dict):
+        encoded = json.dumps(payload, sort_keys=True)
+        with closing(self.connect()) as db, db:
+            old = db.execute("SELECT created_at,payload FROM forecasts WHERE id=?", (id,)).fetchone()
+            values = (utc(created_at).isoformat(), encoded)
+            if old and old != values:
+                raise ValueError("Frozen forecasts cannot be overwritten")
+            db.execute("INSERT OR IGNORE INTO forecasts VALUES (?,?,?)", (id, *values))
+
+    def status(self) -> dict:
+        with closing(self.connect()) as db:
+            counts = {
+                name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
+                for name in ("logs", "markets", "quotes", "forecasts")
+            }
+            counts["nba_games"] = db.execute("SELECT count(DISTINCT id) FROM nba_games").fetchone()[0]
+            counts["logs"] += db.execute("""SELECT coalesce(sum(json_array_length(logs)),0)
+              FROM nba_games JOIN (SELECT id,max(received) received FROM nba_games GROUP BY id)
+              USING(id,received)""").fetchone()[0]
+            kind = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
+        return {"counts": counts, "data_kind": kind[0] if kind else "empty"}

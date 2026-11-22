@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="data:," />
+    <title>Courtside — Daily props</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="/">COURTSIDE<span>NBA PROP RESEARCH</span></a
+        ><span id="workspace-label" class="workspace-label">Local workspace</span>
+      </header>
+      <nav aria-label="Main navigation">
+        <button type="button" data-view="slate" class="active" aria-current="page">Daily card</button
+        ><button type="button" data-view="research">Player research</button
+        ><button type="button" data-view="validation">Model evidence</button>
+      </nav>
+      <main>
+        <p id="notice" class="notice" role="status">Loading the workspace…</p>
+        <section id="slate" class="view">
+          <div class="page-title">
+            <div>
+              <p class="eyebrow" id="slate-date">NBA SLATE</p>
+              <h1>Daily player props</h1>
+            </div>
+            <p class="intro">
+              Up to three singles. An optional two-prop slice for each player, priced and checked
+              separately.
+            </p>
+          </div>
+          <button id="refresh" type="button" class="text-button">Refresh NBA slate and injuries</button>
+          <p id="refresh-status" class="subtle-status" role="status"></p>
+          <div id="games" class="games"></div>
+          <p id="injury-note" class="footnote"></p>
+          <div class="section-heading">
+            <h2>Singles</h2>
+            <span>One anchor per player</span>
+          </div>
+          <div id="singles" class="selection-grid"></div>
+          <div class="section-heading">
+            <h2>Parlay slices</h2>
+            <span>0.25u each · Maximum 0.75u</span>
+          </div>
+          <div id="slices" class="empty-panel">
+            <p class="empty-title">A second prop needs its own case.</p>
+            <p>
+              Each slice keeps its single unchanged and adds that player’s strongest qualifying
+              correlated prop. A missing quote or poor combined price leaves the single on its own.
+            </p>
+          </div>
+          <details class="panel">
+            <summary>Experimental card</summary>
+            <p>
+              Rank the current prices using the research model. These projections are awaiting
+              validation.
+            </p>
+            <button type="button" id="paper" class="primary">Run and save paper card</button>
+            <div id="paper-result" class="table-wrap" role="status"></div>
+          </details>
+          <div class="section-heading">
+            <h2>Loaded markets</h2>
+            <span id="market-count"></span>
+          </div>
+          <div id="market-table" class="table-wrap"></div>
+        </section>
+        <section id="research" class="view" hidden>
+          <div class="page-title compact">
+            <div>
+              <p class="eyebrow">PLAYER RESEARCH</p>
+              <h1>What changes their role?</h1>
+            </div>
+            <p class="intro">
+              Compare opportunity, minutes and outcomes with the selected teammates out.
+            </p>
+          </div>
+          <form id="research-form" class="research-controls">
+            <div class="player-search">
+              <label
+                >Find a player or team<input
+                  type="search"
+                  id="player-query"
+                  placeholder="Name or team" /></label
+              ><label>Player<select id="player" name="player"></select></label>
+            </div>
+            <fieldset>
+              <legend>Teammates out for the full game</legend>
+              <div id="teammates" class="checks"></div>
+            </fieldset>
+            <label class="minutes-label"
+              >Projected minutes <output id="minutes-label" for="minutes">Use historical role</output
+              ><input id="minutes" type="range" min="8" max="44" value="30" /><button
+                id="reset-minutes"
+                class="text-button"
+                type="button"
+              >
+                Use historical minutes
+              </button></label
+            >
+            <button id="run-research" class="primary" type="submit">Examine scenario</button>
+          </form>
+          <details id="price-panel" class="panel" hidden>
+            <summary>Record sportsbook prices for this player</summary>
+            <form id="market-entry" class="entry">
+              <label>Sportsbook<input name="book" required value="bet365" maxlength="60" /></label>
+              <label
+                >Prop<select name="stat">
+                  <option value="points">Points</option>
+                  <option value="rebounds">Rebounds</option>
+                  <option value="assists">Assists</option>
+                  <option value="threes">Threes made</option>
+                </select></label
+              >
+              <label>Line<input name="line" type="number" required min="0" step="0.5" /></label
+              ><label
+                >Over (American)<input type="number" name="over" required placeholder="-110"
+              /></label>
+              <label
+                >Under (American)<input type="number" name="under" required placeholder="-110" /></label
+              ><button class="primary">Save current line</button>
+            </form>
+            <form id="pair-entry" class="entry">
+              <label>First leg<select name="first" required></select></label
+              ><label>Second leg<select name="second" required></select></label>
+              <label
+                >Book’s combined price (American)<input
+                  name="price"
+                  type="number"
+                  required
+                  placeholder="+250"
+              /></label>
+              <label
+                >First leg price if second pushes<input
+                  name="firstRemaining"
+                  type="number"
+                  placeholder="If applicable"
+              /></label>
+              <label
+                >Second leg price if first pushes<input
+                  name="secondRemaining"
+                  type="number"
+                  placeholder="If applicable" /></label
+              ><button class="primary">Save two-leg quote</button>
+            </form>
+            <p id="entry-message" role="status"></p>
+          </details>
+          <div id="research-status" class="subtle-status" role="status"></div>
+          <div id="research-result" hidden>
+            <div class="section-heading">
+              <h2>Opportunity and production</h2>
+              <span id="comparison-sample"></span>
+            </div>
+            <div id="scenario-table" class="table-wrap"></div>
+            <p class="footnote">
+              “Without” requires every selected teammate to be out. Partial combinations and unknown
+              availability are counted separately. These are associations, not proven injury effects.
+            </p>
+            <div class="section-heading">
+              <h2>Projected outcomes</h2>
+              <span>Experimental joint simulation</span>
+            </div>
+            <div id="projection-summary" class="metrics"></div>
+            <div id="projection-table" class="table-wrap"></div>
+            <div id="correlation-panel" hidden>
+              <div class="section-heading">
+                <h2>Which lines hit together?</h2>
+                <span>Simulated hit correlation</span>
+              </div>
+              <div id="correlations"></div>
+              <p id="pair-detail" class="footnote" aria-live="polite"></p>
+            </div>
+            <p id="model-sample" class="footnote"></p>
+            <div class="section-heading">
+              <h2>Offensive profile × defense</h2>
+              <span id="shot-sample"></span>
+            </div>
+            <label
+              >Shot type
+              <select id="shot-type">
+                <option value="all">All attempts</option>
+                <option value="catch_and_shoot">Catch and shoot</option>
+                <option value="pull_up">Pull-up</option>
+              </select></label
+            >
+            <div id="shot-profile" class="table-wrap"></div>
+            <div class="section-heading"><h2>Where assists ended</h2></div>
+            <div id="assist-profile" class="table-wrap"></div>
+            <p id="coverage" class="footnote"></p>
+          </div>
+        </section>
+        <section id="validation" class="view" hidden>
+          <div class="page-title compact">
+            <div>
+              <p class="eyebrow">MODEL EVIDENCE</p>
+              <h1>Model evaluation</h1>
+            </div>
+          </div>
+          <div class="evidence-grid">
+            <article class="empty-panel">
+              <p class="eyebrow">CURRENT CANDIDATE</p>
+              <h2>Research only</h2>
+              <p>
+                The new candidate samples connected player outcomes, adjusts minutes, and shrinks small
+                absence samples toward a broader baseline. It has no approved betting track record.
+              </p>
+            </article>
+            <article class="empty-panel">
+              <p class="eyebrow">BEFORE RECOMMENDATIONS</p>
+              <h2>Later, unseen games</h2>
+              <p>
+                Freeze forecasts before tipoff. Evaluate selected singles and complete slices separately,
+                including calibration, actual quoted returns, and uncertainty across games.
+              </p>
+            </article>
+          </div>
+          <div class="section-heading"><h2>Next-game projection errors</h2></div>
+          <div id="replay" class="table-wrap"></div>
+          <p id="replay-note" class="footnote"></p>
+          <div class="section-heading"><h2>Recorded paper picks</h2></div>
+          <div id="paper-evidence" class="table-wrap"></div>
+          <div class="section-heading">
+            <h2>Data coverage</h2>
+            <span id="data-kind"></span>
+          </div>
+          <div id="data-counts" class="metrics"></div>
+          <p class="footnote">
+            Synthetic examples stay in a separate temporary database. More simulated games do not create
+            more historical evidence.
+          </p>
+        </section>
+      </main>
+      <footer>Courtside · NBA player research<span>No bets are placed by this workspace.</span></footer>
+    </div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

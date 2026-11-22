@@ -1,0 +1,566 @@
+"use strict";
+const $ = (selector) => document.querySelector(selector);
+const labels = {
+  points: "Points",
+  rebounds: "Rebounds",
+  assists: "Assists",
+  threes: "Threes",
+  minutes: "Minutes",
+  two_attempts: "Two-point attempts",
+  three_attempts: "Three-point attempts",
+  ft_attempts: "Free-throw attempts",
+  touches: "Touches",
+  potential_assists: "Potential assists",
+  rebound_chances: "Rebound chances",
+};
+let state,
+  selectedMinutes = null,
+  activeRequest = 0,
+  scenarioTimer;
+const escapeHtml = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const num = (value) => (value === null || value === undefined ? "—" : Number(value).toFixed(1));
+const sampleMean = (m) => (m.games ? `${num(m.per_game)} <small>(${m.games}g)</small>` : "—");
+const pct = (value) => (value === null || value === undefined ? "—" : `${(value * 100).toFixed(1)}%`);
+async function loadEvidence() {
+  try {
+    const report = await request("/api/evidence");
+    const replay = report.replay;
+    $("#replay").innerHTML = replay?.graded
+      ? table(
+          [
+            "Stat",
+            "Model mean error (absolute)",
+            "Last-ten mean error (absolute)",
+            "80% interval coverage",
+          ],
+          Object.entries(replay.metrics).map(([stat, v]) => [
+            labels[stat],
+            num(v.model_mae),
+            num(v.last10_mae),
+            pct(v.interval80_coverage),
+          ]),
+        )
+      : "No chronological review saved.";
+    $("#replay-note").textContent = replay
+      ? `${replay.from} through ${replay.through} · ${replay.graded} player appearances in ${replay.games} games. ${replay.basis}`
+      : "";
+    if (replay?.spatial_trial?.graded) {
+      const trial = replay.spatial_trial;
+      $("#replay").insertAdjacentHTML(
+        "beforeend",
+        table(
+          ["Opponent adjustment", "Last-ten MAE", "With shot zones MAE"],
+          Object.entries(trial.metrics).map(([stat, v]) => [
+            labels[stat],
+            v.baseline_mae.toFixed(3),
+            v.matchup_mae.toFixed(3),
+          ]),
+        ),
+      );
+      $("#replay-note").textContent +=
+        ` The shot-zone comparison fits opponent effects on ${trial.trained_appearances} earlier appearances and scores ${trial.graded} later appearances at the same volume.`;
+    }
+    const rows = ["singles", "slices"].flatMap((kind) =>
+      (report[kind] || []).map((x) => [
+        kind,
+        escapeHtml(x.model_version),
+        x.predictions,
+        x.games,
+        num(x.multiclass_brier),
+        pct(x.actual_quote_roi),
+      ]),
+    );
+    $("#paper-evidence").innerHTML = rows.length
+      ? table(["Picks", "Model", "Graded", "Games", "Brier score", "Paper ROI at quote"], rows)
+      : escapeHtml(
+          `${report.cards} saved cards · ${report.pending_or_ungraded} picks awaiting a final result.`,
+        );
+  } catch (e) {
+    $("#paper-evidence").textContent = e.message;
+  }
+}
+function showView(name) {
+  if (name === "validation") loadEvidence();
+  document.querySelectorAll(".view").forEach((view) => {
+    view.hidden = view.id !== name;
+  });
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    const active = button.dataset.view === name;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+}
+document
+  .querySelectorAll("[data-view]")
+  .forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
+async function request(path, options) {
+  const controller = new AbortController(),
+    timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(path, { ...options, signal: controller.signal });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "The request could not be completed.");
+    return payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function table(headers, rows) {
+  return `<table><thead><tr>${headers.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function post(path, payload) {
+  return request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+function fillPlayers() {
+  const query = $("#player-query").value.trim().toLocaleLowerCase();
+  const options = state.players.flatMap((p, i) => {
+    const text =
+      [p.name, p.team].filter(Boolean).join(" · ") +
+      (p.historical ? " (history)" : p.status ? " · " + p.status : "");
+    return text.toLocaleLowerCase().includes(query) ? [new Option(text, i)] : [];
+  });
+  $("#player").replaceChildren(...options);
+}
+function currentPlayer() {
+  const value = $("#player").value;
+  return value === "" ? null : state.players[Number(value)];
+}
+$("#player-query").addEventListener("input", () => {
+  if (state) {
+    fillPlayers();
+    updatePlayer();
+  }
+});
+function updatePlayer() {
+  activeRequest++;
+  clearTimeout(scenarioTimer);
+  selectedMinutes = null;
+  $("#shot-type").value = "all";
+  $("#minutes-label").textContent = "Use historical role";
+  const player = currentPlayer();
+  $("#teammates").replaceChildren();
+  $("#run-research").disabled = !player;
+  if (!player) {
+    $("#price-panel").hidden = true;
+    $("#research-result").hidden = true;
+    $("#research-status").textContent = "No matching player.";
+    return;
+  }
+  $("#price-panel").hidden = state.data_kind !== "observed" || player.historical;
+  $("#entry-message").textContent = "";
+  const menus = Array.from(document.querySelectorAll("#pair-entry select"));
+  menus.forEach((menu) => menu.replaceChildren());
+  for (const market of state.markets.filter(
+    (m) => m.game_id === player.game_id && m.player_id === player.id,
+  )) {
+    for (const side of ["over", "under"]) {
+      const key = market.leg_keys?.[side];
+      menus.forEach((menu) =>
+        menu.add(new Option(`${market.book} · ${side} ${market.line} ${labels[market.stat]}`, key)),
+      );
+    }
+  }
+  if (menus[1].options.length > 2) menus[1].selectedIndex = 2;
+  $("#pair-entry").hidden = menus[0].options.length < 4;
+  for (const id of player.teammates) {
+    const label = document.createElement("label"),
+      input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = id;
+    input.name = "absent";
+    input.checked = player.inactive?.includes(id) || false;
+    label.append(input, document.createTextNode(player.teammate_names?.[id] || id.replaceAll("-", " ")));
+    $("#teammates").append(label);
+  }
+  if (!player.teammates.length) $("#teammates").textContent = "No verified availability history loaded.";
+  $("#research-result").hidden = true;
+  $("#research-status").textContent = "Choose an absence scenario, or examine the current baseline.";
+}
+function renderState() {
+  const synthetic = state.data_kind === "synthetic";
+  $("#workspace-label").textContent = synthetic ? "Synthetic demo" : "Local research";
+  $("#notice").textContent = synthetic
+    ? "Invented demonstration data. The interactions work; these players, prices and results are not real betting evidence."
+    : state.recommendation_status;
+  $("#refresh").hidden = synthetic;
+  const report = state.injury_report;
+  $("#injury-note").textContent = report
+    ? `Official injury report: ${new Date(report.published).toLocaleString("en-CA", { timeZone: "America/Toronto" })} ET. ${Date.parse(state.as_of) - Date.parse(report.published) >= 7200000 ? "Expired. Refresh before using lineup assumptions." : "Confirmed outs are preselected in player research."}`
+    : "";
+  $("#games").replaceChildren(
+    ...state.games.map((g) => {
+      const item = document.createElement("div"),
+        title = document.createElement("strong"),
+        time = document.createElement("span");
+      title.textContent = `${g.away} @ ${g.home}`;
+      time.textContent =
+        g.status === 3
+          ? "Final"
+          : g.status === 2
+            ? "In progress"
+            : new Date(g.starts_at).toLocaleTimeString("en-CA", {
+                hour: "numeric",
+                minute: "2-digit",
+                timeZone: "America/Toronto",
+              }) + " ET";
+      item.append(title, time);
+      return item;
+    }),
+  );
+  $("#slate-date").textContent = `${state.slate_date} · ${state.card.timezone}`;
+  $("#singles").innerHTML = [0, 1, 2]
+    .map((index) => {
+      const pick = state.card.singles[index];
+      if (!pick)
+        return `<article class="selection-slot"><p class="slot-label">Single ${index + 1}</p><h3>Awaiting qualified evidence</h3><p>Fresh two-sided prices and a validated forecast are required.</p></article>`;
+      return `<article class="selection-slot"><p class="slot-label">Single ${index + 1}</p><h3>${escapeHtml(pick.market.player_name)}</h3><p>${escapeHtml(pick.side)} ${escapeHtml(pick.market.line)} ${escapeHtml(labels[pick.market.stat])} · ${Number(pick.decimal_odds).toFixed(2)}<br>${escapeHtml(pick.market.book)} · Estimated EV ${pct(pick.expected_return_per_unit)}</p></article>`;
+    })
+    .join("");
+  if (state.card.slices.length)
+    $("#slices").innerHTML = table(
+      ["Player", "Anchor", "Paired prop", "Quote", "Stake"],
+      state.card.slices.map((slice) => [
+        escapeHtml(slice.anchor.market.player_name),
+        `${escapeHtml(slice.anchor.side)} ${escapeHtml(slice.anchor.market.line)} ${escapeHtml(labels[slice.anchor.market.stat])}`,
+        `${escapeHtml(slice.secondary.side)} ${escapeHtml(slice.secondary.market.line)} ${escapeHtml(labels[slice.secondary.market.stat])}`,
+        Number(slice.decimal_odds).toFixed(2),
+        `${slice.stake_units}u`,
+      ]),
+    );
+  $("#market-count").textContent = `${state.markets.length} two-sided markets`;
+  $("#market-table").innerHTML = state.markets.length
+    ? table(
+        ["Player", "Market", "Over", "Under", "Sportsbook", "Observed (ET)"],
+        state.markets.map((m) => [
+          `<button class="research-link" data-player="${escapeHtml(m.player_id)}" data-game="${escapeHtml(m.game_id)}">${escapeHtml(m.player_name)}</button>`,
+          `${escapeHtml(labels[m.stat])} ${escapeHtml(m.line)}`,
+          Number(m.over_odds).toFixed(2),
+          Number(m.under_odds).toFixed(2),
+          escapeHtml(m.book),
+          escapeHtml(
+            new Date(m.observed_at).toLocaleTimeString("en-CA", {
+              timeZone: "America/Toronto",
+              hour: "numeric",
+              minute: "2-digit",
+            }),
+          ),
+        ]),
+      )
+    : '<p class="empty-table">No live markets have been imported. Open Player research to record both sides at your book.</p>';
+  document.querySelectorAll(".research-link").forEach((button) =>
+    button.addEventListener("click", () => {
+      $("#player-query").value = "";
+      fillPlayers();
+      $("#player").value = state.players.findIndex(
+        (p) => p.id === button.dataset.player && p.game_id === button.dataset.game,
+      );
+      updatePlayer();
+      showView("research");
+      $("#player").focus();
+    }),
+  );
+  fillPlayers();
+  $("#run-research").disabled = !state.players.length;
+  $("#data-kind").textContent = synthetic ? "Synthetic fixtures only" : state.data_kind;
+  $("#data-counts").innerHTML = Object.entries(state.counts)
+    .map(
+      ([name, value]) =>
+        `<div class="metric"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong></div>`,
+    )
+    .join("");
+  updatePlayer();
+}
+function scenarioChanged() {
+  activeRequest++;
+  clearTimeout(scenarioTimer);
+  $("#run-research").disabled = false;
+  $("#research-status").textContent = "Scenario changed; updating the comparison…";
+  $("#research-result").hidden = true;
+  scenarioTimer = setTimeout(() => {
+    if (state?.players.length) $("#research-form").requestSubmit();
+  }, 350);
+}
+$("#shot-type").addEventListener("change", scenarioChanged);
+$("#player").addEventListener("change", updatePlayer);
+$("#teammates").addEventListener("change", scenarioChanged);
+$("#minutes").addEventListener("input", (event) => {
+  selectedMinutes = Number(event.target.value);
+  $("#minutes-label").textContent = `${selectedMinutes} minutes`;
+  scenarioChanged();
+});
+$("#reset-minutes").addEventListener("click", () => {
+  selectedMinutes = null;
+  $("#minutes-label").textContent = "Use historical role";
+  scenarioChanged();
+});
+$("#research-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearTimeout(scenarioTimer);
+  const player = currentPlayer();
+  if (!player) return;
+  const id = ++activeRequest;
+  $("#run-research").disabled = true;
+  $("#research-status").textContent = "Comparing the scenario and simulating connected outcomes…";
+  try {
+    const result = await request("/api/research", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        player_id: player.id,
+        game_id: player.game_id,
+        team_id: player.team_id,
+        absent_teammates: [...document.querySelectorAll('[name="absent"]:checked')].map(
+          (input) => input.value,
+        ),
+        projected_minutes: selectedMinutes,
+        shot_type: $("#shot-type").value,
+      }),
+    });
+    if (id !== activeRequest) return;
+    const groups = result.comparison.groups,
+      hasAbsences = result.scenario.absent_teammates.length > 0;
+    const left = hasAbsences ? groups.with : groups.all,
+      right = hasAbsences ? groups.without : null;
+    $("#comparison-sample").textContent = hasAbsences
+      ? `${left.games} with · ${right.games} without · ${groups.other_or_unknown.games} other/unknown`
+      : `${left.games} historical games`;
+    const metrics = [
+      "minutes",
+      "points",
+      "rebounds",
+      "assists",
+      "three_attempts",
+      "potential_assists",
+      "rebound_chances",
+      "touches",
+    ];
+    $("#scenario-table").innerHTML = table(
+      [
+        "Metric",
+        hasAbsences ? "With / game" : "All / game",
+        hasAbsences ? "Without / game" : "Scenario",
+        "With / 36",
+        "Without / 36",
+      ],
+      metrics.map((metric) => [
+        escapeHtml(labels[metric]),
+        sampleMean(left.metrics[metric]),
+        right ? sampleMean(right.metrics[metric]) : "—",
+        num(left.metrics[metric].per_36),
+        right ? num(right.metrics[metric].per_36) : "—",
+      ]),
+    );
+    $("#projection-summary").innerHTML = Object.entries(result.projection?.mean || {})
+      .map(
+        ([metric, value]) =>
+          `<div class="metric"><span>${escapeHtml(labels[metric])}</span><strong>${num(value)}</strong></div>`,
+      )
+      .join("");
+    $("#projection-table").innerHTML = table(
+      ["Market", "Model over", "Model under", "Push", "Over price", "Under price", "Market over*"],
+      result.markets.map((item) => [
+        `${escapeHtml(labels[item.market.stat])} ${escapeHtml(item.market.line)}`,
+        pct(item.over.win_probability),
+        pct(item.under.win_probability),
+        pct(item.over.push_probability),
+        Number(item.market.over_odds).toFixed(2),
+        Number(item.market.under_odds).toFixed(2),
+        pct(item.reference.over),
+      ]),
+    );
+    $("#model-sample").textContent = !result.projection
+      ? player.historical
+        ? "Historical teammate comparison."
+        : "At least three completed games are needed for a projection."
+      : `${result.projection.games} games; ${num(result.projection.effective_games)} effective games after weighting. ${result.projection.matching_absence_games} exact absence matches. Projected minutes: ${num(result.projection.projected_minutes)}. Research only. *Market reference uses proportional margin removal and is conditional on no push for whole-number lines.`;
+    renderCorrelations(result.correlations);
+    const matchup = result.matchup,
+      zoneName = (value) => (value || "Unknown zone").replaceAll("_", " ");
+    $("#shot-sample").textContent = matchup
+      ? `${matchup.player_games} player games · ${matchup.opponent_games} opponent games`
+      : "";
+    $("#shot-profile").innerHTML =
+      matchup && (matchup.shot_type === "all" || matchup.attempts || matchup.allowed)
+        ? table(
+            [
+              "Estimated zone",
+              "Player FGM / FGA",
+              "Player shot share",
+              matchup.opponent + " allowed share",
+              "Allowed FGM / FGA",
+            ],
+            matchup.zones.map((z) => [
+              zoneName(z.zone),
+              `${z.made} / ${z.attempts}`,
+              pct(matchup.attempts ? z.attempts / matchup.attempts : null),
+              pct(matchup.allowed ? z.allowed / matchup.allowed : null),
+              `${z.allowed_made} / ${z.allowed}`,
+            ]),
+          )
+        : "No matched attempts for this shot type in the loaded evidence.";
+    $("#assist-profile").innerHTML = matchup?.destinations.length
+      ? table(
+          ["Recipient", "Basket zone", "Assists"],
+          matchup.destinations.map((d) => [escapeHtml(d.recipient), zoneName(d.zone), d.assists]),
+        )
+      : "No identified assisted baskets in this sample.";
+    $("#coverage").textContent = matchup
+      ? `Loaded games this season. Zones are estimated from shot coordinates. ${matchup.unlocated} player and ${matchup.unlocated_allowed} opponent attempts lack a zone. Assists use identified recipients. Shot type is classified for ${matchup.classified.offense || 0}/${matchup.all_attempts.offense || 0} player and ${matchup.classified.defense || 0}/${matchup.all_attempts.defense || 0} opponent attempts.`
+      : "";
+    $("#research-result").hidden = false;
+    $("#research-status").textContent =
+      "Scenario updated. These estimates are experimental and do not populate the betting card.";
+  } catch (error) {
+    if (id === activeRequest) $("#research-status").textContent = error.message;
+  } finally {
+    if (id === activeRequest) $("#run-research").disabled = false;
+  }
+});
+request("/api/state")
+  .then((value) => {
+    state = value;
+    renderState();
+  })
+  .catch((error) => {
+    $("#notice").classList.add("error");
+    $("#notice").textContent = `Workspace unavailable: ${error.message}`;
+  });
+
+for (const [id, kind] of [
+  ["market-entry", "market"],
+  ["pair-entry", "pair"],
+]) {
+  document.getElementById(id).addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget,
+      p = currentPlayer(),
+      button = form.querySelector("button");
+    button.disabled = true;
+    const entry = Object.fromEntries(new FormData(form));
+    const payload =
+      kind === "market"
+        ? { ...entry, kind, game_id: p.game_id, team_id: p.team_id, player_id: p.id }
+        : {
+            kind,
+            legs: [entry.first, entry.second],
+            price: entry.price,
+            remaining: { [entry.first]: entry.firstRemaining, [entry.second]: entry.secondRemaining },
+          };
+    try {
+      await post("/api/price", payload);
+      state = await request("/api/state");
+      renderState();
+      $("#player").value = state.players.findIndex(
+        (item) => item.id === p.id && item.game_id === p.game_id,
+      );
+      updatePlayer();
+      $("#paper-result").replaceChildren();
+      $("#entry-message").textContent =
+        kind === "market"
+          ? "Saved both prices."
+          : "Saved the combined quote for five minutes or until tipoff.";
+    } catch (e) {
+      $("#entry-message").textContent = e.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+$("#paper").addEventListener("click", async () => {
+  $("#paper").disabled = true;
+  $("#paper-result").textContent = "Checking prices and simulating the slate…";
+  try {
+    const card = await post("/api/paper-card", {});
+    const leg = (p) => escapeHtml(`${p.side} ${p.market.line} ${labels[p.market.stat]}`);
+    const rows = card.singles.map((p) => {
+      const slice = card.slices.find((s) => s.anchor.key === p.key);
+      return [
+        escapeHtml(p.market.player_name),
+        leg(p),
+        escapeHtml(p.market.book),
+        Number(p.decimal_odds).toFixed(2),
+        pct(p.expected_return_per_unit),
+        slice
+          ? `${leg(slice.secondary)} · ${slice.decimal_odds.toFixed(2)} · 0.25u`
+          : "No qualifying quote",
+      ];
+    });
+    const reasons = [...new Set(card.exclusions.map((x) => x.reason.replaceAll("_", " ")))];
+    $("#paper-result").innerHTML = rows.length
+      ? table(["Player", "Single", "Book", "Decimal price", "Model EV", "Same-player slice"], rows)
+      : escapeHtml(
+          "No qualifying paper picks. " +
+            (reasons.join(", ") || "Check price coverage and minimum edge."),
+        );
+  } catch (e) {
+    $("#paper-result").textContent = e.message;
+  } finally {
+    $("#paper").disabled = false;
+  }
+});
+
+$("#refresh").addEventListener("click", async () => {
+  const button = $("#refresh"),
+    message = $("#refresh-status");
+  button.disabled = true;
+  message.textContent = "Refreshing the NBA schedule, box scores and availability…";
+  try {
+    let refresh = await post("/api/refresh", {});
+    while (refresh.status === "running") {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      refresh = await request("/api/refresh");
+    }
+    message.textContent = [`Checked ${refresh.games_seen || 0} games.`, ...refresh.warnings].join(" ");
+    state = await request("/api/state");
+    renderState();
+    $("#paper-result").replaceChildren();
+  } catch (e) {
+    message.textContent = e.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function renderCorrelations(grids) {
+  const usable = grids.filter((g) => g.cells.some((row) => row.some(Boolean)));
+  $("#correlation-panel").hidden = !usable.length;
+  $("#pair-detail").textContent = "Choose two lines to see how often both hit in the simulation.";
+  $("#correlations").innerHTML = usable
+    .map(
+      (g, k) =>
+        `<p>${escapeHtml(g.book)}</p><div class="table-wrap">${table(
+          ["Leg", ...g.labels],
+          g.cells.map((row, i) => [
+            escapeHtml(g.labels[i]),
+            ...row.map((cell, j) => {
+              if (!cell || cell.phi === null) return "—";
+              return `<button class="corr ${cell.phi >= 0 ? "pos" : "neg"}" type="button" data-grid="${k}" data-i="${i}" data-j="${j}" aria-label="${escapeHtml(g.labels[i] + " and " + g.labels[j])}">${cell.phi.toFixed(2)}</button>`;
+            }),
+          ]),
+        )}</div>`,
+    )
+    .join("");
+  const inspect = (e) => {
+    const button = e.target.closest(".corr");
+    if (!button) return;
+    const g = usable[button.dataset.grid],
+      i = Number(button.dataset.i),
+      j = Number(button.dataset.j),
+      cell = g.cells[i][j];
+    $("#pair-detail").textContent =
+      `${g.labels[i]} and ${g.labels[j]} both hit in ${pct(cell.cohit)} of simulated games. When the first hit, the second hit ${pct(cell.conditional)} of the time.`;
+  };
+  const panel = $("#correlations");
+  panel.onclick = inspect;
+  panel.onmouseover = inspect;
+  panel.onfocusin = inspect;
+}

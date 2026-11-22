@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+from datetime import date, datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .application import Application
+from .demo import demo_bundle
+from .store import Store
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+
+
+def handler_for(store: Store, book=None):
+    from .refresh import Refresh
+
+    refresh = Refresh(store, book)
+
+    class Handler(BaseHTTPRequestHandler):
+        def application(self):
+            return Application(store, datetime.now(timezone.utc).isoformat())
+
+        def respond(self, value, status=200):
+            data = json.dumps(value, allow_nan=False).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path == "/api/refresh":
+                self.respond(refresh.state())
+                return
+            if path == "/api/evidence":
+                from .paper import evidence
+
+                report = evidence(store, self.application().as_of)
+                report["replay"] = store.latest_review()
+                self.respond(report)
+                return
+            if path == "/api/state":
+                self.respond(self.application().state())
+                return
+            paths = {
+                "/": ("index.html", "text/html"),
+                "/app.js": ("app.js", "text/javascript"),
+                "/style.css": ("style.css", "text/css"),
+            }
+            if path not in paths:
+                self.respond({"error": "Not found"}, 404)
+                return
+            filename, mime = paths[path]
+            data = (WEB / filename).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", f"{mime}; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+            )
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            path = urlsplit(self.path).path
+            if path not in ("/api/research", "/api/price", "/api/paper-card", "/api/refresh"):
+                self.respond({"error": "Not found"}, 404)
+                return
+            origin = self.headers.get("Origin")
+            if origin and origin not in (
+                f"http://127.0.0.1:{self.server.server_port}",
+                f"http://localhost:{self.server.server_port}",
+            ):
+                self.respond({"error": "Cross-origin requests are not allowed"}, 403)
+                return
+            if self.headers.get("Content-Type", "").split(";", 1)[0] != "application/json":
+                self.respond({"error": "Expected application/json"}, 415)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 32768:
+                    raise ValueError("Invalid request size")
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    raise ValueError("Expected an object")
+                app = self.application()
+                if path == "/api/refresh":
+                    self.respond(refresh.start(), 202)
+                elif path == "/api/price":
+                    from .entry import record
+
+                    self.respond(record(app, payload))
+                elif path == "/api/paper-card":
+                    self.respond(app.paper_card())
+                else:
+                    self.respond(app.research(payload))
+            except (ValueError, KeyError, TypeError) as error:
+                self.respond({"error": str(error)}, 400)
+
+        def log_message(self, format, *args):
+            pass
+
+    return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Local Courtside overhaul research workspace")
+    parser.add_argument("--db", default="data/courtside-overhaul.sqlite3")
+    parser.add_argument("--import-bundle", type=Path)
+    parser.add_argument(
+        "--evaluate-history",
+        type=date.fromisoformat,
+        nargs=2,
+        metavar=("FROM", "THROUGH"),
+        help="Compare research projections with a last-ten baseline on earlier-game data",
+    )
+    parser.add_argument(
+        "--sync-nba",
+        type=date.fromisoformat,
+        metavar="YYYY-MM-DD",
+        help="Import a public NBA slate and final box scores",
+    )
+    parser.add_argument(
+        "--injuries",
+        action="store_true",
+        help="Fetch the latest official NBA injury report for the loaded upcoming games",
+    )
+    parser.add_argument(
+        "--odds-book",
+        help="Also fetch standard props for one The Odds API bookmaker on the selected slate",
+    )
+    parser.add_argument(
+        "--history-days", type=int, default=0, help="Also import this many preceding NBA days (max 31)"
+    )
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Use invented fixtures in an automatically deleted temporary database",
+    )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Run a foreground localhost preview, never a background service",
+    )
+    parser.add_argument("--port", type=int, default=8777)
+    args = parser.parse_args()
+    if args.demo and (args.import_bundle or args.sync_nba or args.injuries):
+        parser.error("Demo and observed imports must be separate")
+    if args.odds_book and (args.demo or not (args.serve or args.sync_nba)):
+        parser.error("--odds-book requires an observed --serve or --sync-nba workspace")
+    temporary = tempfile.TemporaryDirectory(prefix="courtside-overhaul-demo-") if args.demo else None
+    try:
+        store = Store(Path(temporary.name) / "demo.sqlite3" if temporary else args.db)
+        if args.sync_nba:
+            from .nba import sync
+
+            report = sync(store, args.sync_nba, args.history_days)
+            print(json.dumps(report, indent=2), flush=True)
+            if args.odds_book:
+                from .odds import sync_odds
+
+                try:
+                    print(json.dumps(sync_odds(store, args.sync_nba, args.odds_book), indent=2))
+                except ValueError as error:
+                    parser.exit(1, str(error) + "\n")
+            if report["failures"] and not args.serve:
+                raise SystemExit(1)
+        if args.demo:
+            store.import_bundle(demo_bundle(datetime.now(timezone.utc).isoformat()))
+        if args.import_bundle:
+            print(json.dumps(store.import_bundle(json.loads(args.import_bundle.read_text()))))
+        if args.injuries:
+            from .injuries import sync_report
+
+            print(json.dumps(sync_report(store), indent=2))
+        if args.evaluate_history:
+            from .replay import review
+
+            report = review(store.load("logs"), *args.evaluate_history)
+            from .matchup_trial import trial
+
+            report["spatial_trial"] = trial(store, *args.evaluate_history)
+            store.save_review(report)
+            print(json.dumps(report, indent=2))
+        if not args.serve:
+            print(json.dumps(store.status(), indent=2))
+            return
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_for(store, args.odds_book))
+        print(f"Local preview: http://127.0.0.1:{args.port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+    finally:
+        if temporary:
+            temporary.cleanup()
+
+
+if __name__ == "__main__":
+    main()
