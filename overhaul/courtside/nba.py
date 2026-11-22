@@ -151,9 +151,11 @@ def load_tracking(game, path, read):
             raise ValueError("Tracking snapshot team mismatch")
         for player in group["players"]:
             stat = player.get("statistics") or {}
-            if stat.get("minutes") and stat.get("touches") is not None:
+            if stat.get("minutes") and (
+                stat.get("touches") is not None or stat.get("reboundChancesTotal") is not None
+            ):
                 measurements[(tid, str(player["personId"]))] = {
-                    "touches": stat["touches"],
+                    "touches": stat.get("touches"),
                     "rebound_chances": stat.get("reboundChancesTotal"),
                 }
     return measurements
@@ -192,7 +194,12 @@ def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
     logs, aliases = [], {}
     for side in ("away", "home"):
         tid, team = game[side]["id"], raw[side + "Team"]
-        game[side]["name"] = f"{team['teamCity']} {team['teamName']}".strip()
+        game[side] = {**game[side], "name": f"{team['teamCity']} {team['teamName']}".strip()}
+        game[side].pop("player_rebounds", None)
+        if game["status"] == 3:
+            team_rebounds = (team.get("statistics") or {}).get("reboundsTotal")
+            if team_rebounds is not None:
+                game[side]["player_rebounds"] = team_rebounds
         names, statuses = members(team)
         game["positions"][tid] = {
             str(p["personId"]): p["position"] for p in team.get("players", []) if p.get("position")

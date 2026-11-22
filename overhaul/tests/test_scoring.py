@@ -13,16 +13,28 @@ PAST = "2026-11-19T23:00:00Z"
 LATER = "2026-11-21T18:05:00Z"
 
 
-class PointsMatchupTests(unittest.TestCase):
+class BoxMatchupTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.store = Store(Path(tmp.name) / "scoring.db")
         self.target = game()
+        self.target["rosters"]["team-A"]["D"] = "Fourth Player"
         self.target["roster_positions"] = {"team-A": {"A": "G-F"}}
         self.store.save_nba_game(self.target, [], [], NOW)
 
-    def final(self, gid="first", *, received=NOW, missing_position=False, change_score=0, **changes):
+    def final(
+        self,
+        gid="first",
+        *,
+        received=NOW,
+        missing_position=False,
+        change_score=0,
+        rebounds=(3, 8, 2),
+        chances=(6, 14, 4),
+        teammate_status="dnp",
+        **changes,
+    ):
         away = {**self.target["away"], "score": 15 + change_score}
         home = {**self.target["home"], "score": 6}
         context = {
@@ -56,19 +68,21 @@ class PointsMatchupTests(unittest.TestCase):
             )
 
         rows = [
-            row("A", "team-A", 30, 2, 1, 4, {"B": "played"}),
+            row("A", "team-A", 30, 2, 1, 4, {"B": "played", "D": teammate_status}),
             row("B", "team-A", 10, 2, 0, 0, {"A": "played"}),
             row("C", "other", 24, 1, 1, 1, {}),
         ]
+        for player, boards, tracked in zip(rows, rebounds, chances, strict=True):
+            player.update(rebounds=boards, rebound_chances=tracked)
         self.store.save_nba_game(context, rows, [], received)
 
-    def scoring(self, now=NOW, **changes):
+    def report(self, name, now=NOW, **changes):
         payload = {"player_id": "A", "team_id": "team-A", "game_id": self.target["id"], **changes}
-        return Application(self.store, now).research(payload)["matchup"]["scoring"]
+        return Application(self.store, now).research(payload)["matchup"][name]
 
     def test_one_game_free_throws_role_precedence_direction_and_zero(self):
         self.final()
-        result = self.scoring(shot_type="catch_and_shoot")
+        result = self.report("scoring", shot_type="catch_and_shoot")
         rows = {r["position"]: r for r in result["rows"]}
         self.assertEqual(result["player"]["position"], "guard")
         self.assertEqual(result["player"]["per_game"], 11)
@@ -80,7 +94,7 @@ class PointsMatchupTests(unittest.TestCase):
         self.assertEqual(rows["forward"]["opponent"]["per_game_min"], 0)
         self.assertIsNone(rows["forward"]["opponent"]["per_36"])
         self.assertEqual(rows["forward"]["league"]["per_36"], 9)
-        no_match = self.scoring(absent_teammates=["B"])
+        no_match = self.report("scoring", absent_teammates=["B"])
         self.assertIsNone(no_match["player"]["per_game"])
         self.assertEqual(no_match["rows"], result["rows"])
 
@@ -91,7 +105,7 @@ class PointsMatchupTests(unittest.TestCase):
         self.store.import_bundle(
             {"schema_version": 1, "logs": [asdict(replace(log(1), game_id="first", two_made=12))]}
         )
-        result = self.scoring()
+        result = self.report("scoring")
         rows = {r["position"]: r["opponent"] for r in result["rows"]}
         self.assertEqual(
             result["coverage"]["opponent"],
@@ -115,10 +129,10 @@ class PointsMatchupTests(unittest.TestCase):
         self.final("future-final", startsAt=START, received="2026-11-22T04:00:00Z")
         self.final("prior-season", season="2025-26")
         self.final("live", status=2)
-        original = self.scoring()
+        original = self.report("scoring")
         self.assertEqual(original["coverage"]["opponent"]["unavailable_games"], 1)
         self.assertIsNone(original["rows"][0]["opponent"]["per_game_min"])
-        self.assertEqual(self.scoring(LATER)["rows"][0]["opponent"]["per_game_min"], 15)
+        self.assertEqual(self.report("scoring", LATER)["rows"][0]["opponent"]["per_game_min"], 15)
         # In a neutral matchup both scoring teams contribute separate defense exposures.
         other = {**self.target["home"], "id": "new-team", "score": 0}
         neutral = {
@@ -142,6 +156,57 @@ class PointsMatchupTests(unittest.TestCase):
         self.store.save_nba_game(
             neutral, [asdict(zero), asdict(replace(zero, team_id="new-team", player_id="D"))], [], LATER
         )
-        result = self.scoring(LATER)
+        result = self.report("scoring", LATER)
         self.assertEqual(result["coverage"]["league"]["games"], 3)
         self.assertEqual(result["rows"][0]["league"]["per_game_min"], 2)
+
+    def test_rebounds_and_chances_by_role_on_the_first_game(self):
+        self.final(missing_position=True)
+        report = self.report("rebounding", shot_type="pbp_pull_up", shooters="guards")
+        for metric, lower, upper, reference in (("rebounds", 3, 11, 2), ("rebound_chances", 6, 20, 4)):
+            result = report[metric]
+            rows = {r["position"]: r for r in result["rows"]}
+            self.assertEqual(result["player"]["per_game"], lower)
+            self.assertEqual(result["player"]["games"], 1)
+            self.assertEqual(rows["guard"]["opponent"]["per_game_min"], lower)
+            self.assertEqual(rows["guard"]["opponent"]["per_game_max"], upper)
+            self.assertAlmostEqual(rows["guard"]["opponent"]["per_36"], lower * 36 / 30)
+            self.assertEqual(rows["all"]["opponent"]["per_game_min"], upper)
+            self.assertEqual(rows["all"]["league"]["per_game_min"], reference)
+
+    def test_chance_denominators_cover_partial_missing_and_true_zero(self):
+        self.final(chances=(0, 12, 5))
+        self.final("partial", chances=(10, None, 5), teammate_status="out")
+        self.final("missing", chances=(None, None, 5))
+        result = self.report("rebounding")
+        chances = result["rebound_chances"]
+        self.assertEqual(result["rebounds"]["coverage"]["opponent"]["games"], 3)
+        c = chances["coverage"]["opponent"]
+        self.assertEqual((c["games"], c["partial_games"], c["missing_games"]), (1, 1, 1))
+        rows = {r["position"]: r["opponent"] for r in chances["rows"]}
+        self.assertEqual(rows["guard"]["per_game_min"], 0)
+        self.assertEqual(rows["guard"]["minutes"], 60)
+        self.assertEqual(rows["guard"]["per_36"], 6)
+        self.assertEqual(rows["all"]["per_game_min"], 12)
+        self.assertEqual(chances["player"]["per_game"], 5)
+        self.assertEqual(chances["player"]["games"], 2)
+        self.assertIsNone(rows["forward"]["per_36"])
+        split = self.report("rebounding", absent_teammates=["D"])
+        self.assertEqual(split["rebound_chances"]["player"]["per_game"], 10)
+        self.assertEqual(split["rebound_chances"]["rows"], chances["rows"])
+
+    def test_rebound_box_reconciliation_and_as_of_tracking_revisions(self):
+        bad = {**self.target["away"], "score": 15, "player_rebounds": 17}
+        self.final(away=bad, chances=(None, None, 4))
+        original = self.report("rebounding")
+        self.assertEqual(original["rebounds"]["coverage"]["opponent"]["unavailable_games"], 1)
+        self.assertIsNone(original["rebound_chances"]["player"]["rebound_chances"])
+        self.assertEqual(self.report("scoring")["player"]["points"], 11)
+        self.final(away={**bad, "player_rebounds": 11}, received=LATER, chances=(0, 0, 0))
+        self.final("older", season="2025-26", chances=(100, 100, 100))
+        self.final("live", status=2, chances=(100, 100, 100))
+        self.assertIsNone(self.report("rebounding")["rebounds"]["player"]["per_game"])
+        latest = self.report("rebounding", LATER)
+        self.assertEqual(latest["rebounds"]["player"]["per_game"], 3)
+        self.assertEqual(latest["rebound_chances"]["player"]["per_game"], 0)
+        self.assertEqual(latest["rebound_chances"]["coverage"]["opponent"]["games"], 1)

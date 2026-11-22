@@ -10,7 +10,7 @@ from courtside.domain import Leg, Scenario
 from courtside.entry import record
 from courtside.injuries import parse_report
 from courtside.matchup_trial import empty_bins, zone_deltas
-from courtside.nba import game_shots, members, season_roster
+from courtside.nba import game_shots, load_tracking, members, season_roster
 from courtside.odds import parse_board
 from courtside.paper import evidence
 from courtside.pricing import correlation_grid
@@ -136,6 +136,23 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(view["attempts"], 1)
         self.assertEqual(view["classified"]["offense"], 1)
         self.assertEqual(view["all_attempts"]["offense"], 2)
+
+    def test_tracking_keeps_rebound_chances_without_touches(self):
+        source = {
+            "gameId": self.g["id"],
+            "gameStatus": 3,
+            "awayTeam": {
+                "teamId": "team-A",
+                "players": [
+                    {"personId": "A", "statistics": {"minutes": "12:00", "reboundChancesTotal": 0}},
+                    {"personId": "B", "statistics": {"minutes": "08:00", "touches": 1}},
+                ],
+            },
+            "homeTeam": {"teamId": "other", "players": []},
+        }
+        rows = load_tracking(self.g, "/box", lambda _: {"game": source})
+        self.assertEqual(rows["team-A", "A"], {"touches": None, "rebound_chances": 0})
+        self.assertIsNone(rows["team-A", "B"]["rebound_chances"])
 
     def test_guard_roster_uses_same_team_and_season(self):
         team = {"id": "1", "slug": "test"}

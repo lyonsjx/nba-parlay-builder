@@ -295,11 +295,16 @@ $("#shot-type").addEventListener("change", scenarioChanged);
 $("#shooter-group").addEventListener("change", scenarioChanged);
 $("#focus-zone").addEventListener("change", renderShotFocus);
 
+const positionNames = { all: "All players", guard: "Guards", forward: "Forwards", center: "Centers" };
+const teamGameRate = (s) =>
+  s.per_game_min === s.per_game_max
+    ? num(s.per_game_min)
+    : `${num(s.per_game_min)}–${num(s.per_game_max)}`;
+
 function renderScoring(matchup, player, hasAbsences) {
   const scoring = matchup?.scoring;
   $("#scoring-panel").hidden = !scoring;
   if (!scoring) return;
-  const names = { all: "All players", guard: "Guards", forward: "Forwards", center: "Centers" };
   const { opponent, player: sample, coverage } = scoring;
   $("#scoring-context").textContent =
     `${opponent} · ${matchup.season} · ${coverage.opponent.games} verified games`;
@@ -310,13 +315,9 @@ function renderScoring(matchup, player, hasAbsences) {
   const role = scoring.rows.find((row) => row.position === sample.position);
   if (role && role.opponent.per_36 != null && role.league.per_36 != null) {
     const delta = role.opponent.per_36 - role.league.per_36;
-    summary += ` ${names[role.position]} scored ${num(role.opponent.per_36)} per 36 against ${opponent}, versus ${num(role.league.per_36)} against other defenses (${delta > 0 ? "+" : ""}${num(delta)}).`;
+    summary += ` ${positionNames[role.position]} scored ${num(role.opponent.per_36)} per 36 against ${opponent}, versus ${num(role.league.per_36)} against other defenses (${delta > 0 ? "+" : ""}${num(delta)}).`;
   }
   $("#scoring-player").textContent = summary;
-  const pointsPerGame = (s) =>
-    s.per_game_min === s.per_game_max
-      ? num(s.per_game_min)
-      : `${num(s.per_game_min)}–${num(s.per_game_max)}`;
   $("#scoring-table").innerHTML = table(
     [
       "Scoring position",
@@ -326,9 +327,9 @@ function renderScoring(matchup, player, hasAbsences) {
       "Other defenses / 36",
     ],
     scoring.rows.map((r) => [
-      names[r.position],
-      pointsPerGame(r.opponent),
-      pointsPerGame(r.league),
+      positionNames[r.position],
+      teamGameRate(r.opponent),
+      teamGameRate(r.league),
       num(r.opponent.per_36),
       num(r.league.per_36),
     ]),
@@ -336,13 +337,103 @@ function renderScoring(matchup, player, hasAbsences) {
   const evidence = (s) => `${s.points} pts / ${num(s.minutes)} min`;
   $("#scoring-samples").innerHTML = table(
     ["Scoring position", opponent + " sample", "Other defenses sample"],
-    scoring.rows.map((r) => [names[r.position], evidence(r.opponent), evidence(r.league)]),
+    scoring.rows.map((r) => [positionNames[r.position], evidence(r.opponent), evidence(r.league)]),
   );
   const coverageText = (name, c) =>
     `${name} had full positions in ${c.fully_positioned_games}/${c.games} verified team-games. Unassigned players accounted for ${c.unassigned_points} points in ${num(c.unassigned_minutes)} minutes. ${c.unavailable_games} team-games lacked a reconciled scoring box.`;
   $("#scoring-coverage").textContent =
     coverageText(opponent, coverage.opponent) + " " + coverageText("Other defenses", coverage.league);
 }
+
+function renderRebounding(matchup, player, hasAbsences) {
+  const report = matchup?.rebounding;
+  $("#rebounding-panel").hidden = !report;
+  if (!report) return;
+  const { rebounds, rebound_chances: chances } = report;
+  const opponent = rebounds.opponent;
+  const boards = rebounds.player,
+    tracked = chances.player;
+  const split = hasAbsences ? " with the selected teammates out" : "";
+  $("#rebounding-context").textContent =
+    `${opponent} · ${matchup.season} · ${rebounds.coverage.opponent.games} opponent games`;
+  $("#rebounding-player").textContent = boards.games
+    ? `${player.name} averaged ${num(boards.per_game)} rebounds in ${boards.games} appearances${split} (${num(boards.minutes)} minutes). ` +
+      (tracked.games
+        ? `Tracking recorded ${num(tracked.per_game)} rebound chances per game across ${tracked.games} appearances.`
+        : "Rebound chances are unavailable for those appearances.")
+    : `No rebounding appearances for ${player.name}${split} in this season’s sample.`;
+  const role = (metric) => metric.rows.find((r) => r.position === boards.position);
+  const summaries = [
+    [role(rebounds), "rebounds"],
+    [role(chances), "chances"],
+  ].flatMap(([r, label]) =>
+    r?.opponent.per_36 == null || r?.league.per_36 == null
+      ? []
+      : [`${num(r.opponent.per_36)} vs ${num(r.league.per_36)} ${label}`],
+  );
+  $("#rebounding-role").textContent = summaries.length
+    ? `${positionNames[boards.position]} averaged ${summaries.join(" and ")} per 36 player-minutes (${opponent} vs other opponents).`
+    : "";
+  const coverage = (name, side) => {
+    const b = rebounds.coverage[side],
+      c = chances.coverage[side];
+    return `${name} had complete chance tracking in ${c.games}/${b.games} verified team-games (${c.partial_games} partial, ${c.missing_games} missing). Unassigned positions account for ${b.unassigned_rebounds} rebounds and ${num(c.unassigned_rebound_chances)} recorded chances. ${b.unavailable_games} team-games lacked a usable box.`;
+  };
+  $("#rebounding-coverage").textContent =
+    coverage(opponent, "opponent") + " " + coverage("Other opponents", "league");
+  const sample = (s, stat) => (s.minutes ? `${num(s[stat])} / ${num(s.minutes)} min` : "—");
+  $("#rebounding-samples").innerHTML = table(
+    [
+      "Position",
+      opponent + " REB / min",
+      "Other REB / min",
+      opponent + " chances / tracked min",
+      "Other chances / tracked min",
+    ],
+    rebounds.rows.map((r, i) => {
+      const c = chances.rows[i];
+      return [
+        positionNames[r.position],
+        sample(r.opponent, "rebounds"),
+        sample(r.league, "rebounds"),
+        sample(c.opponent, "rebound_chances"),
+        sample(c.league, "rebound_chances"),
+      ];
+    }),
+  );
+  renderReboundRates();
+}
+
+function renderReboundRates() {
+  const report = currentMatchup?.rebounding;
+  if (!report) return;
+  const { rebounds, rebound_chances: chances } = report;
+  const perGame = $("#rebounding-unit").value === "per_game";
+  const rate = perGame ? teamGameRate : (s) => num(s.per_36);
+  $("#rebounding-table").innerHTML = table(
+    [
+      "Position",
+      rebounds.opponent + " REB",
+      "Other opponents REB",
+      rebounds.opponent + " chances",
+      "Other opponents chances",
+    ],
+    rebounds.rows.map((r, i) => {
+      const c = chances.rows[i];
+      return [
+        positionNames[r.position],
+        rate(r.opponent),
+        rate(r.league),
+        rate(c.opponent),
+        rate(c.league),
+      ];
+    }),
+  );
+  $("#rebounding-note").textContent = perGame
+    ? "Each figure combines all players at that position on one team. Ranges show where totals could fall when a position is unknown. Chance averages use team-games with every participant tracked."
+    : "Rates use pooled player-minutes at each position. Chance rates use only minutes from players with recorded chances.";
+}
+$("#rebounding-unit").addEventListener("change", renderReboundRates);
 
 function renderShotFocus() {
   const panel = $("#zone-summary");
@@ -494,6 +585,7 @@ $("#research-form").addEventListener("submit", async (event) => {
     const matchup = result.matchup,
       zoneName = (value) => (value || "Unknown zone").replaceAll("_", " ");
     currentMatchup = matchup;
+    renderRebounding(matchup, player, hasAbsences);
     renderShotFocus();
     $("#shot-sample").textContent = matchup
       ? [

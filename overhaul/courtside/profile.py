@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 
 from .domain import utc
-from .scoring import points_matchup, primary_position
+from .scoring import box_matchups, primary_position
 from .spatial import ZONES
 
 PULL_UP = re.compile(r"\bpull[ -]?up\b", re.IGNORECASE)
@@ -161,10 +161,19 @@ def profile(
                 defense.add(gid, shot, observed, matches)
             else:
                 other_defenses.add(gid, shot, observed, matches)
+    box_stats = (
+        box_matchups(boxes, eligible, game, opponent, scenario, player_game_ids)
+        if opponent and boxes is not None
+        else {}
+    )
     return {
         "season": season,
-        "scoring": points_matchup(boxes, eligible, game, opponent, scenario, player_game_ids)
-        if opponent and boxes is not None
+        "scoring": box_stats.get("points"),
+        "rebounding": {
+            "rebounds": box_stats["rebounds"],
+            "rebound_chances": box_stats["rebound_chances"],
+        }
+        if box_stats
         else None,
         "shot_type": shot_type,
         "shooters": shooters,
