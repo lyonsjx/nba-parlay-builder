@@ -217,6 +217,40 @@
                 </p>
               </details>
             </section>
+            <section id="assists-panel" hidden aria-labelledby="assists-heading">
+              <div class="section-heading">
+                <h2 id="assists-heading">Assists allowed by passer position</h2>
+                <span id="assists-context"></span>
+              </div>
+              <p id="assists-player"></p>
+              <div id="assists-table" class="table-wrap"></div>
+              <p class="footnote">
+                Per game combines all passers at a position. A range includes assists whose passer has no
+                listed position. Per 36 uses player-minutes at the listed position.
+              </p>
+              <details class="panel">
+                <summary>Assist samples and position coverage</summary>
+                <p id="assists-samples"></p>
+                <div id="assists-minutes" class="table-wrap"></div>
+              </details>
+              <div class="section-heading"><h3>Where assisted baskets were made</h3></div>
+              <label
+                >Opposing passers
+                <select id="assist-passer-role">
+                  <option value="all">All positions</option>
+                  <option value="guard">Guards</option>
+                  <option value="forward">Forwards</option>
+                  <option value="center">Centers</option>
+                </select>
+              </label>
+              <div id="assist-locations" class="table-wrap"></div>
+              <p id="assist-location-sample" class="footnote"></p>
+            </section>
+            <details class="panel">
+              <summary>Who finished the player’s assists</summary>
+              <p id="assist-recipient-coverage" class="footnote"></p>
+              <div id="assist-profile" class="table-wrap"></div>
+            </details>
             <div class="section-heading">
               <h2>Projected outcomes</h2>
               <span>Experimental joint simulation</span>
@@ -265,8 +299,6 @@
             </label>
             <div id="zone-summary" aria-live="polite"></div>
             <div id="shot-profile" class="table-wrap"></div>
-            <div class="section-heading"><h2>Where assists ended</h2></div>
-            <div id="assist-profile" class="table-wrap"></div>
             <p id="coverage" class="footnote"></p>
           </div>
         </section>

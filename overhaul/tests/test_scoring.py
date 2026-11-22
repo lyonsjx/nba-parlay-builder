@@ -32,6 +32,8 @@ class BoxMatchupTests(unittest.TestCase):
         change_score=0,
         rebounds=(3, 8, 2),
         chances=(6, 14, 4),
+        assists=(1, 1, 1),
+        shots=(),
         teammate_status="dnp",
         **changes,
     ):
@@ -72,9 +74,9 @@ class BoxMatchupTests(unittest.TestCase):
             row("B", "team-A", 10, 2, 0, 0, {"A": "played"}),
             row("C", "other", 24, 1, 1, 1, {}),
         ]
-        for player, boards, tracked in zip(rows, rebounds, chances, strict=True):
-            player.update(rebounds=boards, rebound_chances=tracked)
-        self.store.save_nba_game(context, rows, [], received)
+        for player, boards, tracked, ast in zip(rows, rebounds, chances, assists, strict=True):
+            player.update(rebounds=boards, rebound_chances=tracked, assists=ast)
+        self.store.save_nba_game(context, rows, shots, received)
 
     def report(self, name, now=NOW, **changes):
         payload = {"player_id": "A", "team_id": "team-A", "game_id": self.target["id"], **changes}
@@ -210,3 +212,115 @@ class BoxMatchupTests(unittest.TestCase):
         self.assertEqual(latest["rebounds"]["player"]["per_game"], 3)
         self.assertEqual(latest["rebound_chances"]["player"]["per_game"], 0)
         self.assertEqual(latest["rebound_chances"]["coverage"]["opponent"]["games"], 1)
+
+    def test_assists_use_passer_role_basket_zone_and_all_official_credits(self):
+        def made(event, passer, scorer, zone):
+            return {
+                "event_id": event,
+                "team": "team-A",
+                "passer": passer,
+                "shooter": scorer,
+                "zone": zone,
+                "made": True,
+            }
+
+        rim = made("1", "A", "B", "restricted_area")
+        corner = made("2", "B", "A", "right_corner_three")
+        shots = [
+            rim,
+            rim,
+            corner,
+            made("3", "A", "B", None),
+            {**rim, "event_id": "4", "made": False},
+            {**rim, "event_id": "5", "shooter": "A"},
+        ]
+        self.final(assists=(3, 1, 0), shots=shots)
+        report = self.report("assists", shot_type="pull_up")
+        roles = {r["position"]: r for r in report["rows"]}
+        self.assertEqual(report["player"]["per_game"], 3)
+        self.assertAlmostEqual(roles["guard"]["opponent"]["per_36"], 3.6)
+        self.assertEqual(roles["guard"]["opponent"]["locations"]["zones"]["restricted_area"], 1)
+        self.assertEqual(roles["center"]["opponent"]["locations"]["zones"]["right_corner_three"], 1)
+        location = roles["all"]["opponent"]["locations"]
+        self.assertEqual((location["located"], location["unresolved"]), (2, 2))
+        self.assertEqual(report["player"]["locations"]["unresolved"], 2)
+        self.assertEqual(roles["all"]["league"]["per_game_min"], 0)
+        self.assertEqual(
+            report["recipients"],
+            [
+                {"recipient_id": "B", "zone": "restricted_area", "assists": 1},
+                {"recipient_id": "B", "zone": None, "assists": 1},
+            ],
+        )
+        self.final("second", teammate_status="out", assists=(0, 1, 0), shots=[corner])
+        split = self.report("assists", absent_teammates=["D"])
+        self.assertEqual((split["player"]["games"], split["player"]["assists"]), (1, 0))
+        self.assertEqual(split["recipients"], [])
+        self.assertEqual(split["rows"], self.report("assists")["rows"])
+
+    def test_conflicting_and_overcredited_plays_cannot_create_zone_evidence(self):
+        play = {
+            "event_id": "1",
+            "team": "team-A",
+            "passer": "A",
+            "shooter": "B",
+            "zone": "paint",
+            "made": True,
+        }
+        self.final(
+            assists=(1, 1, 0),
+            shots=[
+                play,
+                {**play, "event_id": "2"},
+                {**play, "event_id": "3", "passer": "B", "shooter": "A"},
+                {**play, "event_id": "3", "passer": "B", "shooter": "A", "zone": "mid_range"},
+                {**play, "event_id": "4", "passer": "B", "shooter": "C"},
+            ],
+            missing_position=True,
+        )
+        report = self.report("assists")
+        rows = {r["position"]: r["opponent"] for r in report["rows"]}
+        self.assertEqual((rows["guard"]["per_game_min"], rows["guard"]["per_game_max"]), (1, 2))
+        self.assertEqual(
+            (rows["all"]["locations"]["located"], rows["all"]["locations"]["unresolved"]), (0, 2)
+        )
+        self.assertEqual(report["recipients"], [])
+
+    def test_historical_recipients_use_the_same_official_credit_check(self):
+        play = {
+            "event_id": "8",
+            "team": "team-A",
+            "passer": "A",
+            "shooter": "B",
+            "zone": "paint",
+            "made": True,
+        }
+        self.final(shots=[play, {**play, "event_id": "9"}], assists=(1, 1, 0))
+        historical = {"game_id": "history:team-A"}
+        self.assertIsNone(self.report("assists", **historical))
+        self.assertEqual(self.report("destinations", **historical), [])
+        sample = self.report("player_assists", **historical)
+        self.assertEqual((sample["assists"], sample["locations"]["unresolved"]), (1, 1))
+
+    def test_team_assist_revision_controls_rates_and_locations_at_decision_time(self):
+        team = {**self.target["away"], "score": 15, "player_assists": 9}
+        shot = {
+            "event_id": "1",
+            "team": "team-A",
+            "passer": "A",
+            "shooter": "B",
+            "zone": "mid_range",
+            "made": True,
+        }
+        self.final(away=team, shots=[shot])
+        self.final(away={**team, "player_assists": 2}, shots=[shot], received=LATER)
+        self.final("prior", season="2025-26", assists=(3, 2, 0), shots=[shot])
+        self.final("ongoing", status=2, shots=[shot])
+        old = self.report("assists")
+        self.assertEqual(old["coverage"]["opponent"]["unavailable_games"], 1)
+        self.assertIsNone(old["player"]["per_game"])
+        self.assertEqual(old["player"]["locations"]["located"], 0)
+        new = self.report("assists", LATER)
+        self.assertEqual(new["coverage"]["opponent"]["games"], 1)
+        self.assertEqual(new["rows"][0]["opponent"]["per_game_min"], 2)
+        self.assertEqual(new["player"]["locations"]["located"], 1)

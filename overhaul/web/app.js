@@ -301,6 +301,25 @@ const teamGameRate = (s) =>
     ? num(s.per_game_min)
     : `${num(s.per_game_min)}–${num(s.per_game_max)}`;
 
+function positionRateTable(report, positionLabel, unit) {
+  return table(
+    [
+      positionLabel,
+      `${report.opponent} ${unit} / game`,
+      "Other defenses / game",
+      `${report.opponent} ${unit} / 36`,
+      "Other defenses / 36",
+    ],
+    report.rows.map((r) => [
+      positionNames[r.position],
+      teamGameRate(r.opponent),
+      teamGameRate(r.league),
+      num(r.opponent.per_36),
+      num(r.league.per_36),
+    ]),
+  );
+}
+
 function renderScoring(matchup, player, hasAbsences) {
   const scoring = matchup?.scoring;
   $("#scoring-panel").hidden = !scoring;
@@ -318,22 +337,7 @@ function renderScoring(matchup, player, hasAbsences) {
     summary += ` ${positionNames[role.position]} scored ${num(role.opponent.per_36)} per 36 against ${opponent}, versus ${num(role.league.per_36)} against other defenses (${delta > 0 ? "+" : ""}${num(delta)}).`;
   }
   $("#scoring-player").textContent = summary;
-  $("#scoring-table").innerHTML = table(
-    [
-      "Scoring position",
-      opponent + " PTS / game",
-      "Other defenses / game",
-      opponent + " PTS / 36",
-      "Other defenses / 36",
-    ],
-    scoring.rows.map((r) => [
-      positionNames[r.position],
-      teamGameRate(r.opponent),
-      teamGameRate(r.league),
-      num(r.opponent.per_36),
-      num(r.league.per_36),
-    ]),
-  );
+  $("#scoring-table").innerHTML = positionRateTable(scoring, "Scoring position", "PTS");
   const evidence = (s) => `${s.points} pts / ${num(s.minutes)} min`;
   $("#scoring-samples").innerHTML = table(
     ["Scoring position", opponent + " sample", "Other defenses sample"],
@@ -434,6 +438,75 @@ function renderReboundRates() {
     : "Rates use pooled player-minutes at each position. Chance rates use only minutes from players with recorded chances.";
 }
 $("#rebounding-unit").addEventListener("change", renderReboundRates);
+
+function renderAssists(matchup, player, hasAbsences) {
+  const report = matchup?.assists;
+  $("#assists-panel").hidden = !report;
+  if (!report) return;
+  const { player: sample, opponent, coverage } = report;
+  $("#assists-context").textContent =
+    `${opponent} · ${matchup.season} · ${coverage.opponent.games} opponent games`;
+  const split = hasAbsences ? " with the selected teammates out" : "";
+  const role = report.rows.find((row) => row.position === sample.position);
+  let summary = sample.games
+    ? `${player.name} averaged ${num(sample.per_game)} assists per game and ${num(sample.per_36)} per 36 across ${sample.games} appearances${split} (${num(sample.minutes)} minutes).`
+    : `No assist sample for ${player.name}${split} in the loaded season games.`;
+  if (role?.opponent.per_36 != null && role.league.per_36 != null) {
+    summary += ` ${positionNames[role.position]} recorded ${num(role.opponent.per_36)} assists per 36 against ${opponent} and ${num(role.league.per_36)} against other defenses.`;
+  }
+  $("#assists-player").textContent = summary;
+  $("#assists-table").innerHTML = positionRateTable(report, "Passer position", "AST");
+  const describe = (name, c) =>
+    `${name} had full positions in ${c.fully_positioned_games}/${c.games} verified team-games. ${c.unassigned_assists} assists had no assigned position. ${c.unavailable_games} team-games lacked a usable box.`;
+  $("#assists-samples").textContent =
+    describe(opponent, coverage.opponent) + " " + describe("Other defenses", coverage.league);
+  const evidence = (s) => (s.minutes ? `${s.assists} AST / ${num(s.minutes)} min` : "—");
+  $("#assists-minutes").innerHTML = table(
+    ["Passer position", opponent + " sample", "Other defenses sample"],
+    report.rows.map((r) => [positionNames[r.position], evidence(r.opponent), evidence(r.league)]),
+  );
+  const picker = $("#assist-passer-role");
+  const identity = player.game_id + "/" + player.id;
+  if (picker.dataset.player !== identity) {
+    picker.dataset.player = identity;
+    picker.value = sample.position || "all";
+  }
+  renderAssistLocations();
+}
+
+function renderAssistLocations() {
+  const report = currentMatchup?.assists;
+  if (!report) return;
+  const row = report.rows.find((r) => r.position === $("#assist-passer-role").value);
+  const columns = [report.player, row.opponent, row.league];
+  const zones = {
+    restricted_area: "Restricted area",
+    paint: "Paint outside restricted area",
+    mid_range: "Midrange",
+    left_corner_three: "Left corner three",
+    right_corner_three: "Right corner three",
+    above_break_three: "Above-the-break three",
+    unresolved: "Unresolved destination",
+  };
+  const cell = (sample, zone) => {
+    if (!sample.minutes) return "—";
+    const loc = sample.locations;
+    if (zone !== "unresolved" && sample.assists && !loc.located) return "—";
+    const n = zone === "unresolved" ? loc.unresolved : loc.zones[zone];
+    return sample.assists ? `${n} (${pct(n / sample.assists)})` : "0";
+  };
+  const names = [currentPlayer().name, report.opponent + " allowed", "Other defenses"];
+  $("#assist-locations").innerHTML = table(
+    ["Basket zone", ...names],
+    Object.entries(zones).map(([zone, name]) => [name, ...columns.map((sample) => cell(sample, zone))]),
+  );
+  const samples = columns.map(
+    (sample, i) => `${names[i]} ${sample.locations.located}/${sample.assists}`,
+  );
+  $("#assist-location-sample").textContent =
+    `Located / credited assists · ${samples.join(" · ")}. Each percentage uses all credited assists in its column. Zones describe the receiver’s made basket. The passer filter applies to the two defensive columns.`;
+}
+$("#assist-passer-role").addEventListener("change", renderAssistLocations);
 
 function renderShotFocus() {
   const panel = $("#zone-summary");
@@ -586,6 +659,7 @@ $("#research-form").addEventListener("submit", async (event) => {
       zoneName = (value) => (value || "Unknown zone").replaceAll("_", " ");
     currentMatchup = matchup;
     renderRebounding(matchup, player, hasAbsences);
+    renderAssists(matchup, player, hasAbsences);
     renderShotFocus();
     $("#shot-sample").textContent = matchup
       ? [
@@ -620,6 +694,12 @@ $("#research-form").addEventListener("submit", async (event) => {
           ]),
         )
       : "Shot locations unavailable.";
+    const passer = matchup?.player_assists;
+    if (passer) {
+      const identified = matchup.destinations.reduce((sum, d) => sum + d.assists, 0);
+      $("#assist-recipient-coverage").textContent =
+        `${identified} of ${passer.assists} credited assists have an identified recipient. ${passer.locations.located} also have a basket zone across ${passer.games} appearances.`;
+    } else $("#assist-recipient-coverage").textContent = "";
     $("#assist-profile").innerHTML = matchup?.destinations.length
       ? table(
           ["Recipient", "Basket zone", "Assists"],

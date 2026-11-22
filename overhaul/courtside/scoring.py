@@ -1,7 +1,9 @@
-"""Observed points, rebounds and rebound chances by the player's primary NBA position."""
+"""Observed production and opportunities by the player's primary NBA position."""
 
 from collections import Counter
 from dataclasses import dataclass, field
+
+from .assists import AssistLocations, assisted_baskets_by_team
 
 POSITIONS = ("guard", "forward", "center")
 PRIMARY = {
@@ -112,33 +114,52 @@ def player_sample(players, stat, position):
     }
 
 
-def box_matchups(boxes, finals, target, opponent, scenario, player_game_ids):
-    stats = ("points", "rebounds", "rebound_chances")
+def box_matchups(boxes, finals, target, opponent, scenario, player_game_ids, shots_by_game):
+    stats = ("points", "rebounds", "rebound_chances", "assists") if opponent else ("assists",)
+    locations = AssistLocations()
     samples = {
         stat: {"opponent": PositionTotals(stat), "league": PositionTotals(stat)} for stat in stats
     }
     player_rows = {stat: [] for stat in stats}
     for gid, game in finals.items():
+        include_player = player_game_ids is None or gid in player_game_ids
+        if not opponent and (not include_player or scenario.team_id not in game["rosters"]):
+            continue
         rows = boxes.get(gid, ())
+        baskets = assisted_baskets_by_team(shots_by_game.get(gid, ()))
         for side, other_side in (("home", "away"), ("away", "home")):
             team = game[side]
             tid = team["id"]
-            cohort = "opponent" if game[other_side]["id"] == opponent["id"] else "league"
+            if not opponent and tid != scenario.team_id:
+                continue
+            cohort = "opponent" if opponent and game[other_side]["id"] == opponent["id"] else "league"
             players = [p for p in rows if p.team_id == tid and p.game_id == gid]
             complete = complete_roster(game, team, players)
             score_ok = complete and sum(p.points for p in players) == team.get("score")
-            # Older snapshots carry the score and participant records. New boxes also carry team rebounds.
+            # Older snapshots use participant records reconciled to the team score.
             rebound_total = team.get("player_rebounds")
             rebounds_ok = (
                 score_ok
                 if rebound_total is None
                 else complete and sum(p.rebounds for p in players) == rebound_total
             )
+            assist_total = team.get("player_assists")
+            assists_ok = (
+                score_ok
+                if assist_total is None
+                else complete and sum(p.assists for p in players) == assist_total
+            )
+            verified = {
+                "points": score_ok,
+                "rebounds": rebounds_ok,
+                "rebound_chances": rebounds_ok,
+                "assists": assists_ok,
+            }
             positions = {
                 p.player_id: primary_position(game, tid, p.player_id) or "unknown" for p in players
             }
             player = None
-            if tid == scenario.team_id and (player_game_ids is None or gid in player_game_ids):
+            if tid == scenario.team_id and include_player:
                 player = next(
                     (
                         p
@@ -149,17 +170,18 @@ def box_matchups(boxes, finals, target, opponent, scenario, player_game_ids):
                 )
             for stat in stats:
                 sample = samples[stat][cohort]
-                verified = score_ok if stat == "points" else rebounds_ok
-                if verified:
+                if verified[stat]:
                     sample.add(players, positions)
                     if player is not None:
                         player_rows[stat].append(player)
                 else:
                     sample.unavailable_boxes += 1
-    position = primary_position(target, scenario.team_id, scenario.player_id)
-    return {
+            if assists_ok:
+                locations.add(cohort, positions, baskets.get(tid, {}), players, player)
+    position = primary_position(target, scenario.team_id, scenario.player_id) if target else None
+    reports = {
         stat: {
-            "opponent": opponent["abbreviation"],
+            "opponent": opponent["abbreviation"] if opponent else None,
             "player": player_sample(player_rows[stat], stat, position),
             "rows": [
                 {"position": role, **{name: s.sample(role) for name, s in cohorts.items()}}
@@ -169,3 +191,5 @@ def box_matchups(boxes, finals, target, opponent, scenario, player_game_ids):
         }
         for stat, cohorts in samples.items()
     }
+    locations.attach(reports["assists"])
+    return reports

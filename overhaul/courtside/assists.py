@@ -1,5 +1,6 @@
 """Assist destinations from verified assisted made-shot events, not passer locations."""
 
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from .domain import utc
@@ -61,3 +62,69 @@ def assist_destinations(events: list[AssistedShot], player_id: str, *, as_of: st
         "pass_release_location_available": False,
         "includes_missed_potential_assists": False,
     }
+
+
+def assisted_baskets_by_team(shots):
+    """Count unique assisted makes; conflicting versions of an event have no usable destination."""
+    events = {}
+    for shot in shots:
+        event = shot.get("event_id")
+        if event is None or event == "":
+            continue
+        event = str(event)
+        play = (shot["team"], shot["made"], shot["passer"], shot["shooter"], shot["zone"])
+        events[event] = play if events.get(event, play) == play else None
+    baskets = defaultdict(lambda: defaultdict(Counter))
+    for play in events.values():
+        if play is not None:
+            team, made, passer, scorer, zone = play
+            if made and passer and passer != scorer:
+                baskets[team][passer][scorer, zone if zone in ZONES else None] += 1
+    return baskets
+
+
+class AssistLocations:
+    def __init__(self):
+        self.by_position = {side: defaultdict(Counter) for side in ("opponent", "league")}
+        self.player_baskets = Counter()
+        self.player_zones = Counter()
+
+    def add(self, side, positions, baskets, players, selected_player):
+        for player in players:
+            passer = player.player_id
+            if passer not in baskets:
+                continue
+            counts = {key: n for key, n in baskets[passer].items() if key[0] in positions}
+            if sum(counts.values()) > player.assists:
+                continue
+            for (scorer, zone), count in counts.items():
+                if zone is not None:
+                    self.by_position[side]["all"][zone] += count
+                    self.by_position[side][positions[passer]][zone] += count
+                if selected_player is not None and selected_player.player_id == passer:
+                    self.player_baskets[scorer, zone] += count
+                    if zone is not None:
+                        self.player_zones[zone] += count
+
+    @staticmethod
+    def coverage(counts, credited):
+        located = counts.total()
+        return {
+            "located": located,
+            "unresolved": credited - located,
+            "zones": {z: counts[z] for z in ZONES},
+        }
+
+    def attach(self, report):
+        player = report["player"]
+        player["locations"] = self.coverage(self.player_zones, player["assists"])
+        for row in report["rows"]:
+            for side in ("opponent", "league"):
+                sample = row[side]
+                sample["locations"] = self.coverage(
+                    self.by_position[side][row["position"]], sample["assists"]
+                )
+        report["recipients"] = [
+            {"recipient_id": pid, "zone": zone, "assists": n}
+            for (pid, zone), n in self.player_baskets.most_common()
+        ]

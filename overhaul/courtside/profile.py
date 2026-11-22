@@ -105,8 +105,11 @@ def profile(
     unknown_positions = Counter()
     named = {}
     opponent_id = opponent["id"] if opponent else None
-    for gid, _, shots in store.nba_snapshots(as_of, "shots"):
-        if not shots or gid not in eligible:
+    shots_by_game = {
+        gid: shots for gid, _, shots in store.nba_snapshots(as_of, "shots") if gid in eligible
+    }
+    for gid, shots in shots_by_game.items():
+        if not shots:
             continue
         g = eligible[gid]
         rosters = g["rosters"]
@@ -121,7 +124,8 @@ def profile(
             is_player = team == scenario.team_id and shooter == scenario.player_id
             allowed = opponent_id in rosters and team != opponent_id
             if (
-                include_player_game
+                boxes is None
+                and include_player_game
                 and team == scenario.team_id
                 and shot["made"]
                 and shot["passer"] == scenario.player_id
@@ -162,18 +166,34 @@ def profile(
             else:
                 other_defenses.add(gid, shot, observed, matches)
     box_stats = (
-        box_matchups(boxes, eligible, game, opponent, scenario, player_game_ids)
-        if opponent and boxes is not None
+        box_matchups(boxes, eligible, game, opponent, scenario, player_game_ids, shots_by_game)
+        if boxes is not None
         else {}
     )
+    if box_stats:
+        destinations = [
+            {
+                "recipient": named.get(r["recipient_id"], r["recipient_id"]),
+                "zone": r["zone"],
+                "assists": r["assists"],
+            }
+            for r in box_stats["assists"]["recipients"]
+        ]
+    else:
+        destinations = [
+            {"recipient": named.get(pid, pid), "zone": z, "assists": n}
+            for (pid, z), n in receivers.most_common()
+        ]
     return {
         "season": season,
         "scoring": box_stats.get("points"),
+        "assists": box_stats.get("assists") if opponent else None,
+        "player_assists": box_stats["assists"]["player"] if box_stats else None,
         "rebounding": {
             "rebounds": box_stats["rebounds"],
             "rebound_chances": box_stats["rebound_chances"],
         }
-        if box_stats
+        if opponent and box_stats
         else None,
         "shot_type": shot_type,
         "shooters": shooters,
@@ -212,8 +232,5 @@ def profile(
             }
             for z in ZONES
         ],
-        "destinations": [
-            {"recipient": named.get(pid, pid), "zone": z, "assists": n}
-            for (pid, z), n in receivers.most_common()
-        ],
+        "destinations": destinations,
     }

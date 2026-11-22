@@ -195,11 +195,11 @@ def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
     for side in ("away", "home"):
         tid, team = game[side]["id"], raw[side + "Team"]
         game[side] = {**game[side], "name": f"{team['teamCity']} {team['teamName']}".strip()}
-        game[side].pop("player_rebounds", None)
-        if game["status"] == 3:
-            team_rebounds = (team.get("statistics") or {}).get("reboundsTotal")
-            if team_rebounds is not None:
-                game[side]["player_rebounds"] = team_rebounds
+        for field, source_field in (("player_rebounds", "reboundsTotal"), ("player_assists", "assists")):
+            game[side].pop(field, None)
+            total = (team.get("statistics") or {}).get(source_field)
+            if game["status"] == 3 and total is not None:
+                game[side][field] = total
         names, statuses = members(team)
         game["positions"][tid] = {
             str(p["personId"]): p["position"] for p in team.get("players", []) if p.get("position")
