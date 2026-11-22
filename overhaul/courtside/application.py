@@ -249,6 +249,11 @@ class Application:
             raise ValueError("No upcoming game for this player")
         logs, boxes = self.store.log_history(self.as_of)
         groups = split_history(logs, scenario, self.as_of)
+        if payload.get("view") == "prop":
+            from .player_view import player_view
+
+            return player_view(self.store, contexts, game, scenario, groups, boxes,
+                               payload.get("phase", "All games"), self.as_of)
         summary = summarize_scenario(groups, scenario, self.as_of)
         if game or payload["game_id"].startswith("history:"):
             matchup = profile(

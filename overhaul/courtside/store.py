@@ -255,6 +255,34 @@ class Store:
                 for row in json.loads(blob)
             ]
 
+    def historical_lines(self, games):
+        """Latest available standard line per player/stat/book before each actual tip."""
+        cutoffs = {g["id"]: utc(g["startsAt"]).isoformat() for g in games}
+        latest = {}
+
+        def add(row):
+            gid = row["game_id"]
+            if (gid not in cutoffs or utc(row["starts_at"]).isoformat() != cutoffs[gid]
+                    or utc(row["observed_at"]).isoformat() >= cutoffs[gid]):
+                return
+            key = (gid, row["team_id"], row["player_id"], row["stat"], row["book"])
+            if key not in latest or utc(row["observed_at"]) > utc(latest[key]["observed_at"]):
+                latest[key] = row
+
+        if cutoffs:
+            with closing(self.connect()) as db:
+                for raw, in db.execute("SELECT payload FROM markets WHERE observed_at < ?", (max(cutoffs.values()),)):
+                    add(json.loads(raw))
+                for gid, tip in cutoffs.items():
+                    for raw, in db.execute("""
+                        SELECT payload FROM boards JOIN (
+                            SELECT game_id,book,max(received) received FROM boards
+                            WHERE game_id=? AND received<? GROUP BY game_id,book
+                        ) USING(game_id,book,received)""", (gid, tip)):
+                        for row in json.loads(raw):
+                            add(row)
+        return latest
+
     def latest_nba_game(self, game_id):
         with closing(self.connect()) as db:
             row = db.execute(

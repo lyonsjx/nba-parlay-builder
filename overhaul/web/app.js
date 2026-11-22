@@ -114,6 +114,9 @@ function showView(name) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+  document.body.classList.toggle("examining-player", name === "research");
+  if (name === "research" && state) PropView.open();
+  else PropView.leave();
 }
 document
   .querySelectorAll("[data-view]")
@@ -167,6 +170,7 @@ function updatePlayer() {
   $("#shot-type").value = "all";
   $("#minutes-label").textContent = "Use historical role";
   const player = currentPlayer();
+  PropView.playerChanged(player);
   const role = /^(G|PG|SG|Guard)(-|$)/i.test(player?.position || "")
     ? "guard"
     : /^(F|PF|SF|Forward)(-|$)/i.test(player?.position || "")
@@ -227,7 +231,8 @@ function renderState() {
     : "";
   $("#games").replaceChildren(
     ...state.games.map((g) => {
-      const item = document.createElement("div"),
+      const member = state.players.find((p) => p.game_id === g.id);
+      const item = document.createElement(member ? "button" : "div"),
         title = document.createElement("strong"),
         time = document.createElement("span");
       title.textContent = `${g.away} @ ${g.home}`;
@@ -242,6 +247,10 @@ function renderState() {
                 timeZone: "America/Toronto",
               }) + " ET";
       item.append(title, time);
+      if (member) {
+        item.type = "button";
+        item.addEventListener("click", () => PropView.choose(member));
+      }
       return item;
     }),
   );
@@ -906,6 +915,7 @@ request("/api/state")
   .then((value) => {
     state = value;
     renderState();
+    PropView.start();
   })
   .catch((error) => {
     $("#notice").classList.add("error");

@@ -5,9 +5,11 @@ import json
 import re
 import tempfile
 from datetime import UTC, date, datetime
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
 from .application import Application
@@ -15,6 +17,21 @@ from .demo import demo_bundle
 from .store import Store
 
 WEB = Path(__file__).resolve().parent.parent / "web"
+
+
+@lru_cache(maxsize=128)
+def nba_image(kind, nba_id):
+    path, mime = (
+        (f"headshots/nba/latest/260x190/{nba_id}.png", "image/png") if kind == "headshots"
+        else (f"logos/nba/{nba_id}/primary/L/logo.svg", "image/svg+xml")
+    )
+    with urlopen("https://cdn.nba.com/" + path, timeout=4) as response:
+        if response.headers.get_content_type() != mime:
+            raise ValueError("Unexpected image format")
+        data = response.read(512001)
+    if len(data) > 512000:
+        raise ValueError("Image exceeds size limit")
+    return mime, data
 
 
 def tailscale_origin(value):
@@ -51,6 +68,22 @@ def handler_for(store: Store, book=None, *, served_origin=None):
 
         def do_GET(self):
             path = urlsplit(self.path).path
+            asset = re.fullmatch(r"/nba-media/(headshots|teams)/([0-9]{1,10})", path)
+            if asset:
+                try:
+                    mime, data = nba_image(*asset.groups())
+                except (OSError, ValueError):
+                    self.respond({"error": "NBA image unavailable"}, 404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "private, max-age=86400")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path == "/api/refresh":
                 self.respond(refresh.state())
                 return
@@ -67,6 +100,8 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             paths = {
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
+                "/player.js": ("player.js", "text/javascript"),
+                "/player.css": ("player.css", "text/css"),
                 "/style.css": ("style.css", "text/css"),
             }
             if path not in paths:

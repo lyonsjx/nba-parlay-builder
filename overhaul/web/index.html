@@ -7,6 +7,7 @@
     <link rel="icon" href="data:," />
     <title>Courtside — Daily props</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/player.css" />
   </head>
   <body>
     <div class="shell">
@@ -68,24 +69,46 @@
           <div id="market-table" class="table-wrap"></div>
         </section>
         <section id="research" class="view" hidden>
-          <div class="page-title compact">
-            <div>
-              <p class="eyebrow">PLAYER RESEARCH</p>
-              <h1>What changes their role?</h1>
+          <div id="prop-workspace">
+            <div class="pv-toolbar">
+              <button type="button" id="pv-back" aria-label="Back to daily slate">‹ <span>Slate</span></button>
+              <details id="pv-picker"><summary>Change player</summary><div class="player-search">
+                <label>Find a player or team<input type="search" id="player-query" placeholder="Name or team" /></label>
+                <label>Player<select id="player" name="player"></select></label>
+              </div></details>
+              <button id="pv-share" aria-label="Share player view" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg></button>
             </div>
-            <p class="intro">
-              Compare opportunity, minutes and outcomes with the selected teammates out.
-            </p>
+            <div class="pv-stats" aria-label="Player prop">
+              <button data-stat="points">Points</button><button data-stat="assists">Assists</button>
+              <button data-stat="rebounds">Rebounds</button><button data-stat="threes">Threes</button>
+              <button data-stat="points_assists">Pts + Ast</button>
+            </div>
+            <div class="pv-tabs" aria-label="Research view">
+              <button data-pane="graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M8 15V9m5 6V5m5 10v-4"/></svg>Graph</button>
+              <button data-pane="shooting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM8 4v3a4 4 0 0 0 8 0V4M3 10a10 10 0 0 0 18 0"/></svg>Shooting</button>
+              <button data-pane="similar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/></svg>Similar</button>
+            </div>
+            <article class="pv-card" aria-labelledby="pv-name">
+              <div class="pv-identity"><div id="pv-portrait"></div><div class="pv-person"><div id="pv-club"></div>
+                <h1 id="pv-name">Player research</h1><div id="pv-quote"></div></div></div>
+              <div id="pv-body" aria-live="polite"></div>
+            </article>
+            <section class="pv-filters"><h2>Filters</h2>
+              <div class="pv-filter-grid"><label>Competition<select id="pv-phase"><option>All games</option><option>Regular Season</option><option>Playoffs</option><option value="PlayIn">Play-in</option></select></label>
+              <label>Graph sample<select id="pv-window"><option value="5">Last 5 games</option><option value="10" selected>Last 10 games</option><option value="20">Last 20 games</option><option value="0">Full season</option></select></label></div>
+              <details id="pv-absence"><summary>Teammates out <span id="pv-absence-count"></span></summary><div class="checks" id="pv-out-list"></div></details>
+            </section>
+            <aside id="pv-rail" aria-label="Players in this matchup"></aside>
+            <dialog id="pv-line-dialog" aria-labelledby="pv-line-title"><form id="pv-line-form">
+              <h2 id="pv-line-title">Comparison line</h2><p>Use a saved sportsbook line or enter a reference for this chart.</p>
+              <label>Line source<select id="pv-source"></select></label>
+              <label id="pv-custom-label">Reference line<input type="number" min="0" step="0.5" id="pv-custom" inputmode="decimal" /></label>
+              <label>Selection<select id="pv-side"><option value="over">Over</option><option value="under">Under</option></select></label>
+              <div class="pv-actions"><button type="button" id="pv-cancel">Cancel</button><button class="pv-confirm">Apply</button></div>
+            </form></dialog>
           </div>
+          <details id="pv-advanced" class="panel"><summary>Detailed research &amp; price entry</summary>
           <form id="research-form" class="research-controls">
-            <div class="player-search">
-              <label
-                >Find a player or team<input
-                  type="search"
-                  id="player-query"
-                  placeholder="Name or team" /></label
-              ><label>Player<select id="player" name="player"></select></label>
-            </div>
             <fieldset>
               <legend>Teammates out for the full game</legend>
               <div id="teammates" class="checks"></div>
@@ -358,6 +381,7 @@
             <div id="shot-profile" class="table-wrap"></div>
             <p id="coverage" class="footnote"></p>
           </div>
+        </details>
         </section>
         <section id="validation" class="view" hidden>
           <div class="page-title compact">
@@ -402,6 +426,7 @@
       </main>
       <footer>Courtside · NBA player research<span>No bets are placed by this workspace.</span></footer>
     </div>
+    <script src="/player.js" defer></script>
     <script src="/app.js" defer></script>
   </body>
 </html>
