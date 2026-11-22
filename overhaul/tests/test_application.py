@@ -1,7 +1,12 @@
 import tempfile
 import unittest
+from argparse import ArgumentTypeError
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
+from courtside.__main__ import handler_for, tailscale_origin
 from courtside.application import Application
 from courtside.assists import AssistedShot, assist_destinations
 from courtside.demo import demo_bundle
@@ -23,6 +28,31 @@ class ApplicationTests(unittest.TestCase):
         state = Application(self.store, NOW).state()
         self.assertEqual(state["card"]["status"], "no_qualifying_selection")
         self.assertEqual(state["data_kind"], "empty")
+
+    def test_browser_can_submit_through_only_the_configured_tailnet_origin(self):
+        origin = tailscale_origin("https://preview.example.ts.net:9443/")
+        self.assertEqual(tailscale_origin("https://preview.example.ts.net:443"), "https://preview.example.ts.net")
+        for bad in ("http://preview.example.ts.net", "https://preview.example.ts.net.evil.test",
+                    "https://user@preview.example.ts.net", "https://preview.example.ts.net/research"):
+            with self.subTest(bad=bad), self.assertRaises(ArgumentTypeError):
+                tailscale_origin(bad)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(self.store, served_origin=origin)) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                for request_origin, expected in (
+                    (origin, 200), ("https://other.example.ts.net:9443", 403),
+                    ("https://preview.example.ts.net", 403),
+                ):
+                    conn = HTTPConnection(*server.server_address, timeout=3)
+                    try:
+                        conn.request("POST", "/api/paper-card", "{}", {
+                            "Content-Type": "application/json", "Origin": request_origin,
+                        })
+                        self.assertEqual(conn.getresponse().status, expected)
+                    finally:
+                        conn.close()
+            finally:
+                server.shutdown()
 
     def test_demo_end_to_end_absences_minutes_and_no_promotion(self):
         self.store.import_bundle(demo_bundle(NOW))

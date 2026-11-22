@@ -2,6 +2,8 @@
 
 Open the local workspace with `./start.command` at the repository root. It serves the overhaul at `http://127.0.0.1:8777`. The archive tag `archive/retired-20261111` preserves the retired system. This branch reuses its NBA schedule and roster normalization and exact sportsbook identity matching.
 
+The private hoxbox preview is available [on Tailscale](https://hoxbox.tail2f7cb5.ts.net:9443/). The preview has its own database. When running the app behind Tailscale Serve, pass its exact HTTPS address with `--tailscale-origin` so browser forms and player research can submit through the proxy.
+
 ## Use the workspace
 
 - **Daily card** lists the Toronto-date slate. **Refresh NBA slate and injuries** updates the schedule, current rosters, recent finals, tracking and the official injury report. The first refresh includes a week of history. Later refreshes include the preceding day so finished games can be graded.

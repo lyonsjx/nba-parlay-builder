@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import tempfile
 from datetime import UTC, date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +17,20 @@ from .store import Store
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 
-def handler_for(store: Store, book=None):
+def tailscale_origin(value):
+    parsed = urlsplit(value)
+    if (
+        parsed.scheme != "https"
+        or not re.fullmatch(r"(?:[a-z0-9-]+\.)+ts\.net(?::[0-9]+)?", parsed.netloc)
+        or parsed.path not in ("", "/")
+        or parsed.query or parsed.fragment
+    ):
+        raise argparse.ArgumentTypeError("Use the HTTPS origin of the Tailscale Serve address")
+    port = parsed.port
+    return f"https://{parsed.hostname}" + (f":{port}" if port is not None and port != 443 else "")
+
+
+def handler_for(store: Store, book=None, *, served_origin=None):
     from .refresh import Refresh
 
     refresh = Refresh(store, book)
@@ -81,6 +95,7 @@ def handler_for(store: Store, book=None):
             if origin and origin not in (
                 f"http://127.0.0.1:{self.server.server_port}",
                 f"http://localhost:{self.server.server_port}",
+                served_origin,
             ):
                 self.respond({"error": "Cross-origin requests are not allowed"}, 403)
                 return
@@ -166,6 +181,10 @@ def main():
         help="Run a foreground localhost preview, never a background service",
     )
     parser.add_argument("--port", type=int, default=8777)
+    parser.add_argument(
+        "--tailscale-origin", type=tailscale_origin,
+        help="Exact private HTTPS origin allowed to submit browser requests through Tailscale Serve",
+    )
     args = parser.parse_args()
     if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries):
         parser.error("Demo and observed imports must be separate")
@@ -237,7 +256,10 @@ def main():
         if not args.serve:
             print(json.dumps(store.status(), indent=2))
             return
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_for(store, args.odds_book))
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", args.port),
+            handler_for(store, args.odds_book, served_origin=args.tailscale_origin),
+        )
         print(f"Local preview: http://127.0.0.1:{args.port}", flush=True)
         try:
             server.serve_forever()
