@@ -41,6 +41,16 @@ class Refresh:
                 result["warnings"].append(
                     f"Tracking incomplete for {len(report['tracking_warnings'])} games"
                 )
+            passing = report.get("passing", {})
+            if passing.get("unmatched_games"):
+                result["warnings"].append(
+                    f"NBA potential assists available for {passing['matched']} of "
+                    f"{passing['appearances']} checked player appearances"
+                )
+            if passing.get("warnings"):
+                result["warnings"].append(
+                    f"{len(passing['warnings'])} NBA passing import warnings"
+                )
             for name, call in [
                 ("Injury report", lambda: sync_report(self.store)),
                 ("Sportsbook", lambda: sync_odds(self.store, today, self.book)),

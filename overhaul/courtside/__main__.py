@@ -131,6 +131,11 @@ def main():
         help="Import a public NBA slate and final box scores",
     )
     parser.add_argument(
+        "--sync-passing",
+        action="store_true",
+        help="Backfill or recheck NBA potential assists for all loaded final games",
+    )
+    parser.add_argument(
         "--injuries",
         action="store_true",
         help="Fetch the latest official NBA injury report for the loaded upcoming games",
@@ -154,7 +159,7 @@ def main():
     )
     parser.add_argument("--port", type=int, default=8777)
     args = parser.parse_args()
-    if args.demo and (args.import_bundle or args.sync_nba or args.injuries):
+    if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.injuries):
         parser.error("Demo and observed imports must be separate")
     if args.odds_book and (args.demo or not (args.serve or args.sync_nba)):
         parser.error("--odds-book requires an observed --serve or --sync-nba workspace")
@@ -179,6 +184,13 @@ def main():
             store.import_bundle(demo_bundle(datetime.now(timezone.utc).isoformat()))
         if args.import_bundle:
             print(json.dumps(store.import_bundle(json.loads(args.import_bundle.read_text()))))
+        if args.sync_passing:
+            from .passing import sync_passing
+
+            passing = sync_passing(store)
+            print(json.dumps(passing, indent=2), flush=True)
+            if passing["warnings"] and not args.serve:
+                raise SystemExit(1)
         if args.injuries:
             from .injuries import sync_report
 

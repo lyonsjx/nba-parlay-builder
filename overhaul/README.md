@@ -30,6 +30,8 @@ The PDF reader dependency enables official injury reports. Schedule, historical 
 ```sh
 # One NBA date, optionally including up to 31 preceding days
 .venv/bin/python -m courtside --sync-nba 2026-11-21 --history-days 14
+# Backfill or retry potential assists for every loaded final
+.venv/bin/python -m courtside --sync-passing
 .venv/bin/python -m courtside --injuries
 # Evaluate appearances in an inclusive date window after importing earlier games
 .venv/bin/python -m courtside --evaluate-history 2026-11-15 2026-11-20
@@ -58,5 +60,7 @@ Use `--import-bundle PATH` for schema version 1 JSON containing `synthetic` and 
 node --check web/app.js
 .venv/bin/python -m courtside --demo --serve
 ```
+
+Player research includes potential assists per game and per 36 minutes for each teammate-availability split. NBA refreshes match one-game passing totals by Eastern game date, season, team, player and credited assists. When a player is listed under a different team, the importer checks the NBA query for the team he played for and verifies his minutes. The backfill preserves earlier snapshots and reports appearances without a verified measurement. [NBA passing dashboard](https://www.nba.com/stats/players/passing)
 
 The demo uses an automatically removed temporary database. Store, pricing, scenario, correlation, ingestion, revision, identity, settlement and application tests run offline.

@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 
 from .domain import utc
 from .importers import nba_game_log
+from .passing import read_passing, sync_passing
 
 # Reuse the archive's pure normalization modules. Never import its server or collectors.
 ARCHIVE = Path(__file__).resolve().parents[2]
@@ -258,7 +259,7 @@ def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
     return game, rows, shots, seen
 
 
-def sync(store, day, history_days, read=page, tracking=True):
+def sync(store, day, history_days, read=page, tracking=True, passing_read=read_passing):
     if not 0 <= history_days <= 31:
         raise ValueError("Choose 0 to 31 history days per run")
     report = {"days": 0, "games_seen": 0, "saved": 0, "unchanged": 0, "failures": []}
@@ -283,4 +284,6 @@ def sync(store, day, history_days, read=page, tracking=True):
                 report["saved" if changed else "unchanged"] += 1
             except Exception as error:
                 report["failures"].append({"game": game["id"], "reason": str(error)})
+    if tracking:
+        report["passing"] = sync_passing(store, day - timedelta(days=history_days), day, passing_read)
     return report

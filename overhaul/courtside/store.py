@@ -214,14 +214,21 @@ class Store:
                 for row in json.loads(blob)
             ]
 
-    def save_nba_game(self, game, logs, shots, received):
+    def latest_nba_game(self, game_id):
+        with closing(self.connect()) as db:
+            row = db.execute(
+                "SELECT context,logs,shots,received FROM nba_games WHERE id=? ORDER BY received DESC LIMIT 1",
+                (game_id,),
+            ).fetchone()
+        if row is None:
+            raise ValueError("No saved NBA game")
+        return json.loads(row[0]), json.loads(row[1]), json.loads(row[2]), row[3]
+
+    def save_nba_game(self, game, logs, shots, received, *, expected_previous=None):
         received = utc(received).isoformat()
         # Arrival time is stored once for the entire verified snapshot.
         logs = [{k: v for k, v in row.items() if k != "available_at"} for row in logs]
-        parts = [
-            json.dumps(value, sort_keys=True, separators=(",", ":")) for value in (game, logs, shots)
-        ]
-        digest = hashlib.sha256("\n".join(parts).encode()).hexdigest()
+        game = dict(game)
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
@@ -229,15 +236,28 @@ class Store:
                 raise ValueError("Use a separate database for observed NBA data")
             db.execute("INSERT OR IGNORE INTO metadata VALUES ('data_kind','observed')")
             last = db.execute(
-                "SELECT received,digest FROM nba_games WHERE id=? ORDER BY received DESC LIMIT 1",
+                "SELECT received,digest,context,logs FROM nba_games WHERE id=? ORDER BY received DESC LIMIT 1",
                 (game["id"],),
             ).fetchone()
+            if expected_previous is not None and (not last or last[0] != expected_previous):
+                raise ValueError("NBA box changed during passing import; retry the game")
+            if last and expected_previous is None and game.get("status") == 3:
+                from .passing import retain_passing
+
+                previous = json.loads(last[2])
+                if previous.get("passing_source"):
+                    retain_passing(game, logs, previous, json.loads(last[3]))
+            parts = [
+                json.dumps(value, sort_keys=True, separators=(",", ":")) for value in (game, logs, shots)
+            ]
+            digest = hashlib.sha256("\n".join(parts).encode()).hexdigest()
             if last and last[1] == digest:
                 return False
             if last and last[0] >= received:
                 raise ValueError("NBA snapshot conflicts with a newer or simultaneous observation")
             db.execute(
-                "INSERT INTO nba_games VALUES (?,?,?,?,?,?)", (game["id"], received, digest, *parts)
+                "INSERT INTO nba_games VALUES (?,?,?,?,?,?)",
+                (game["id"], received, digest, *parts),
             )
         return True
 
