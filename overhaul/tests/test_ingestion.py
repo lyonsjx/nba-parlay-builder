@@ -3,19 +3,20 @@ import unittest
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from test_core import NOW, POLICY, START, log, market, projection, quote
+
 from courtside.application import Application
 from courtside.domain import Leg, Scenario
 from courtside.entry import record
 from courtside.injuries import parse_report
-from courtside.nba import members
+from courtside.matchup_trial import empty_bins, zone_deltas
+from courtside.nba import game_shots, members, season_roster
 from courtside.odds import parse_board
-from courtside.matchup_trial import zone_deltas, empty_bins
-from courtside.pricing import correlation_grid
 from courtside.paper import evidence
+from courtside.pricing import correlation_grid
 from courtside.profile import profile
 from courtside.scenarios import eligible_history
 from courtside.store import Store
-from test_core import NOW, START, log, market, projection, quote, POLICY
 
 
 def game():
@@ -135,6 +136,147 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(view["attempts"], 1)
         self.assertEqual(view["classified"]["offense"], 1)
         self.assertEqual(view["all_attempts"]["offense"], 2)
+
+    def test_guard_roster_uses_same_team_and_season(self):
+        team = {"id": "1", "slug": "test"}
+        row = {"PLAYER_ID": 20, "PLAYER": "Bench Guard", "POSITION": "G-F", "TeamID": 1, "SEASON": 2026}
+        data = {
+            "team": {
+                "id": 1,
+                "roster": [
+                    row,
+                    {**row, "PLAYER_ID": 21, "TeamID": 2},
+                    {**row, "PLAYER_ID": 22, "SEASON": 2025},
+                ],
+            }
+        }
+        roster = season_roster(team, "2026-27", lambda path: data)
+        self.assertEqual([(p["id"], p["position"]) for p in roster], [("20", "G-F")])
+        with self.assertRaisesRegex(ValueError, "team mismatch"):
+            season_roster({**team, "id": "8"}, "2026-27", lambda path: data)
+
+    def test_first_game_guard_pullup_mix_uses_opportunities_and_matching_peers(self):
+        earlier = dict(
+            self.g,
+            id="earlier",
+            status=3,
+            startsAt="2026-11-19T23:00:00Z",
+            positions={"team-A": {"A": "G", "B": "F"}, "other": {"C": "G"}},
+            roster_positions={"team-A": {"B": "G-F"}},
+        )
+        actions = [
+            {
+                "actionNumber": i,
+                "isFieldGoal": 1,
+                "shotValue": 2,
+                "shotResult": result,
+                "subType": style,
+                "teamId": tid,
+                "personId": pid,
+                "xLegacy": x,
+                "yLegacy": y,
+            }
+            for i, (tid, pid, style, result, x, y) in enumerate(
+                [
+                    ("team-A", "A", "Pullup Jump Shot", "Made", 120, 100),
+                    ("team-A", "A", "Running Pull-Up Jump Shot", "Missed", 120, 100),
+                    ("team-A", "A", "Jump Shot", "Made", 120, 100),
+                    ("team-A", "A", "Layup", "Made", 5, 8),
+                    ("team-A", "A", None, "Made", 120, 100),
+                    ("team-A", "A", "Pullup Jump Shot", "Made", None, None),
+                    ("team-A", "B", "Driving Layup Shot", "Missed", 5, 8),
+                    ("other", "C", "Jump Shot", "Missed", 120, 100),
+                ]
+            )
+        ]
+        shots = game_shots(
+            {"gameId": "earlier", "actions": actions}, earlier, {"team-A": {}, "other": {}}
+        )
+        earlier["rosters"] = {
+            **earlier["rosters"],
+            "team-A": {**earlier["rosters"]["team-A"], "unknown": "Unlisted Position"},
+        }
+        unknown = dict(shots[0], shooter="unknown", event_id="u")
+        self.store.save_nba_game(earlier, [], [*shots, unknown], NOW)
+        # A position at the other end of the court and a generic jump shot cannot identify a pull-up.
+        args = {
+            "game_id": "game-A",
+            "player_id": "A",
+            "team_id": "team-A",
+            "shot_type": "pbp_pull_up",
+            "shooters": "guards",
+        }
+        result = self.app.research(args)
+        self.assertIsNone(result["projection"])
+        m = result["matchup"]
+        mid = next(z for z in m["zones"] if z["zone"] == "mid_range")
+        self.assertEqual((mid["player"]["share"], mid["player"]["fg_pct"]), (2 / 4, 1 / 2))
+        self.assertEqual(mid["player"]["games_above_reference"], 1)
+        self.assertEqual(mid["player"]["reference"]["share"], 0)
+        self.assertEqual((m["player_games"], m["opponent_games"]), (1, 1))
+        self.assertEqual(mid["defense"]["share"], 2 / 5)
+        self.assertEqual(mid["all_types_allowed"]["share"], 4 / 6)
+        self.assertEqual(m["unknown_position_attempts"]["defense"], 1)
+        self.assertEqual(
+            m["samples"]["defense"], {"attempts": 7, "measured": 6, "located": 5, "games": 1}
+        )
+        self.assertEqual(m["unlocated"], 1)
+        empty = self.app.research(dict(args, absent_teammates=["B"]))["matchup"]
+        self.assertEqual(empty["samples"]["player"]["located"], 0)
+        self.assertEqual(empty["samples"]["defense"], m["samples"]["defense"])
+        hist = self.app.research(dict(args, game_id="history:team-A"))["matchup"]
+        self.assertIsNone(hist["opponent"])
+        self.assertEqual(hist["samples"]["player"], m["samples"]["player"])
+
+    def test_legacy_games_and_later_revision_do_not_create_observed_style_zeros(self):
+        g = dict(self.g, id="past", status=3, startsAt="2026-11-19T23:00:00Z")
+        row = {
+            "team": "team-A",
+            "shooter": "A",
+            "event_id": "1",
+            "made": True,
+            "zone": "mid_range",
+            "passer": None,
+        }
+        self.store.save_nba_game(g, [], [row], NOW)
+        later = "2026-11-21T18:05:00Z"
+        self.store.save_nba_game(g, [], [dict(row, subtype="Jump Shot")], later)
+        for bad in [
+            dict(g, id="other-season", season="2025-26"),
+            dict(g, id="future-final", startsAt=START),
+        ]:
+            self.store.save_nba_game(bad, [], [dict(row, subtype="Pullup Jump Shot")], NOW)
+        args = {"game_id": "game-A", "player_id": "A", "team_id": "team-A"}
+
+        def mid(app, **options):
+            view = app.research(dict(args, **options))["matchup"]
+            return next(z["player"] for z in view["zones"] if z["zone"] == "mid_range")
+
+        self.assertEqual(mid(self.app)["share"], 1)
+        self.assertIsNone(mid(self.app, shot_type="pbp_pull_up")["share"])
+        self.assertIsNone(mid(self.app, shot_type="all")["reference"]["share"])
+        self.assertEqual(mid(Application(self.store, later), shot_type="pbp_pull_up")["share"], 0)
+        self.assertIsNone(mid(Application(self.store, later), shot_type="catch_and_shoot")["share"])
+
+    def test_three_appearance_paper_card_keeps_live_gate_and_price_freshness(self):
+        m = market(line=0.5)
+        self.store.import_bundle(
+            {"schema_version": 1, "markets": [asdict(m)], "logs": [asdict(log(i)) for i in (1, 2)]}
+        )
+        self.assertEqual(self.app.paper_card()["singles"], [])
+        self.store.import_bundle({"schema_version": 1, "logs": [asdict(log(3))]})
+        early = self.app.paper_card()["singles"][0]
+        self.assertEqual(early["evidence"]["games"], 3)
+        self.assertLess(early["evidence"]["effective_games"], 20)
+        self.assertFalse(self.app.state()["card"]["singles"])
+        approved_small = replace(projection(), evidence=early["evidence"])
+        self.assertEqual(
+            Application(self.store, NOW, [approved_small], POLICY).state()["card"]["exclusions"][0][
+                "reason"
+            ],
+            "insufficient_independent_history",
+        )
+        self.assertFalse(Application(self.store, "2026-11-21T18:17:00Z").paper_card()["singles"])
 
     def test_prices_and_exact_pair_can_be_entered_then_repriced(self):
         args = dict(

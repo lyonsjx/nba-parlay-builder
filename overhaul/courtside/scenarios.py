@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from statistics import mean
 
-from .domain import GameLog, Scenario, STATS, utc
+from .domain import STATS, GameLog, Scenario, utc
 
 TRACKING = ("touches", "potential_assists", "rebound_chances")
 METRICS = ("minutes", *STATS, "two_attempts", "three_attempts", "ft_attempts", *TRACKING)
@@ -67,7 +67,10 @@ def summarize(rows: list[GameLog]) -> dict:
 
 
 def compare_scenario(logs: list[GameLog], scenario: Scenario, as_of: str) -> dict:
-    groups = split_history(logs, scenario, as_of)
+    return summarize_scenario(split_history(logs, scenario, as_of), scenario, as_of)
+
+
+def summarize_scenario(groups: dict[str, list[GameLog]], scenario: Scenario, as_of: str) -> dict:
     return {
         "scenario": asdict(scenario),
         "as_of": as_of,

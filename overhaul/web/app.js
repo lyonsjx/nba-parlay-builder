@@ -16,7 +16,8 @@ const labels = {
 let state,
   selectedMinutes = null,
   activeRequest = 0,
-  scenarioTimer;
+  scenarioTimer,
+  currentMatchup;
 const escapeHtml = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -147,6 +148,7 @@ function updatePlayer() {
   $("#shot-type").value = "all";
   $("#minutes-label").textContent = "Use historical role";
   const player = currentPlayer();
+  $("#shooter-group").value = /^(G|PG|SG|Guard)(-|$)/i.test(player?.position || "") ? "guards" : "all";
   $("#teammates").replaceChildren();
   $("#run-research").disabled = !player;
   if (!player) {
@@ -290,6 +292,59 @@ function scenarioChanged() {
   }, 350);
 }
 $("#shot-type").addEventListener("change", scenarioChanged);
+$("#shooter-group").addEventListener("change", scenarioChanged);
+$("#focus-zone").addEventListener("change", renderShotFocus);
+
+function renderShotFocus() {
+  const panel = $("#zone-summary");
+  panel.replaceChildren();
+  const m = currentMatchup;
+  if (!m) return;
+  const zone = m.zones.find((z) => z.zone === $("#focus-zone").value);
+  const cohort = m.shooters === "guards" ? "guards" : "shooters";
+  const groups = [["player", currentPlayer().name, `other ${cohort}`]];
+  if (m.opponent)
+    groups.push(["defense", `${m.opponent} against ${cohort}`, `${cohort} against other defenses`]);
+  for (const [key, name, comparison] of groups) {
+    const measured = zone[key],
+      peer = measured.reference,
+      sample = m.samples[key];
+    const line = document.createElement("p");
+    const title = document.createElement("strong");
+    title.textContent = name;
+    line.append(title);
+    if (sample.located) {
+      line.append(
+        ` · ${measured.attempts}/${sample.located} located attempts (${pct(measured.share)}).`,
+      );
+      if (measured.attempts) {
+        const games = measured.games_with_attempt;
+        line.append(
+          ` Made ${measured.made}/${measured.attempts} (${pct(measured.fg_pct)}) across ${games} ${games === 1 ? "game" : "games"}.`,
+        );
+      }
+      if (peer.share != null) {
+        const finish = peer.attempts
+          ? `, with ${peer.made}/${peer.attempts} made (${pct(peer.fg_pct)})`
+          : "";
+        line.append(
+          ` For ${comparison}, the share was ${pct(peer.share)}${finish}. Above that share in ${measured.games_above_reference} of ${sample.games} measured games.`,
+        );
+      } else line.append(" League comparison unavailable.");
+    } else line.append(" · No located attempts with the selected coverage.");
+    panel.append(line);
+  }
+  const all = zone.all_types_allowed;
+  if (all?.share != null) {
+    const line = document.createElement("p");
+    const comparison =
+      all.reference.share == null
+        ? ""
+        : `, compared with ${pct(all.reference.share)} against other defenses`;
+    line.textContent = `Across all shot types in this zone, ${cohort} took ${all.attempts}/${m.samples.all_allowed.located} located shots (${pct(all.share)}) against ${m.opponent}${comparison}.`;
+    panel.append(line);
+  }
+}
 $("#player").addEventListener("change", updatePlayer);
 $("#teammates").addEventListener("change", scenarioChanged);
 $("#minutes").addEventListener("input", (event) => {
@@ -323,6 +378,7 @@ $("#research-form").addEventListener("submit", async (event) => {
         ),
         projected_minutes: selectedMinutes,
         shot_type: $("#shot-type").value,
+        shooters: $("#shooter-group").value,
       }),
     });
     if (id !== activeRequest) return;
@@ -331,14 +387,16 @@ $("#research-form").addEventListener("submit", async (event) => {
     const left = hasAbsences ? groups.with : groups.all,
       right = hasAbsences ? groups.without : null;
     $("#comparison-sample").textContent = hasAbsences
-      ? `${left.games} with · ${right.games} without · ${groups.other_or_unknown.games} other/unknown`
-      : `${left.games} historical games`;
+      ? `${left.games} with (${num(left.minutes)} min) · ${right.games} without (${num(right.minutes)} min) · ${groups.other_or_unknown.games} other/unknown`
+      : `${left.games} appearances · ${num(left.minutes)} total minutes`;
     const metrics = [
       "minutes",
       "points",
       "rebounds",
       "assists",
+      "two_attempts",
       "three_attempts",
+      "ft_attempts",
       "potential_assists",
       "rebound_chances",
       "touches",
@@ -348,7 +406,7 @@ $("#research-form").addEventListener("submit", async (event) => {
         "Metric",
         hasAbsences ? "With / game" : "All / game",
         hasAbsences ? "Without / game" : "Scenario",
-        "With / 36",
+        hasAbsences ? "With / 36" : "All / 36",
         "Without / 36",
       ],
       metrics.map((metric) => [
@@ -385,37 +443,74 @@ $("#research-form").addEventListener("submit", async (event) => {
     renderCorrelations(result.correlations);
     const matchup = result.matchup,
       zoneName = (value) => (value || "Unknown zone").replaceAll("_", " ");
+    currentMatchup = matchup;
+    renderShotFocus();
     $("#shot-sample").textContent = matchup
-      ? `${matchup.player_games} player games · ${matchup.opponent_games} opponent games`
+      ? [
+          matchup.season,
+          hasAbsences ? "Player with selected teammates out" : "All lineups",
+          matchup.player_games + " measured player games",
+          matchup.opponent ? matchup.opponent_games + " measured defense games" : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
       : "";
-    $("#shot-profile").innerHTML =
-      matchup && (matchup.shot_type === "all" || matchup.attempts || matchup.allowed)
-        ? table(
-            [
-              "Estimated zone",
-              "Player FGM / FGA",
-              "Player shot share",
-              matchup.opponent + " allowed share",
-              "Allowed FGM / FGA",
-            ],
-            matchup.zones.map((z) => [
-              zoneName(z.zone),
-              `${z.made} / ${z.attempts}`,
-              pct(matchup.attempts ? z.attempts / matchup.attempts : null),
-              pct(matchup.allowed ? z.allowed / matchup.allowed : null),
-              `${z.allowed_made} / ${z.allowed}`,
-            ]),
-          )
-        : "No matched attempts for this shot type in the loaded evidence.";
+    $("#shot-profile").innerHTML = matchup
+      ? table(
+          [
+            "Zone",
+            "Player share",
+            "Player makes / attempts",
+            ...(matchup.opponent
+              ? [matchup.opponent + " allowed share", "Allowed makes / attempts"]
+              : []),
+          ],
+          matchup.zones.map((z) => [
+            zoneName(z.zone),
+            pct(z.player.share),
+            matchup.samples.player.located ? z.made + " / " + z.attempts : "—",
+            ...(matchup.opponent
+              ? [
+                  pct(z.defense.share),
+                  matchup.samples.defense.located ? z.allowed_made + " / " + z.allowed : "—",
+                ]
+              : []),
+          ]),
+        )
+      : "Shot locations unavailable.";
     $("#assist-profile").innerHTML = matchup?.destinations.length
       ? table(
           ["Recipient", "Basket zone", "Assists"],
           matchup.destinations.map((d) => [escapeHtml(d.recipient), zoneName(d.zone), d.assists]),
         )
       : "No identified assisted baskets in this sample.";
-    $("#coverage").textContent = matchup
-      ? `Loaded games this season. Zones are estimated from shot coordinates. ${matchup.unlocated} player and ${matchup.unlocated_allowed} opponent attempts lack a zone. Assists use identified recipients. Shot type is classified for ${matchup.classified.offense || 0}/${matchup.all_attempts.offense || 0} player and ${matchup.classified.defense || 0}/${matchup.all_attempts.defense || 0} opponent attempts.`
-      : "";
+    if (matchup) {
+      const entries = [
+        ["Player", matchup.samples.player],
+        ["League peers", matchup.samples.player_peers],
+      ];
+      if (matchup.opponent)
+        entries.push(
+          [matchup.opponent + " defense", matchup.samples.defense],
+          ["Other defenses", matchup.samples.other_defenses],
+        );
+      const coverage = entries.map(([name, s]) => name + " " + s.located + "/" + s.attempts).join(" · ");
+      $("#coverage").textContent =
+        "Share uses all located attempts with the selected source coverage. " +
+        coverage +
+        ". " +
+        (matchup.shot_type === "pbp_pull_up"
+          ? "Pull-ups require an explicit NBA play-by-play subtype. "
+          : "") +
+        (matchup.shooters === "guards"
+          ? "Guards have a primary guard position on the roster or game box. Attempts with unknown position are excluded from comparisons (" +
+            (matchup.unknown_position_attempts.defense || 0) +
+            " against this opponent, " +
+            (matchup.unknown_position_attempts.league || 0) +
+            " league-wide). "
+          : "") +
+        "The player comparison excludes the selected player. Defensive comparisons use shots against other teams. Assist destinations include all shot types.";
+    } else $("#coverage").textContent = "";
     $("#research-result").hidden = false;
     $("#research-status").textContent =
       "Scenario updated. These estimates are experimental and do not populate the betting card.";
@@ -489,6 +584,7 @@ $("#paper").addEventListener("click", async () => {
         escapeHtml(p.market.book),
         Number(p.decimal_odds).toFixed(2),
         pct(p.expected_return_per_unit),
+        p.evidence.games + " / " + num(p.evidence.effective_games),
         slice
           ? `${leg(slice.secondary)} · ${slice.decimal_odds.toFixed(2)} · 0.25u`
           : "No qualifying quote",
@@ -496,7 +592,18 @@ $("#paper").addEventListener("click", async () => {
     });
     const reasons = [...new Set(card.exclusions.map((x) => x.reason.replaceAll("_", " ")))];
     $("#paper-result").innerHTML = rows.length
-      ? table(["Player", "Single", "Book", "Decimal price", "Model EV", "Same-player slice"], rows)
+      ? table(
+          [
+            "Player",
+            "Single",
+            "Book",
+            "Decimal price",
+            "Model EV",
+            "Games / effective",
+            "Same-player slice",
+          ],
+          rows,
+        )
       : escapeHtml(
           "No qualifying paper picks. " +
             (reasons.join(", ") || "Check price coverage and minimum edge."),

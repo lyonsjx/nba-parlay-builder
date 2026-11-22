@@ -55,8 +55,8 @@
           <details class="panel">
             <summary>Experimental card</summary>
             <p>
-              Rank the current prices using the research model. These projections are awaiting
-              validation.
+              Paper picks use fresh prices and at least three completed player appearances. A few games
+              can swing the estimated edge.
             </p>
             <button type="button" id="paper" class="primary">Run and save paper card</button>
             <div id="paper-result" class="table-wrap" role="status"></div>
@@ -174,17 +174,37 @@
             </div>
             <p id="model-sample" class="footnote"></p>
             <div class="section-heading">
-              <h2>Offensive profile × defense</h2>
+              <h2>Shot tendencies</h2>
               <span id="shot-sample"></span>
             </div>
             <label
               >Shot type
               <select id="shot-type">
                 <option value="all">All attempts</option>
-                <option value="catch_and_shoot">Catch and shoot</option>
-                <option value="pull_up">Pull-up</option>
+                <option value="catch_and_shoot">Catch and shoot (imported tracking)</option>
+                <option value="pbp_pull_up">Pull-up (NBA play-by-play)</option>
+                <option value="pull_up">Pull-up (imported tracking)</option>
               </select></label
             >
+            <label
+              >Compare against
+              <select id="shooter-group">
+                <option value="all">All shooters</option>
+                <option value="guards">Guards</option>
+              </select>
+            </label>
+            <label
+              >Focus zone
+              <select id="focus-zone">
+                <option value="mid_range">Midrange</option>
+                <option value="restricted_area">Restricted area</option>
+                <option value="paint">Paint outside the restricted area</option>
+                <option value="left_corner_three">Left corner three</option>
+                <option value="right_corner_three">Right corner three</option>
+                <option value="above_break_three">Above-the-break three</option>
+              </select>
+            </label>
+            <div id="zone-summary" aria-live="polite"></div>
             <div id="shot-profile" class="table-wrap"></div>
             <div class="section-heading"><h2>Where assists ended</h2></div>
             <div id="assist-profile" class="table-wrap"></div>

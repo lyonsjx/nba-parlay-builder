@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 from .domain import Leg, Market, Scenario, utc
 from .model import MODEL_VERSION, project
 from .pricing import correlation_grid, market_reference, single_summary
-from .scenarios import compare_scenario
 from .profile import profile
+from .scenarios import split_history, summarize_scenario
 from .store import Store
 from .strategy import SelectionPolicy, daily_card
 
@@ -87,6 +87,8 @@ class Application:
                         game_id=g["id"],
                         team_id=tid,
                         team=g[side]["abbreviation"],
+                        position=g.get("roster_positions", {}).get(tid, {}).get(pid)
+                        or g.get("positions", {}).get(tid, {}).get(pid),
                         teammates=teammates,
                         status=g["availability"].get(pid),
                         teammate_names=roster,
@@ -223,7 +225,7 @@ class Application:
             and market.game_id == payload["game_id"]
             and market.team_id == scenario.team_id
         ]
-        contexts, report = self.game_contexts()
+        contexts, _ = self.game_contexts()
         game = next((g for g in contexts if g["id"] == payload["game_id"]), None)
         matchup = None
         if game:
@@ -234,9 +236,6 @@ class Application:
                 raise ValueError("Player is listed inactive")
             if game["status"] != 1 or utc(game["startsAt"]) <= utc(self.as_of):
                 raise ValueError("This game has already started")
-            matchup = profile(
-                self.store, contexts, game, scenario, self.as_of, payload.get("shot_type", "all")
-            )
         elif payload["game_id"] == "history:" + scenario.team_id:
             roster = {
                 pid
@@ -249,7 +248,21 @@ class Application:
         elif not markets or min(utc(m.starts_at) for m in markets) <= utc(self.as_of):
             raise ValueError("No upcoming game for this player")
         logs = self.store.load("logs", self.as_of)
-        summary = compare_scenario(logs, scenario, self.as_of)
+        groups = split_history(logs, scenario, self.as_of)
+        summary = summarize_scenario(groups, scenario, self.as_of)
+        if game or payload["game_id"].startswith("history:"):
+            matchup = profile(
+                self.store,
+                contexts,
+                game,
+                scenario,
+                self.as_of,
+                payload.get("shot_type", "all"),
+                payload.get("shooters", "all"),
+                player_game_ids={row.game_id for row in groups["without"]}
+                if scenario.absent_teammates
+                else None,
+            )
         forecast = (
             project(logs, scenario, payload["game_id"], self.as_of)
             if not payload["game_id"].startswith("history:") and summary["groups"]["all"]["games"] >= 3

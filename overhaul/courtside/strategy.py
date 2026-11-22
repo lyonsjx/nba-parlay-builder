@@ -93,7 +93,10 @@ def daily_card(
             or (projection.model_version, projection.validation_id) not in policy.approved_models
         ):
             reason = "model_not_validated"
-        elif projection.evidence.get("effective_games", 0) < policy.minimum_effective_games:
+        elif (
+            not research_only
+            and projection.evidence.get("effective_games", 0) < policy.minimum_effective_games
+        ):
             reason = "insufficient_independent_history"
         if reason:
             exclusions.append({"market_id": market.id, "reason": reason})

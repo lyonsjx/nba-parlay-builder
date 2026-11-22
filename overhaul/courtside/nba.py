@@ -125,7 +125,13 @@ def game_shots(pbp, game, aliases):
         passer = next(iter(candidates)) if len(candidates) == 1 and shooter not in candidates else None
         event = str(a["actionNumber"])
         record = dict(
-            event_id=event, team=team, shooter=shooter, passer=passer, made=made, zone=shot_zone(a)
+            event_id=event,
+            team=team,
+            shooter=shooter,
+            passer=passer,
+            made=made,
+            zone=shot_zone(a),
+            subtype=a.get("subType") or None,
         )
         if event in records and record != records[event]:
             raise ValueError("Conflicting NBA play identifiers")
@@ -153,7 +159,21 @@ def load_tracking(game, path, read):
     return measurements
 
 
-def ingest_game(schedule_game, read=page, tracking=False):
+def season_roster(team, season, read):
+    tid = team["id"]
+    page_team = read(f"/team/{tid}/{team['slug']}")["team"]
+    if str(page_team["id"]) != tid:
+        raise ValueError("Roster team mismatch")
+    return normalize_roster(
+        [
+            row
+            for row in page_team["roster"]
+            if str(row["TeamID"]) == tid and str(row["SEASON"]) == season[:4]
+        ]
+    )
+
+
+def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
     game = dict(schedule_game)
     slug = "-vs-".join(game[s]["abbreviation"].lower() for s in ("away", "home"))
     path = f"/game/{slug}-{game['id']}/box-score"
@@ -167,23 +187,30 @@ def ingest_game(schedule_game, read=page, tracking=False):
     if utc(raw["gameTimeUTC"]) != utc(game["startsAt"]):
         raise ValueError("NBA schedule changed during import")
     game["source"], game["rosters"], game["inactive"] = BASE + path, {}, []
+    game["positions"], game["roster_positions"] = {}, {}
+    roster_cache = {} if roster_cache is None else roster_cache
     logs, aliases = [], {}
     for side in ("away", "home"):
         tid, team = game[side]["id"], raw[side + "Team"]
         game[side]["name"] = f"{team['teamCity']} {team['teamName']}".strip()
         names, statuses = members(team)
+        game["positions"][tid] = {
+            str(p["personId"]): p["position"] for p in team.get("players", []) if p.get("position")
+        }
+        roster_key = (tid, game["season"])
+        try:
+            if roster_key not in roster_cache:
+                roster_cache[roster_key] = season_roster(game[side], game["season"], read)
+            roster = roster_cache[roster_key]
+        except (OSError, KeyError, TypeError, ValueError):
+            if game["status"] == 1:
+                raise
+            roster = []
         if game["status"] == 1:
-            team_page = read(f"/team/{tid}/{game[side]['slug']}")["team"]
-            if str(team_page["id"]) != tid:
-                raise ValueError("Roster team mismatch")
-            roster = normalize_roster(
-                [
-                    p
-                    for p in team_page["roster"]
-                    if str(p["TeamID"]) == tid and str(p["SEASON"]) == game["season"][:4]
-                ]
-            )
             names.update({p["id"]: p["name"] for p in roster})
+        game["roster_positions"][tid] = {
+            p["id"]: p["position"] for p in roster if p["position"] and p["id"] in names
+        }
         game["rosters"][tid] = names
         game["inactive"].extend(pid for pid, status in statuses.items() if status == "out")
         aliases[tid] = {}
@@ -228,6 +255,7 @@ def sync(store, day, history_days, read=page, tracking=True):
     if not 0 <= history_days <= 31:
         raise ValueError("Choose 0 to 31 history days per run")
     report = {"days": 0, "games_seen": 0, "saved": 0, "unchanged": 0, "failures": []}
+    roster_cache = {}
     for offset in range(history_days, -1, -1):
         target = day - timedelta(days=offset)
         try:
@@ -239,7 +267,7 @@ def sync(store, day, history_days, read=page, tracking=True):
         for game in games:
             report["games_seen"] += 1
             try:
-                snapshot = ingest_game(game, read, tracking=tracking)
+                snapshot = ingest_game(game, read, tracking=tracking, roster_cache=roster_cache)
                 if warning := snapshot[0].get("tracking_warning"):
                     report.setdefault("tracking_warnings", []).append(
                         {"game": game["id"], "reason": warning}
