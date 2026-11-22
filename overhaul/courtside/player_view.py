@@ -6,7 +6,7 @@ from statistics import mean
 from .assists import assisted_baskets_by_team
 from .domain import utc
 from .passing import EASTERN, SEASON_TYPES
-from .scoring import primary_position
+from .scoring import complete_roster, primary_position
 from .shooting_feed import game_partition
 from .spatial import ZONES
 from .threes import chart_counts
@@ -35,11 +35,15 @@ def role_profile(rows):
     ]
 
 
-def located_events(events, chart, rows):
+def apply_chart_locations(events, chart):
     for shot in events:
         tagged = chart.get(str(shot["event_id"]))
         if tagged and tagged[:3] == [shot["team"], shot["shooter"], int(shot["made"])]:
             shot["zone"] = tagged[3]
+
+
+def located_events(events, chart, rows):
+    for shot in events:
         yield "shots", shot["team"], shot["shooter"], shot["zone"], 1
     for (tid, pid), bins in chart_counts(chart).items():
         row = rows.get((tid, pid))
@@ -58,9 +62,72 @@ def located_events(events, chart, rows):
                         yield "assists", team, passer, zone, n
 
 
+def points_by_zone(games, boxes, made_by_game, scenario, chosen_games, opponent):
+    """Pool a player's field-goal points and rank team defenses by points allowed per game."""
+    selected = scenario.team_id, scenario.player_id
+    player_points = Counter()
+    player_games = 0
+    allowed = defaultdict(Counter)
+    measured = Counter()
+    eligible = Counter()
+    for gid, game in games.items():
+        makes = made_by_game.get(gid, {})
+        for side, other in (("home", "away"), ("away", "home")):
+            team = game[side]
+            tid, defense = team["id"], game[other]["id"]
+            eligible[defense] += 1
+            rows = [r for r in boxes.get(gid, ()) if r.team_id == tid]
+            score_matches = sum(r.points for r in rows) == team.get("score")
+            complete = complete_roster(game, team, rows) and score_matches
+            team_points = Counter()
+            for row in rows:
+                zones = makes.get((tid, row.player_id), Counter())
+                threes = sum(zones[z] for z in THREE_ZONES)
+                if (zones.total() - threes, threes) != (row.two_made, row.three_made):
+                    complete = False
+                    continue
+                points = {z: n * (3 if z in THREE_ZONES else 2) for z, n in zones.items()}
+                team_points.update(points)
+                if gid in chosen_games and (tid, row.player_id) == selected:
+                    player_points.update(points)
+                    player_games += 1
+            if complete:
+                allowed[defense].update(team_points)
+                measured[defense] += 1
+
+    defense_points = allowed.get(opponent, Counter())
+    n = measured[opponent]
+    total = player_points.total()
+    zones = {}
+    for z in ZONES:
+        value = defense_points[z]
+        zones[z] = {
+            "player": player_points[z] / total if total else None,
+            "player_points": player_points[z] if player_games else None,
+            "defense": value / defense_points.total() if defense_points.total() else None,
+            "defense_points": value if n else None,
+            "per_game": value / n if n else None,
+            # Compare unrounded rates. Ties receive the same competition rank.
+            "rank": 1 + sum(allowed[t][z] * n < value * count for t, count in measured.items())
+            if n
+            else None,
+        }
+    return {
+        "zones": zones,
+        "teams": len(measured),
+        "player_count": total,
+        "player_games": player_games,
+        "eligible_player_games": len(chosen_games),
+        "defense_count": defense_points.total(),
+        "defense_games": n,
+        "eligible_defense_games": eligible[opponent],
+    }
+
+
 def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, as_of):
     own = defaultdict(Counter)
     defenses = defaultdict(lambda: defaultdict(Counter))
+    made_by_game = {}
     shooting = store.shooting(season, as_of)
     for gid, _, events in store.nba_snapshots(as_of, "shots"):
         if gid not in games:
@@ -69,6 +136,7 @@ def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, a
         defenders = {game[s]["id"]: game[o]["id"] for s, o in (("home", "away"), ("away", "home"))}
         chart = shooting.get(game_partition(game), {}).get("chart", {}).get(gid, {})
         rows = {(r.team_id, r.player_id): r for r in boxes.get(gid, ())}
+        apply_chart_locations(events, chart)
         for kind, team, pid, zone, count in located_events(events, chart, rows):
             if zone not in ZONES or team not in defenders or (team, pid) not in rows:
                 continue
@@ -76,7 +144,13 @@ def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, a
             if (team, pid) == (scenario.team_id, scenario.player_id) and gid in chosen_games:
                 own[kind][zone] += count
 
-    result = {}
+        makes = defaultdict(Counter)
+        for shot in events:
+            if shot["made"] and shot["zone"] in ZONES:
+                makes[shot["team"], shot["shooter"]][shot["zone"]] += 1
+        made_by_game[gid] = makes
+
+    result = {"points": points_by_zone(games, boxes, made_by_game, scenario, chosen_games, opponent)}
     for kind in ("shots", "assists", "threes"):
         cohorts = {team: counts for team, counts in defenses[kind].items() if counts.total()}
         allowed = cohorts.get(opponent, Counter())

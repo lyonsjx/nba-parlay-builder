@@ -4,7 +4,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from courtside.domain import Scenario
-from courtside.player_view import player_view
+from courtside.player_view import court_zones, player_view
 from courtside.store import Store
 from test_core import NOW, START, log, market
 from test_ingestion import game
@@ -74,3 +74,67 @@ class PlayerViewTests(unittest.TestCase):
         playoffs = player_view(self.store, games, self.upcoming, stat, groups, boxes, "Playoffs", NOW)
         self.assertFalse(playoffs["games"])
         self.assertIsNone(playoffs["court"]["shots"]["zones"]["paint"]["player"])
+
+    def test_scoring_uses_made_points_and_ranks_by_complete_team_games(self):
+        games, boxes = {}, {}
+        for i, (opponent, twos, threes, locations) in enumerate(
+            (
+                ("D1", 1, 1, ["restricted_area", "left_corner_three"]),
+                ("D1", 0, 0, []),
+                ("D2", 1, 0, ["restricted_area"]),
+                ("D2", 1, 0, [None]),  # This game's made two has no location.
+                ("D3", 1, 0, ["paint"]),
+            ),
+            1,
+        ):
+            row = log(i, two_made=twos, three_made=threes)
+            g = game()
+            g["id"] = row.game_id
+            g["away"]["score"] = row.points
+            g["home"]["id"] = opponent
+            games[row.game_id] = g
+            boxes[row.game_id] = [row]
+            shots = [
+                {
+                    "event_id": str(j),
+                    "team": row.team_id,
+                    "shooter": row.player_id,
+                    "made": True,
+                    "zone": z,
+                    "passer": None,
+                }
+                for j, z in enumerate(locations)
+            ]
+            shots.append(
+                {
+                    "event_id": "miss",
+                    "team": row.team_id,
+                    "shooter": row.player_id,
+                    "made": False,
+                    "zone": "mid_range",
+                    "passer": None,
+                }
+            )
+            self.store.save_nba_game(g, [asdict(row)], shots, NOW)
+
+        def scoring(opponent, sample):
+            return court_zones(
+                self.store, games, boxes, Scenario("A", "team-A"), sample, opponent, "2026-27", NOW
+            )["points"]
+
+        first = scoring("D1", {"1", "4"})
+        self.assertEqual((first["player_games"], first["eligible_player_games"]), (1, 2))
+        self.assertEqual(first["player_count"], 5)
+        self.assertEqual(first["zones"]["left_corner_three"]["player"], 3 / 5)
+        self.assertEqual(first["zones"]["mid_range"]["player"], 0)
+        self.assertEqual(first["zones"]["restricted_area"]["per_game"], 1)
+        self.assertEqual(first["zones"]["restricted_area"]["rank"], 2)
+        self.assertEqual(first["zones"]["backcourt"]["rank"], 1)  # Three-way measured zero.
+        second = scoring("D2", {"2"})
+        self.assertEqual((second["defense_games"], second["eligible_defense_games"]), (1, 2))
+        self.assertEqual(second["zones"]["restricted_area"]["rank"], 3)
+        self.assertEqual(second["zones"]["restricted_area"]["per_game"], 2)
+        self.assertIsNone(second["zones"]["restricted_area"]["player"])
+        missing = scoring(None, set())
+        self.assertIsNone(missing["zones"]["restricted_area"]["rank"])
+        self.assertIsNone(missing["zones"]["restricted_area"]["per_game"])

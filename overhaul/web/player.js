@@ -233,9 +233,11 @@ const PropView = (() => {
         `<p class="pv-note">${report.opponent ? esc(report.opponent.abbr) + " allowed " + fmt(b.rebounds) + " rebounds and " + fmt(b.chances) + " tracked chances per opposing " + esc(report.position || "player") + " appearance." : "Choose an upcoming matchup to compare the defense."} Rebound locations are unavailable.</p>`
       );
     }
-    const kind = stat === "assists" ? "assists" : stat === "threes" ? "threes" : "shots",
+    const kind = stat === "points_assists" ? "shots" : stat,
       data = report.court[kind];
+    const scoring = kind === "points";
     const title = {
+      points: "Scoring zones",
       assists: "Assisting zones",
       shots: "Shot locations",
       threes: "Three-point locations",
@@ -245,20 +247,15 @@ const PropView = (() => {
     for (const [key, path] of regions) {
       const z = zones[key],
         v = courtMode === "defense" ? z?.defense : z?.player;
-      const tone =
-        !z || v == null
-          ? "missing"
-          : courtMode === "vs" && z.rank != null
-            ? z.rank <= data.teams / 3
-              ? "high"
-              : z.rank <= (2 * data.teams) / 3
-                ? "mid"
-                : "low"
-            : v >= 0.3
-              ? "high"
-              : v >= 0.12
-                ? "mid"
-                : "low";
+      let tone = "missing";
+      if (scoring && courtMode !== "player" && z?.rank != null) {
+        // Weak defenses allow more points per game (higher numerical rank).
+        tone = z.rank > (2 * data.teams) / 3 ? "high" : z.rank > data.teams / 3 ? "low" : "mid";
+      } else if (v != null) {
+        if (courtMode === "vs" && z.rank != null)
+          tone = z.rank <= data.teams / 3 ? "high" : z.rank <= (2 * data.teams) / 3 ? "mid" : "low";
+        else tone = v >= 0.3 ? "high" : v >= 0.12 ? "mid" : "low";
+      }
       svg += `<path class="zone-${tone}" d="${path}"/>`;
     }
     svg +=
@@ -269,12 +266,21 @@ const PropView = (() => {
       const label =
         courtMode === "vs"
           ? percent(z.player) + "  /  " + (z.rank == null ? "—" : "#" + z.rank)
-          : percent(z[courtMode]);
+          : scoring && courtMode === "defense" ? fmt(z.per_game) : percent(z[courtMode]);
       const width = courtMode === "vs" ? 62 : 36,
         cx = Math.max(10 + width / 2, Math.min(310 - width / 2, x));
       svg += `<g><title>${zoneNames[key]} · ${label}</title><rect class="pv-court-tag" x="${cx - width / 2}" y="${y - 8}" rx="3" width="${width}" height="16"/><text x="${cx}" y="${y + 3}">${label}</text></g>`;
     }
-    const who = report.opponent?.abbr || "Opponent";
+    const who = esc(report.opponent?.abbr || "Opponent");
+    const note = scoring
+      ? (courtMode === "defense" ? who + " field-goal points allowed per game." : "Player share of field-goal points. Free throws excluded.") +
+        (courtMode === "player" || !data.defense_games ? "" : " " + who + " ranks by points allowed per game in each zone. #1 allows the fewest among " + data.teams + " measured teams.")
+      : (kind === "assists" ? "Share of located assisted baskets, by the receiver’s shot location." : "Share of located " + (kind === "threes" ? "three-point attempts." : "field-goal attempts.")) +
+        (courtMode === "vs" ? " Player share / " + who + " rank. #1 allows the highest share among " + data.teams + " measured teams." : courtMode === "defense" ? " " + who + " defensive distribution." : " Player distribution.");
+    const coverage = scoring
+      ? data.player_count + " field-goal points in " + data.player_games + "/" + data.eligible_player_games + " player games. " +
+        who + " allowed " + data.defense_count + " field-goal points in " + data.defense_games + "/" + data.eligible_defense_games + " verified games."
+      : data.player_count + " player · " + data.defense_count + " opponent observations";
     return (
       `<div class="pv-section-title"><h2>${title}</h2><span>${esc(report.season || "History")}</span></div>` +
       switcher(
@@ -284,15 +290,15 @@ const PropView = (() => {
         "Court comparison",
       ) +
       `<svg class="pv-court" viewBox="0 0 320 243" role="img" aria-label="${title} by court zone">${svg}</svg>
-      <p class="pv-note">${kind === "assists" ? "Share of located assisted baskets, by the receiver’s shot location." : "Share of located " + (kind === "threes" ? "three-point attempts." : "field-goal attempts.")} ${courtMode === "vs" ? "Player share / " + esc(who) + " rank. #1 allows the highest share among " + data.teams + " measured teams." : courtMode === "defense" ? esc(who) + " defensive distribution." : "Player distribution."}</p>
+      <p class="pv-note">${note}</p>
       <details class="pv-zone-table"><summary>Zone values &amp; coverage</summary>
-      <p>${data.player_count} player · ${data.defense_count} opponent observations</p>
-      <table><thead><tr><th>Zone</th><th>Player</th><th>Defense</th><th>Rank</th></tr></thead><tbody>${Object.entries(
+      <p>${coverage}</p>
+      <table><thead><tr><th>Zone</th><th>${scoring ? "Player pts (%)" : "Player"}</th><th>${scoring ? "Opp pts/g" : "Defense"}</th><th>Rank</th></tr></thead><tbody>${Object.entries(
         zones,
       )
         .map(
           ([z, v]) =>
-            `<tr><td>${zoneNames[z]}</td><td>${percent(v.player)}</td><td>${percent(v.defense)}</td><td>${v.rank ?? "—"}</td></tr>`,
+            `<tr><td>${zoneNames[z]}</td><td>${scoring ? (v.player_points ?? "—") + (v.player == null ? "" : " (" + (100 * v.player).toFixed(2) + "%)") : percent(v.player)}</td><td>${scoring ? fmt(v.per_game) : percent(v.defense)}</td><td>${v.rank ?? "—"}</td></tr>`,
         )
         .join("")}</tbody></table></details>`
     );
