@@ -1,7 +1,11 @@
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from dataclasses import asdict, replace
+from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from test_core import NOW, POLICY, START, log, market, projection, quote
 
@@ -11,7 +15,7 @@ from courtside.entry import record
 from courtside.injuries import parse_report
 from courtside.matchup_trial import empty_bins, zone_deltas
 from courtside.nba import game_shots, load_tracking, members, season_roster
-from courtside.odds import parse_board
+from courtside.odds import parse_board, sync_odds
 from courtside.paper import evidence
 from courtside.pricing import correlation_grid
 from courtside.profile import profile
@@ -51,6 +55,52 @@ class IntegrationTests(unittest.TestCase):
         self.store.save_board("game-A", "book", later, [])
         self.assertEqual(self.store.board_markets(later), [])
         self.assertEqual(len(self.store.board_markets(NOW)), 1)
+        self.assertEqual(self.store.status()["counts"]["markets"], 1)
+
+    def test_board_received_at_tip_is_excluded_from_pregame_capture(self):
+        event = {
+            "id": "one", "sport_key": "basketball_nba", "commence_time": START,
+            "home_team": "Boston Celtics", "away_team": "Toronto Raptors", "bookmakers": [],
+        }
+        with patch("courtside.odds.datetime") as clock:
+            clock.now.side_effect = [datetime.fromisoformat(t) for t in (NOW, NOW, START)]
+            report = sync_odds(self.store, datetime.fromisoformat(NOW).date(), "book",
+                               lambda path, params: [event] if path == "events" else event)
+        self.assertEqual(report["started_games"], ["game-A"])
+        self.assertEqual(report["games"], 0)
+
+    def test_capture_command_freezes_a_qualifying_single_at_original_board_price(self):
+        from courtside.__main__ import main
+
+        self.store.import_bundle({"schema_version": 1, "logs": [asdict(log(i)) for i in (1, 2, 3)]})
+        event = {
+            "id": "one", "sport_key": "basketball_nba", "commence_time": START,
+            "home_team": "Boston Celtics", "away_team": "Toronto Raptors",
+        }
+        group = {
+            "key": "player_points", "last_update": NOW,
+            "outcomes": [{"name": side, "description": "Player Alpha", "point": 0.5, "price": 1.91}
+                         for side in ("Over", "Under")],
+        }
+        board = {**event, "bookmakers": [{"key": "book", "markets": [group]}]}
+
+        def capture(store, day, book):
+            return sync_odds(store, day, book, lambda path, _: [event] if path == "events" else board)
+
+        with (
+            patch("sys.argv", ["courtside", "--db", str(self.store.path), "--capture-prices",
+                               "--odds-book", "book"]),
+            patch("courtside.odds.sync_odds", capture),
+            patch("courtside.odds.datetime") as odds_clock,
+            patch("courtside.__main__.datetime") as cli_clock,
+            redirect_stdout(io.StringIO()),
+        ):
+            odds_clock.now.return_value = cli_clock.now.return_value = datetime.fromisoformat(NOW)
+            main()
+        [card] = self.store.paper_forecasts(NOW)
+        [pick] = card["singles"]
+        self.assertEqual((pick["market"]["line"], pick["decimal_odds"]), (0.5, 1.91))
+        self.assertEqual(card["slices"], [])
 
     def test_provider_join_requires_two_sides_one_player_one_main_line(self):
         outcomes = [

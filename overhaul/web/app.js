@@ -65,6 +65,25 @@ async function loadEvidence() {
       $("#replay-note").textContent +=
         ` The shot-zone comparison fits opponent effects on ${trial.trained_appearances} earlier appearances and scores ${trial.graded} later appearances at the same volume.`;
     }
+    const attempts = replay?.spatial_trial?.attempt_volume;
+    if (attempts?.graded) {
+      $("#replay").insertAdjacentHTML(
+        "beforeend",
+        table(
+          ["Attempt volume", "Last-ten MAE", "Full adjustment MAE", "Fitted adjustment MAE", "Fitted weight"],
+          [[
+            "Three-point attempts",
+            attempts.baseline_mae.toFixed(3),
+            attempts.full_adjustment_mae.toFixed(3),
+            attempts.matchup_mae.toFixed(3),
+            pct(attempts.coefficient),
+          ]],
+        ),
+      );
+      $("#replay-note").textContent +=
+        ` The attempts test covers ${attempts.graded} appearances in ${attempts.games} games. ` +
+        `${attempts.fallback_appearances} used the baseline because matchup data was unavailable.`;
+    }
     const rows = ["singles", "slices"].flatMap((kind) =>
       (report[kind] || []).map((x) => [
         kind,
@@ -915,6 +934,22 @@ for (const [id, kind] of [
           };
     try {
       await post("/api/price", payload);
+      let message = "Saved both prices.";
+      if (kind === "pair") {
+        $("#entry-message").textContent = "Quote saved. Checking the paper card…";
+        try {
+          const card = await post("/api/paper-card", {});
+          const selected = card.slices.some((slice) =>
+            payload.legs.every((key) => slice.quote.leg_keys.includes(key)),
+          );
+          message = selected
+            ? "Quote saved and this pair qualified for the paper card."
+            : "Quote saved. This pair did not qualify for the current paper card.";
+        } catch (error) {
+          message = `Quote saved. Paper card check unavailable. ${error.message}`;
+        }
+      }
+      $("#entry-message").textContent = message;
       state = await request("/api/state");
       renderState();
       $("#player").value = state.players.findIndex(
@@ -922,10 +957,7 @@ for (const [id, kind] of [
       );
       updatePlayer();
       $("#paper-result").replaceChildren();
-      $("#entry-message").textContent =
-        kind === "market"
-          ? "Saved both prices."
-          : "Saved the combined quote for five minutes or until tipoff.";
+      $("#entry-message").textContent = message;
     } catch (e) {
       $("#entry-message").textContent = e.message;
     } finally {

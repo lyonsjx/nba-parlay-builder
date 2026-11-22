@@ -1,9 +1,11 @@
 """Chronological ablation of shot-zone opponent adjustments on identical appearances."""
 
 from collections import defaultdict
+from datetime import UTC, datetime
 from statistics import mean
 from zoneinfo import ZoneInfo
 
+from .attempt_trial import attempt_trial
 from .domain import utc
 from .spatial import ZONES
 
@@ -89,10 +91,11 @@ class Histories:
 
 
 def trial(store, start, end):
-    contexts = {gid: g for gid, _, g in store.nba_snapshots(None) if g["status"] == 3}
-    shots = {gid: s for gid, _, s in store.nba_snapshots(None, "shots")}
+    cutoff = datetime.now(UTC)
+    contexts = {gid: g for gid, _, g in store.nba_snapshots(cutoff) if g["status"] == 3}
+    shots = {gid: s for gid, _, s in store.nba_snapshots(cutoff, "shots")}
     by_day = defaultdict(list)
-    for gid, _, rows in store.nba_snapshots(None, "logs"):
+    for gid, _, rows in store.nba_snapshots(cutoff, "logs"):
         game = contexts.get(gid)
         if not game or not rows:
             continue
@@ -124,6 +127,12 @@ def trial(store, start, end):
         "graded": len(holdout),
         "games": len({r[0] for r in holdout}),
         "metrics": {},
+        "attempt_volume": attempt_trial(
+            by_day, start, {
+                part: data for season in by_season
+                for part, data in store.shooting(season, cutoff).items()
+            },
+        ),
     }
     if not training or not holdout:
         return result

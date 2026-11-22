@@ -40,11 +40,15 @@ The PDF reader dependency enables official injury reports. Schedule, historical 
 .venv/bin/python -m courtside --evaluate-history 2026-11-15 2026-11-20
 # Optional automatic standard price intake using your provider key in THE_ODDS_API_KEY
 .venv/bin/python -m courtside --sync-nba 2026-11-21 --odds-book fanduel
+# Capture today's pregame lines from the already loaded slate and save qualifying paper picks
+.venv/bin/python -m courtside --capture-prices --odds-book fanduel
 # To include that book in subsequent browser refreshes
 .venv/bin/python -m courtside --serve --odds-book fanduel
 ```
 
 The [event-odds API](https://the-odds-api.com/sports/nba-odds.html) charges against the configured account's quota. Book and region coverage depend on the provider. Automatic imports bind the two sides to the same bookmaker, NBA game, roster player, market, line and update. An empty later board withdraws the earlier offers. Book prices are never derived from box scores or from different books. Automatic bet365 combined pricing needs separate [Bet Builder access](https://moviodds.com/doc). The workspace supports entering those quotes directly.
+
+The one-time capture uses the Toronto slate date. It reports matched boards, two-sided lines, unmatched games and paper selections. The provider key may also come from an explicitly configured `NBA_ODDS_ENV_PATH` pointing to an existing key file. In Player research, saving a book's exact two-leg quote also checks the paper card while the quote is current. A qualifying pair is frozen with both legs and the combined price.
 
 ## Evidence and limitations
 
@@ -53,6 +57,8 @@ The joint model samples a historical player-game, giving shooting opportunities,
 Backfilled boxes and reports keep actual receipt times. The next-appearance review reconstructs earlier games using their final statistics, conditions on playing, and compares the candidate with a last-ten average on the same appearances. It does not reconstruct contemporaneous injury news, bookmaker lines or profitability. Verified shot-class intersections, consistent early-exit designations and prospective quoted outcomes for a reviewed model remain data dependencies. The shot-zone trial learns a bounded coefficient on earlier games, then compares the adjusted forecast with the same unadjusted last-ten baseline on later appearances. A zero fitted coefficient keeps the adjustment at zero. The evidence tab reports both errors.
 
 Each observed game update is atomic and identical successive content is deduplicated. Final box scores, participation and plays share a snapshot. The injury report supplements game inactives for two hours from publication. The workspace uses local manual refreshes and excludes production services and schedules.
+
+The three-point attempts replay compares the player's last ten appearances (or all available from the first prior appearance) with an opponent adjustment. It weights corner and above-the-break rates allowed per possession by the player's prior shot mix. Each defense is shrunk toward the other teams' rate using 300 possessions. Only reconciled shot charts contribute. Missing matchup coverage falls back to the player's average and stays in the score. The adjustment weight minimizes absolute error on earlier dates and is held fixed through the evaluation window. This replay uses reconstructed finals and conditions on playing.
 
 ## Optional data imports
 

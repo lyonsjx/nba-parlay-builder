@@ -1,18 +1,20 @@
 """Standard full-game market snapshots from The Odds API."""
 
-from collections import defaultdict
-from dataclasses import asdict
-from datetime import datetime, timezone
 import json
 import os
+from collections import defaultdict
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from .domain import Market, utc
 from .nba import canonical_name
-from player_identity import match_players
+# Import the archive adapters after .nba has located the archive root.
 from matchups import TORONTO
+from player_identity import match_players
 
 MARKETS = {
     "player_points": "points",
@@ -105,10 +107,24 @@ def parse_board(event, game, book_key, received):
     return rows, skipped
 
 
-def fetch(path, params):
+def provider_key():
     key = os.environ.get("THE_ODDS_API_KEY")
-    if not key:
-        raise ValueError("Set THE_ODDS_API_KEY to refresh sportsbook prices")
+    if key:
+        return key
+    path = os.environ.get("NBA_ODDS_ENV_PATH")
+    if path:
+        try:
+            for line in Path(path).read_text().splitlines():
+                name, _, value = line.partition("=")
+                if name.strip() == "THE_ODDS_API_KEY" and value.strip():
+                    return value.strip().strip("\"'")
+        except OSError:
+            raise ValueError("Could not read the configured NBA_ODDS_ENV_PATH") from None
+    raise ValueError("Configure THE_ODDS_API_KEY or NBA_ODDS_ENV_PATH for sportsbook capture")
+
+
+def fetch(path, params):
+    key = provider_key()
     url = (
         "https://api.the-odds-api.com/v4/sports/basketball_nba/"
         + path
@@ -125,7 +141,7 @@ def fetch(path, params):
 
 
 def sync_odds(store, day, book, request=fetch):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     games = [
         g
         for _, _, g in store.nba_snapshots(now)
@@ -136,11 +152,14 @@ def sync_odds(store, day, book, request=fetch):
     if not games:
         raise ValueError("No upcoming games on this NBA slate. Sync the schedule first.")
     events = request("events", {})
-    report = {"markets": 0, "skipped": 0, "games": 0, "unmatched_games": []}
+    report = {"markets": 0, "skipped": 0, "games": 0, "unmatched_games": [], "started_games": []}
     for game in games:
         found = [e for e in events if matches(e, game)]
         if len(found) != 1:
             report["unmatched_games"].append(game["id"])
+            continue
+        if datetime.now(UTC) >= min(utc(game["startsAt"]), utc(found[0]["commence_time"])):
+            report["started_games"].append(game["id"])
             continue
         event = request(
             f"events/{found[0]['id']}/odds",
@@ -148,7 +167,10 @@ def sync_odds(store, day, book, request=fetch):
         )
         if event.get("id") != found[0]["id"]:
             raise ValueError("Provider returned a different event")
-        received = datetime.now(timezone.utc).isoformat()
+        received = datetime.now(UTC).isoformat()
+        if utc(received) >= min(utc(game["startsAt"]), utc(event["commence_time"])):
+            report["started_games"].append(game["id"])
+            continue
         rows, skipped = parse_board(event, game, book, received)
         store.save_board(game["id"], book, received, rows)
         report["games"] += 1

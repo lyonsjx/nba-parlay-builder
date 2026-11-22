@@ -3,10 +3,11 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from .application import Application
 from .demo import demo_bundle
@@ -22,7 +23,7 @@ def handler_for(store: Store, book=None):
 
     class Handler(BaseHTTPRequestHandler):
         def application(self):
-            return Application(store, datetime.now(timezone.utc).isoformat())
+            return Application(store, datetime.now(UTC).isoformat())
 
         def respond(self, value, status=200):
             data = json.dumps(value, allow_nan=False).encode()
@@ -148,6 +149,10 @@ def main():
         help="Also fetch standard props for one The Odds API bookmaker on the selected slate",
     )
     parser.add_argument(
+        "--capture-prices", action="store_true",
+        help="Capture today's pregame board once and freeze qualifying paper selections",
+    )
+    parser.add_argument(
         "--history-days", type=int, default=0, help="Also import this many preceding NBA days (max 31)"
     )
     parser.add_argument(
@@ -164,8 +169,10 @@ def main():
     args = parser.parse_args()
     if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries):
         parser.error("Demo and observed imports must be separate")
-    if args.odds_book and (args.demo or not (args.serve or args.sync_nba)):
-        parser.error("--odds-book requires an observed --serve or --sync-nba workspace")
+    if args.capture_prices and (args.demo or args.sync_nba or not args.odds_book):
+        parser.error("--capture-prices needs --odds-book and an already loaded observed slate")
+    if args.odds_book and (args.demo or not (args.serve or args.sync_nba or args.capture_prices)):
+        parser.error("--odds-book requires --capture-prices, --serve, or --sync-nba")
     temporary = tempfile.TemporaryDirectory(prefix="courtside-overhaul-demo-") if args.demo else None
     try:
         store = Store(Path(temporary.name) / "demo.sqlite3" if temporary else args.db)
@@ -184,9 +191,22 @@ def main():
             if report["failures"] and not args.serve:
                 raise SystemExit(1)
         if args.demo:
-            store.import_bundle(demo_bundle(datetime.now(timezone.utc).isoformat()))
+            store.import_bundle(demo_bundle(datetime.now(UTC).isoformat()))
         if args.import_bundle:
             print(json.dumps(store.import_bundle(json.loads(args.import_bundle.read_text()))))
+        if args.capture_prices:
+            from .odds import sync_odds
+
+            day = datetime.now(ZoneInfo("America/Toronto")).date()
+            try:
+                capture = sync_odds(store, day, args.odds_book)
+            except ValueError as error:
+                parser.exit(1, str(error) + "\n")
+            card = Application(store, datetime.now(UTC).isoformat()).paper_card()
+            print(json.dumps({
+                "slate": day.isoformat(), "book": args.odds_book, **capture,
+                "paper_singles": len(card["singles"]), "paper_pairs": len(card["slices"]),
+            }, indent=2))
         if args.sync_passing:
             from .passing import sync_passing
 

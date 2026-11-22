@@ -369,6 +369,9 @@ class Store:
                 for name in ("logs", "markets", "quotes", "forecasts")
             }
             counts["nba_games"] = db.execute("SELECT count(DISTINCT id) FROM nba_games").fetchone()[0]
+            counts["markets"] += db.execute(
+                "SELECT coalesce(sum(json_array_length(payload)),0) FROM boards"
+            ).fetchone()[0]
             counts["logs"] += db.execute("""SELECT coalesce(sum(json_array_length(logs)),0)
               FROM nba_games JOIN (SELECT id,max(received) received FROM nba_games GROUP BY id)
               USING(id,received)""").fetchone()[0]
