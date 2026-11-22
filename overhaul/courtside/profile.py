@@ -4,6 +4,7 @@ import re
 from collections import Counter, defaultdict
 
 from .domain import utc
+from .scoring import points_matchup, primary_position
 from .spatial import ZONES
 
 PULL_UP = re.compile(r"\bpull[ -]?up\b", re.IGNORECASE)
@@ -66,7 +67,15 @@ class ShotSample:
 
 
 def profile(
-    store, contexts, game, scenario, as_of, shot_type="all", shooters="all", player_game_ids=None
+    store,
+    contexts,
+    game,
+    scenario,
+    as_of,
+    shot_type="all",
+    shooters="all",
+    player_game_ids=None,
+    boxes=None,
 ):
     if shot_type not in ("all", "pbp_pull_up", "catch_and_shoot", "pull_up"):
         raise ValueError("Unknown shot type")
@@ -103,8 +112,8 @@ def profile(
         rosters = g["rosters"]
         named.update(rosters.get(scenario.team_id, {}))
         positions = {
-            team: {**g.get("positions", {}).get(team, {}), **g.get("roster_positions", {}).get(team, {})}
-            for team in rosters
+            team: {pid: primary_position(g, team, pid) for pid in roster}
+            for team, roster in rosters.items()
         }
         include_player_game = player_game_ids is None or gid in player_game_ids
         for shot in shots:
@@ -139,7 +148,7 @@ def profile(
                 unknown_positions["league"] += 1
                 if allowed:
                     unknown_positions["defense"] += 1
-            if shooters == "guards" and position.upper().split("-")[0] not in ("G", "PG", "SG", "GUARD"):
+            if shooters == "guards" and position != "guard":
                 continue
             if shot_type != "all" and opponent:
                 all_defense_sample = all_allowed if allowed else all_other_defenses
@@ -154,6 +163,9 @@ def profile(
                 other_defenses.add(gid, shot, observed, matches)
     return {
         "season": season,
+        "scoring": points_matchup(boxes, eligible, game, opponent, scenario, player_game_ids)
+        if opponent and boxes is not None
+        else None,
         "shot_type": shot_type,
         "shooters": shooters,
         "classified": dict(tracked),

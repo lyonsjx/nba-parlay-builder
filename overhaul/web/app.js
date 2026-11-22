@@ -295,6 +295,55 @@ $("#shot-type").addEventListener("change", scenarioChanged);
 $("#shooter-group").addEventListener("change", scenarioChanged);
 $("#focus-zone").addEventListener("change", renderShotFocus);
 
+function renderScoring(matchup, player, hasAbsences) {
+  const scoring = matchup?.scoring;
+  $("#scoring-panel").hidden = !scoring;
+  if (!scoring) return;
+  const names = { all: "All players", guard: "Guards", forward: "Forwards", center: "Centers" };
+  const { opponent, player: sample, coverage } = scoring;
+  $("#scoring-context").textContent =
+    `${opponent} · ${matchup.season} · ${coverage.opponent.games} verified games`;
+  const split = hasAbsences ? " with the selected teammates out" : "";
+  let summary = sample.games
+    ? `${player.name} averaged ${num(sample.per_game)} points per game and ${num(sample.per_36)} per 36 in ${sample.games} appearances${split} (${num(sample.minutes)} minutes).`
+    : `No scoring appearances for ${player.name}${split} in this season’s sample.`;
+  const role = scoring.rows.find((row) => row.position === sample.position);
+  if (role && role.opponent.per_36 != null && role.league.per_36 != null) {
+    const delta = role.opponent.per_36 - role.league.per_36;
+    summary += ` ${names[role.position]} scored ${num(role.opponent.per_36)} per 36 against ${opponent}, versus ${num(role.league.per_36)} against other defenses (${delta > 0 ? "+" : ""}${num(delta)}).`;
+  }
+  $("#scoring-player").textContent = summary;
+  const pointsPerGame = (s) =>
+    s.per_game_min === s.per_game_max
+      ? num(s.per_game_min)
+      : `${num(s.per_game_min)}–${num(s.per_game_max)}`;
+  $("#scoring-table").innerHTML = table(
+    [
+      "Scoring position",
+      opponent + " PTS / game",
+      "Other defenses / game",
+      opponent + " PTS / 36",
+      "Other defenses / 36",
+    ],
+    scoring.rows.map((r) => [
+      names[r.position],
+      pointsPerGame(r.opponent),
+      pointsPerGame(r.league),
+      num(r.opponent.per_36),
+      num(r.league.per_36),
+    ]),
+  );
+  const evidence = (s) => `${s.points} pts / ${num(s.minutes)} min`;
+  $("#scoring-samples").innerHTML = table(
+    ["Scoring position", opponent + " sample", "Other defenses sample"],
+    scoring.rows.map((r) => [names[r.position], evidence(r.opponent), evidence(r.league)]),
+  );
+  const coverageText = (name, c) =>
+    `${name} had full positions in ${c.fully_positioned_games}/${c.games} verified team-games. Unassigned players accounted for ${c.unassigned_points} points in ${num(c.unassigned_minutes)} minutes. ${c.unavailable_games} team-games lacked a reconciled scoring box.`;
+  $("#scoring-coverage").textContent =
+    coverageText(opponent, coverage.opponent) + " " + coverageText("Other defenses", coverage.league);
+}
+
 function renderShotFocus() {
   const panel = $("#zone-summary");
   panel.replaceChildren();
@@ -440,6 +489,7 @@ $("#research-form").addEventListener("submit", async (event) => {
         ? "Historical teammate comparison."
         : "At least three completed games are needed for a projection."
       : `${result.projection.games} games; ${num(result.projection.effective_games)} effective games after weighting. ${result.projection.matching_absence_games} exact absence matches. Projected minutes: ${num(result.projection.projected_minutes)}. Research only. *Market reference uses proportional margin removal and is conditional on no push for whole-number lines.`;
+    renderScoring(result.matchup, player, hasAbsences);
     renderCorrelations(result.correlations);
     const matchup = result.matchup,
       zoneName = (value) => (value || "Unknown zone").replaceAll("_", " ");

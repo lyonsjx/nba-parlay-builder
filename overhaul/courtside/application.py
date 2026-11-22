@@ -247,7 +247,7 @@ class Application:
                 raise ValueError("No matching teammates in the imported history")
         elif not markets or min(utc(m.starts_at) for m in markets) <= utc(self.as_of):
             raise ValueError("No upcoming game for this player")
-        logs = self.store.load("logs", self.as_of)
+        logs, boxes = self.store.log_history(self.as_of)
         groups = split_history(logs, scenario, self.as_of)
         summary = summarize_scenario(groups, scenario, self.as_of)
         if game or payload["game_id"].startswith("history:"):
@@ -262,6 +262,7 @@ class Application:
                 player_game_ids={row.game_id for row in groups["without"]}
                 if scenario.absent_teammates
                 else None,
+                boxes=boxes,
             )
         forecast = (
             project(logs, scenario, payload["game_id"], self.as_of)

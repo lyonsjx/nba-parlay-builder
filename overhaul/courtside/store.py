@@ -141,7 +141,22 @@ class Store:
             db.execute(f"INSERT INTO {table} VALUES ({','.join('?' for _ in values)})", values)
             counts[table] += 1
 
+    def log_history(self, as_of):
+        boxes = {
+            gid: [GameLog(**{**entry, "available_at": received}) for entry in entries]
+            for gid, received, entries in self.nba_snapshots(as_of, "logs")
+        }
+        history = self._imported("logs", as_of)
+        for rows in boxes.values():
+            history.extend(rows)
+        return history, boxes
+
     def load(self, table: str, as_of: str | None = None):
+        if table == "logs":
+            return self.log_history(as_of)[0]
+        return self._imported(table, as_of)
+
+    def _imported(self, table, as_of):
         mapping = {
             "logs": (GameLog, "available_at"),
             "markets": (Market, "observed_at"),
@@ -162,9 +177,6 @@ class Store:
                 row["leg_keys"] = tuple(row["leg_keys"])
             if "early_exit_ids" in row:
                 row["early_exit_ids"] = tuple(row["early_exit_ids"])
-        if table == "logs":
-            for _, received, entries in self.nba_snapshots(as_of, "logs"):
-                rows.extend(dict(entry, available_at=received) for entry in entries)
         return [cls(**row) for row in rows]
 
     def shot_classes(self, as_of):
