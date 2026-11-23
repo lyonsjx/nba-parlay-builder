@@ -122,6 +122,7 @@ function showView(name) {
   document.body.classList.toggle("examining-player", name === "research");
   if (name === "research" && state) PropView.open();
   else PropView.leave();
+  if (name === "screener" && state) Screener.open(state);
 }
 document
   .querySelectorAll("[data-view]")
@@ -216,6 +217,7 @@ function updatePlayer(player) {
 }
 function renderState() {
   const synthetic = state.data_kind === "synthetic";
+  $("#notice").classList.toggle("observed", !synthetic);
   $("#workspace-label").textContent = synthetic ? "Synthetic demo" : "Local research";
   $("#notice-text").textContent = synthetic
     ? "Invented demonstration data. The interactions work; these players, prices and results are not real betting evidence."
@@ -309,6 +311,7 @@ function renderState() {
   const samePlayer = p => p.id === previous?.id && p.team_id === previous.team_id;
   updatePlayer(state.players.find(p => samePlayer(p) && p.game_id === previous.game_id)
     || state.players.find(samePlayer) || PropView.defaultPlayer());
+  if (!$("#screener").hidden) Screener.open(state);
 }
 function scenarioChanged() {
   activeRequest++;
@@ -925,7 +928,6 @@ async function openWorkspace() {
     }
     state = initial;
     renderState();
-    $("#slate").hidden = false;
     PropView.start();
     $("nav").inert = false;
   } catch (error) {

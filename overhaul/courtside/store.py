@@ -10,6 +10,12 @@ from pathlib import Path
 from .domain import GameLog, Market, PairQuote, utc
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS archived_fanduel_lines (
+ game_id TEXT NOT NULL, team_id TEXT NOT NULL, player_id TEXT NOT NULL, stat TEXT NOT NULL,
+ captured TEXT NOT NULL, starts_at TEXT NOT NULL, line REAL NOT NULL, over_american INTEGER NOT NULL,
+ under_american INTEGER NOT NULL, source TEXT NOT NULL, received TEXT NOT NULL,
+ PRIMARY KEY(game_id,team_id,player_id,stat,captured)
+);
 CREATE TABLE IF NOT EXISTS player_dashboards (
  season TEXT NOT NULL, phase TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(season,phase,received)
@@ -292,6 +298,24 @@ class Store:
                         ) USING(game_id,book,received)""", (gid, tip, cutoff)):
                         for row in json.loads(raw):
                             add(row)
+        return latest
+
+    def player_research_lines(self, games, as_of):
+        """Supplement local observations with externally archived pregame evidence in research only."""
+        games = list(games)
+        latest = self.historical_lines(games, as_of=as_of)
+        local_keys = set(latest)
+        with closing(self.connect()) as db:
+            for game in games:
+                tip = utc(game["startsAt"]).isoformat()
+                for tid, pid, stat, stamp, line, source in db.execute("""
+                    SELECT team_id,player_id,stat,captured,line,source FROM archived_fanduel_lines
+                    WHERE game_id=? AND starts_at=? AND captured<? AND received<=?
+                    ORDER BY captured
+                """, (game["id"], tip, tip, utc(as_of).isoformat())):
+                    key = (game["id"], tid, pid, stat, "fanduel")
+                    if key not in local_keys:
+                        latest[key] = {"line": line, "observed_at": stamp, "source": source}
         return latest
 
     def latest_nba_game(self, game_id):

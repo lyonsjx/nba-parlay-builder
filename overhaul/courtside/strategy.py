@@ -61,6 +61,9 @@ def research_partner(anchor, projection, markets, as_of, price_age, minimum_ev):
             continue
         for side in ("over", "under"):
             other = Leg(market, side)
+            if (market.book == "fanduel" and anchor.side == side == "under"
+                    and {anchor.market.stat, market.stat} == {"points", "threes"}):
+                continue
             if structurally_redundant(anchor, other):
                 continue
             hits = [outcome(row[market.stat], other) == 1 for row in draws]
@@ -68,7 +71,8 @@ def research_partner(anchor, projection, markets, as_of, price_age, minimum_ev):
             if correlation is None or correlation <= 0:
                 continue
             joint = sum(a and b for a, b in zip(wins, hits)) / len(draws)
-            order = (-correlation, -joint, other.key)
+            fresh = as_of - utc(market.observed_at) <= price_age
+            order = (not fresh, -correlation, -joint, other.key)
             if best_order is None or order < best_order:
                 best_order = order
                 best = {
@@ -76,8 +80,7 @@ def research_partner(anchor, projection, markets, as_of, price_age, minimum_ev):
                     "hit_correlation": correlation,
                     "joint_win_probability": joint,
                     "minimum_decimal_odds": (1 + minimum_ev) / joint,
-                    "secondary_price_fresh": as_of - utc(market.observed_at)
-                    <= price_age,
+                    "secondary_price_fresh": fresh,
                 }
     return best
 
@@ -91,6 +94,7 @@ def daily_card(
     slate_date: str,
     policy: SelectionPolicy | None = None,
     research_only: bool = False,
+    include_scores: bool = False,
 ) -> dict:
     policy = policy or SelectionPolicy()
     now = utc(as_of)
@@ -114,6 +118,7 @@ def daily_card(
     price_age = timedelta(minutes=policy.maximum_price_age_minutes)
     projection_age = timedelta(minutes=policy.maximum_projection_age_minutes)
     candidates, usable_legs, exclusions = [], [], []
+    scores = {}
     for market in latest_markets.values():
         if utc(market.starts_at).astimezone(zone).date().isoformat() != slate_date:
             continue
@@ -143,6 +148,13 @@ def daily_card(
         for side in ("over", "under"):
             leg = Leg(market, side)
             summary = single_summary(projection.draws, leg)
+            if include_scores:
+                score = scores.setdefault(market.id, {
+                    "observed_at": market.observed_at, "line": market.line,
+                    "over_odds": market.over_odds, "under_odds": market.under_odds,
+                    "games": projection.evidence.get("games"),
+                })
+                score[side] = {"ev": summary["expected_return_per_unit"], "p": summary["win_probability"]}
             usable_legs.append((leg, summary, projection))
             if summary["expected_return_per_unit"] >= policy.minimum_single_ev:
                 candidates.append((leg, summary, projection))
@@ -249,6 +261,7 @@ def daily_card(
         "slice_exposure_units": policy.slice_units * len(slices),
         "singles_stake_units": None,
         "candidate_count": len(candidates),
+        **({"scores": scores, "price_age_minutes": policy.maximum_price_age_minutes} if include_scores else {}),
         "exclusions": exclusions,
         "method": "Rank qualifying singles by estimated EV, one per player; keep each anchor and choose the most positively correlated secondary that passes quoted-pair EV checks.",
         "portfolio_note": "A single and its own slice share exposure. Total-card risk is not the sum of independent bets.",

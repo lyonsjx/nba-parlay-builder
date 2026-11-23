@@ -8,6 +8,7 @@
     <title>Courtside — Daily props</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/player.css" />
+    <link rel="stylesheet" href="/screener.css" />
   </head>
   <body>
     <div class="shell">
@@ -16,6 +17,7 @@
         ><div class="workspace-tools"><button id="desk-share" type="button">Share player</button><span id="workspace-label" class="workspace-label">Local workspace</span></div>
       </header>
       <nav aria-label="Main navigation" inert>
+        <button type="button" data-view="screener">Prop screener</button>
         <button type="button" data-view="slate" class="active" aria-current="page">Daily card</button
         ><button type="button" data-view="research">Player research</button
         ><button type="button" data-view="validation">Model evidence</button>
@@ -24,6 +26,36 @@
         <p id="notice" class="notice" role="status"><span id="notice-text">Loading the workspace…</span>
           <button id="retry-workspace" class="text-button" hidden>Try again</button>
         </p>
+        <section id="screener" class="view" hidden aria-labelledby="screen-title">
+          <header class="screen-head"><div><small id="screen-day"></small><h1 id="screen-title">Prop screener</h1></div>
+            <div><button id="screen-schedule" type="button" hidden>Load NBA slate</button> <button id="screen-refresh" type="button">Refresh FanDuel odds</button></div></header>
+          <section class="screen-picks"><h2>Research shortlist <small>Experimental model · up to 3 singles</small></h2><div id="screen-picks"></div></section>
+          <div class="screen-panel">
+            <div class="screen-controls">
+              <input id="screen-search" type="search" placeholder="Search players or teams" aria-label="Search slate players or teams">
+              <select id="screen-game" aria-label="Screener game"><option value="">All games</option></select>
+              <select id="screen-stat" aria-label="Screener market"><option value="">All four stats</option><option value="points">Points</option><option value="rebounds">Rebounds</option><option value="assists">Assists</option><option value="threes">Threes</option></select>
+              <select id="screen-window" aria-label="Recent games"><option value="5">Last 5</option><option value="10" selected>Last 10</option><option value="20">Last 20</option></select>
+              <select id="screen-side" aria-label="Prop side"><option value="best">Model side</option><option value="over">Over</option><option value="under">Under</option></select>
+            </div>
+            <div class="screen-controls secondary">
+              <label>Sort <select id="screen-sort"><option value="ev">Model EV</option><option value="hit">Recent hit rate</option><option value="h2h">Head-to-head</option><option value="fit">Defense vs position</option><option value="pace">Opponent pace</option></select></label>
+              <label>Min. hit rate <select id="screen-hit"><option value="0">Any</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.8">80%</option></select></label>
+              <label>Matchup <select id="screen-fit"><option value="">All defenses</option><option value="Favorable">Favorable</option><option value="Neutral">Neutral</option><option value="Tough">Tough</option></select></label>
+              <label><input id="screen-edge" type="checkbox"> Positive model EV</label>
+              <label><input id="screen-offers" type="checkbox" checked> Offers only</label>
+              <button type="button" id="screen-save">Save filters</button><button type="button" id="screen-reset">Reset</button>
+            </div>
+            <p id="screen-status" role="status"></p>
+            <div class="screen-table" tabindex="0" aria-label="Scrollable prop comparison"><table><thead><tr>
+              <th>Player</th><th>FanDuel line</th><th>Over / Under</th><th>Recent games</th><th>Hit rate</th><th>Avg</th>
+              <th>Side</th><th>Model win</th><th>Model EV</th><th>Matchup</th><th>Season H2H</th><th>Def vs pos</th><th>Opp def rating</th><th>Opp pace</th>
+            </tr></thead><tbody id="screen-rows"></tbody></table></div>
+            <div class="screen-pages"><button id="screen-prev">Previous</button><span id="screen-page"></span><button id="screen-next">Next</button></div>
+          </div>
+
+          <p class="screen-note">Recent games and season head-to-heads use the displayed line. Hit rates exclude pushes. Defense vs position ranks points, rebounds, assists or threes allowed per game (#1 allows the fewest). Favorable means the opposing defense falls in the best third for the selected side. Model EV is experimental expected net return per unit at the listed price.</p>
+        </section>
         <section id="slate" class="view" hidden>
           <div class="page-title">
             <div>
@@ -453,6 +485,7 @@
       <footer>Courtside · NBA player research<span>No bets are placed by this workspace.</span></footer>
     </div>
     <script src="/player.js" defer></script>
+    <script src="/screener.js" defer></script>
     <script src="/app.js" defer></script>
   </body>
 </html>

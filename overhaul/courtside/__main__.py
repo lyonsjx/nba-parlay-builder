@@ -68,6 +68,8 @@ def handler_for(store: Store, book=None, *, served_origin=None):
     refresh = Refresh(store, book)
     feed_lock = Lock()
     next_feed_request = 0.0
+    screen_locks = {path: Lock() for path in ("/api/screener", "/api/screener-model")}
+    screen_cache = {}
 
     class Handler(BaseHTTPRequestHandler):
         def application(self):
@@ -94,6 +96,19 @@ def handler_for(store: Store, book=None, *, served_origin=None):
 
         def do_GET(self):
             path = urlsplit(self.path).path
+            if path in ("/api/screener", "/api/screener-model"):
+                from .screener import slate_history
+
+                with screen_locks[path]:
+                    db_stamp = store.path.stat().st_mtime_ns
+                    stamp, saved_at, data = screen_cache.get(path, (None, 0, None))
+                    if data is None or stamp != db_stamp or monotonic() - saved_at > 25:
+                        app = self.application()
+                        data = (slate_history(app) if path == "/api/screener" else
+                                app.paper_card(save=False, include_scores=True, book="fanduel"))
+                        screen_cache[path] = (db_stamp, monotonic(), data)
+                self.respond(data, compress=True)
+                return
             asset = re.fullmatch(r"/nba-media/(headshots|teams)/([0-9]{1,10})", path)
             if asset:
                 try:
@@ -129,6 +144,8 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/player.js": ("player.js", "text/javascript"),
+                "/screener.js": ("screener.js", "text/javascript"),
+                "/screener.css": ("screener.css", "text/css"),
                 "/fanduel.png": ("fanduel.png", "image/png"),
                 "/player.css": ("player.css", "text/css"),
                 "/style.css": ("style.css", "text/css"),
@@ -215,6 +232,10 @@ def main():
     parser = argparse.ArgumentParser(description="Local Courtside overhaul research workspace")
     parser.add_argument("--db", default="data/courtside-overhaul.sqlite3")
     parser.add_argument("--import-bundle", type=Path)
+    parser.add_argument("--import-published-fanduel", type=Path, metavar="FOLDER",
+                        help="Import archived FanDuel boards with pregame Git publication evidence")
+    parser.add_argument("--import-fanduel-history", nargs=2, metavar=("ARCHIVE_FOLDER", "GIT_REVISION"),
+                        help="Import dated Hoop Lab FanDuel pregame observations for completed NBA games")
     parser.add_argument(
         "--evaluate-history",
         type=date.fromisoformat,
@@ -271,7 +292,8 @@ def main():
     args = parser.parse_args()
     if args.sync_player_dashboard and (args.demo or not re.fullmatch(r"[0-9]{4}-[0-9]{2}", args.sync_player_dashboard)):
         parser.error("Use an observed NBA season such as 2026-27")
-    if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries):
+    if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries
+                      or args.import_fanduel_history or args.import_published_fanduel):
         parser.error("Demo and observed imports must be separate")
     if args.capture_prices and (args.demo or args.sync_nba or not args.odds_book):
         parser.error("--capture-prices needs --odds-book and an already loaded observed slate")
@@ -298,6 +320,15 @@ def main():
             store.import_bundle(demo_bundle(datetime.now(UTC).isoformat()))
         if args.import_bundle:
             print(json.dumps(store.import_bundle(json.loads(args.import_bundle.read_text()))))
+        if args.import_published_fanduel:
+            from .line_archive import import_published_boards
+
+            print(json.dumps(import_published_boards(store, args.import_published_fanduel, datetime.now(UTC)), indent=2))
+        if args.import_fanduel_history:
+            from .line_archive import import_archive
+
+            folder, revision = args.import_fanduel_history
+            print(json.dumps(import_archive(store, Path(folder), revision, datetime.now(UTC)), indent=2))
         if args.capture_prices:
             from .odds import sync_odds
 

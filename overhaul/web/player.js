@@ -35,7 +35,7 @@ const PropView = (() => {
     pane = "graph",
     courtMode = "vs",
     peerMode = "role",
-    peerLines = "archive";
+    peerLines = "fanduel";
   let activeKey = "",
     controller,
     timer,
@@ -357,7 +357,7 @@ const PropView = (() => {
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((r) => {
         const lines = r.lines[stat] || [];
-        const quote =
+        const quote = peerLines === "fanduel" ? lines.find(m => m.book === "fanduel") :
           lines.find((m) => m.book === market?.book) ||
           lines.slice().sort((a, b) => b.at.localeCompare(a.at))[0];
         const threshold = peerLines === "reference" ? line : quote?.line;
@@ -369,7 +369,7 @@ const PropView = (() => {
           threshold,
           diff,
           pct: threshold > 0 ? diff / threshold : null,
-          book: quote?.book,
+          quote,
         };
       });
     const pages = Math.ceil(rows.length / 8);
@@ -394,7 +394,7 @@ const PropView = (() => {
     const statHeaders = resultsOnly ? "<th>Result</th>" : "<th>Line</th><th>Result</th><th>Diff %</th>";
     const peerRows = visibleRows.map(r => {
       const result = `<td>${r.value}</td>`;
-      const title = peerLines === "archive" ? r.book || "Unpriced" : "Chart reference";
+      const title = peerLines === "reference" ? "Chart reference" : r.quote ? r.quote.book + " · " + r.quote.at + (r.quote.source?.includes("github.com/") ? " · Archived pregame snapshot" : "") : "No saved line";
       const tone = r.pct > 0 ? "plus" : r.pct < 0 ? "minus" : "";
       const cells = resultsOnly ? result : `<td title="${esc(title)}">${r.threshold ?? "—"}</td>${result}<td><span class="pv-diff ${tone}">${r.pct > 0 ? "+" : ""}${percent(r.pct)}</span></td>`;
       return `<tr><td>${date(r.date)}</td><td>${esc(r.team)}</td><td>${desktop.matches ? face(r.id) : ""}${esc(r.player)}</td>${cells}</tr>`;
@@ -403,8 +403,8 @@ const PropView = (() => {
       `<div class="pv-section-title"><h2>Similar players ${esc(short[stat])}${report.opponent ? " vs " + esc(report.opponent.abbr) : ""}</h2><span>${esc(desktop.matches ? (seasonChoice === "all" ? "All imported seasons" : report.season || "") : short[stat])}</span></div>` +
       switcher({ role: "By role", position: "By position" }, peerMode, "peers", "Comparable players") +
       metrics(summary) +
-      `<div class="pv-peer-source"><label>Compare to <select id="pv-peer-lines"><option value="archive" ${peerLines === "archive" ? "selected" : ""}>Each player’s saved line</option><option value="reference" ${peerLines === "reference" ? "selected" : ""}>Selected chart line</option></select></label></div>
-      <p class="pv-note">${peerMode === "role" ? "Up to 12 appearances matched on prior minutes and per-36 scoring, assists, rebounds and three-point attempts." : "Opposing players with the same recorded primary position."} ${peerLines === "archive" ? grades.length + " of " + rows.length + " rows have a saved pregame line." : "All rows use the selected player’s comparison line."}${hits.pushes ? " Pushes excluded from hit rate: " + hits.pushes + "." : ""}</p>
+      `<div class="pv-peer-source"><label>Compare to <select id="pv-peer-lines"><option value="fanduel" ${peerLines === "fanduel" ? "selected" : ""}>FanDuel pregame line</option><option value="archive" ${peerLines === "archive" ? "selected" : ""}>Any saved book</option><option value="reference" ${peerLines === "reference" ? "selected" : ""}>Selected chart line</option></select></label></div>
+      <p class="pv-note">${peerMode === "role" ? "Up to 12 appearances matched on prior minutes and per-36 scoring, assists, rebounds and three-point attempts." : "Opposing players with the same recorded primary position."} ${peerLines !== "reference" ? grades.length + " of " + rows.length + " appearances have a saved " + (peerLines === "fanduel" ? "FanDuel " : "") + "pregame line." : "All rows use the selected player’s comparison line."}${hits.pushes ? " Pushes excluded from hit rate: " + hits.pushes + "." : ""}</p>
       ${rows.length ? `<div class="pv-table-scroll"><table class="pv-peers"><thead><tr><th>Date</th><th>Team</th><th>Player</th>${statHeaders}</tr></thead><tbody>${peerRows}</tbody></table></div>${desktop.matches && pages > 1 ? `<div class="desk-pages"><button data-page="-1" aria-label="Previous page" ${!peerPage ? "disabled" : ""}>‹</button>${peerPage + 1} / ${pages}<button data-page="1" aria-label="Next page" ${peerPage + 1 >= pages ? "disabled" : ""}>›</button></div>` : ""}` : '<p class="pv-empty">No matching opponent appearances in this sample.</p>'}`
     );
   }
@@ -817,9 +817,10 @@ const PropView = (() => {
     stat = value; peerPage = 0; detailFilter = ""; selectedGame = null;
     render();
   }
-  function choose(p, marketStat, {browseSlate = false} = {}) {
+  function choose(p, marketStat, {browseSlate = false, side} = {}) {
     if (!p) return;
     if (Object.hasOwn(props, marketStat)) stat = marketStat;
+    if (side === "over" || side === "under") prefs.set(playerKey(p) + "/" + stat, {side});
     const pickerOpen = get("pv-picker").open;
     get("pv-picker").open = false;
     expandedGame = browseSlate ? "" : p.game_id;
@@ -888,7 +889,7 @@ const PropView = (() => {
       prefs.set(playerKey(p) + "/" + stat, valid ? { source: "custom", line: ref, side } : { side });
     }
     if (p) choose(p, stat, {browseSlate:true});
-    else if (matchMedia("(max-width: 700px)").matches) showView("research");
+    else showView("screener");
   }
   function editLine() {
     if (!player) return;

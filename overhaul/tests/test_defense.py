@@ -81,7 +81,11 @@ class DefenseTests(unittest.TestCase):
         )
         anchor = market(stat="rebounds", line=1.5)
         self.store.import_bundle({"schema_version": 1, "markets": [asdict(anchor)]})
+        preview = app.paper_card(save=False, include_scores=True, book=anchor.book)
+        self.assertFalse(self.store.paper_forecasts(NOW))
         pick = app.paper_card()["singles"][0]
+        self.assertEqual(preview["scores"][anchor.id][pick["side"]]["ev"], pick["expected_return_per_unit"])
+        self.assertEqual(preview["singles"][0]["key"], pick["key"])
         self.assertEqual(pick["evidence"]["opponent_defense"], signal)
         self.assertEqual(pick["evidence"]["mean"], adjusted.evidence["mean"])
 

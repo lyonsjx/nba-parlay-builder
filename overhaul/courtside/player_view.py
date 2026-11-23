@@ -188,6 +188,10 @@ def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, a
 
 
 def defensive_ranks(games, boxes, opponent_id, position):
+    return league_defensive_ranks(games, boxes, position).get(opponent_id, {"team": {}, "position": {}})
+
+
+def league_defensive_ranks(games, boxes, position):
     """Rank per-team-game allowances using complete team boxes and known player positions."""
     allowed = {kind: defaultdict(Counter) for kind in ("team", "position")}
     measured = {kind: Counter() for kind in allowed}
@@ -206,19 +210,17 @@ def defensive_ranks(games, boxes, opponent_id, position):
                 counts = allowed[kind][defense]
                 for r in cohort:
                     counts.update({k: getattr(r, k) for k in (*STATS, "three_attempts")})
-    result = {kind: {} for kind in allowed}
+    result = defaultdict(lambda: {"team": {}, "position": {}})
     for kind, teams in allowed.items():
-        n = measured[kind][opponent_id]
-        if not n:
-            continue
         for stat in (*STATS, *COMBOS, "three_attempts"):
             fields = COMBOS.get(stat, (stat,))
             counts = {tid: sum(total[k] for k in fields) for tid, total in teams.items()}
-            value = counts.get(opponent_id, 0)
-            result[kind][stat] = {
-                "rank": 1 + sum(total * n < value * measured[kind][tid] for tid, total in counts.items()),
-                "per_game": value / n, "games": n, "teams": len(teams),
-            }
+            for opponent_id, value in counts.items():
+                n = measured[kind][opponent_id]
+                result[opponent_id][kind][stat] = {
+                    "rank": 1 + sum(total * n < value * measured[kind][tid] for tid, total in counts.items()),
+                    "per_game": value / n, "games": n, "teams": len(teams),
+                }
     return result
 
 
@@ -288,10 +290,12 @@ def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of, re
     meetings = [g for g in games.values() if opponent_id in (g["home"]["id"], g["away"]["id"])]
     archive_games = {g["id"]: g for g in meetings}
     archive_games.update({p.game_id: games[p.game_id] for p in history if p.game_id in games})
-    archives = store.historical_lines(archive_games.values(), as_of=as_of)
+    archives = store.player_research_lines(archive_games.values(), as_of)
     by_player = defaultdict(lambda: defaultdict(list))
     for (gid, tid, pid, stat, book), m in sorted(archives.items()):
-        by_player[gid, tid, pid][stat].append({"book": book, "line": m["line"], "at": m["observed_at"]})
+        by_player[gid, tid, pid][stat].append({
+            "book": book, "line": m["line"], "at": m["observed_at"], "source": m.get("source"),
+        })
     recent = defaultdict(lambda: deque(maxlen=10))
     peer_rows = []
     for gid, g in games.items():

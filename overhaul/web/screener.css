@@ -1,0 +1,268 @@
+body:has(#screener:not([hidden])) {
+  background: #1b1d1e;
+  color: #eee;
+}
+body:has(#screener:not([hidden])) .shell {
+  max-width: 1640px;
+  padding: 0 clamp(10px, 1.2vw, 24px);
+}
+body:has(#screener:not([hidden])) .topbar {
+  height: 64px;
+}
+#screener {
+  padding: 8px 0 20px;
+}
+.screen-head,
+.screen-controls,
+.screen-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.screen-head {
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.screen-head h1 {
+  font-size: 24px;
+  margin: 3px 0 0;
+  font-weight: 630;
+}
+.screen-head small,
+#screen-status,
+.screen-note,
+.screen-pages span,
+.screen-controls label {
+  color: #b9bdbf;
+  font-size: 12px;
+}
+#screener input,
+#screener button,
+#screener select {
+  font: inherit;
+  color: inherit;
+}
+#screener input[type="search"],
+#screener select,
+#screener button {
+  background: #1d2021;
+  border: 1px solid #333739;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+#screener button:hover {
+  background: #2a2e2f;
+}
+.screen-panel,
+.screen-picks {
+  background: #0c0d0e;
+  border: 1px solid #252728;
+  border-radius: 9px;
+  padding: 13px;
+}
+.screen-picks {
+  margin-bottom: 10px;
+}
+.screen-picks h2 small {
+  font-weight: 400;
+  color: #a7afb3;
+  font-size: 12px;
+  margin-left: 8px;
+}
+.screen-picks h2 {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+#screen-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  color: #adb3b6;
+  font-size: 12px;
+}
+#screen-picks article {
+  display: grid;
+  gap: 4px;
+  padding: 2px 12px;
+  border-left: 2px solid #519b79;
+}
+#screen-picks button {
+  justify-self: start;
+  color: #f3f4f5;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-weight: 650;
+}
+#screen-picks b {
+  color: #ededee;
+  font-weight: 500;
+}
+.screen-controls {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.screen-controls input[type="search"] {
+  width: 220px;
+}
+.screen-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.screen-controls input[type="checkbox"] {
+  accent-color: #8edcb5;
+}
+#screen-status {
+  margin: 10px 0;
+}
+.screen-table {
+  overflow-x: auto;
+  border: 1px solid #292c2e;
+  border-radius: 8px;
+  scrollbar-width: thin;
+}
+.screen-table table {
+  min-width: 1130px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.screen-table th,
+.screen-table td {
+  text-align: center;
+  padding: 8px 7px;
+  border-bottom: 1px solid #232526;
+}
+.screen-table th {
+  background: #191b1c;
+  color: #b8bec1;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+.screen-table td:first-child,
+.screen-table th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: #0e1011;
+  z-index: 1;
+}
+#screener .screen-player {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 6px;
+}
+.screen-player img {
+  width: 30px;
+  height: 33px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #191b1e;
+}
+.screen-table small {
+  display: block;
+  font-size: 10px;
+  color: #a7afb3;
+}
+.screen-bars {
+  width: 84px;
+  height: 22px;
+  vertical-align: middle;
+  fill: #6b7074;
+}
+.screen-bars .win {
+  fill: #23a569;
+}
+.screen-bars .loss {
+  fill: #cd454b;
+}
+.screen-fit {
+  font-size: 11px;
+  color: #c5c9cb;
+}
+.screen-fit-favorable {
+  color: #7ddca7;
+}
+.screen-fit-tough {
+  color: #ec8990;
+}
+body:has(#screener:not([hidden])) #notice.observed:not(.error) {
+  display: none;
+}
+.screen-plus {
+  color: #67d89c;
+}
+.screen-pages {
+  justify-content: flex-end;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.screen-note {
+  max-width: 88ch;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .shell > nav {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .shell > nav button {
+    font-size: 12px;
+  }
+  #screen-picks {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .screen-panel,
+  .screen-picks {
+    padding: 9px;
+  }
+  .screen-controls input[type="search"] {
+    width: 100%;
+  }
+  .screen-controls {
+    gap: 6px;
+  }
+  .screen-table table {
+    font-size: 12px;
+  }
+  .screen-player img {
+    width: 22px;
+    height: 26px;
+  }
+}
+
+#screener .screen-controls select {
+  width: auto;
+  max-width: 100%;
+}
+.screen-controls label {
+  white-space: nowrap;
+}
+body:has(#screener:not([hidden])) main {
+  padding-top: 12px;
+}
+@media (max-width: 720px) {
+  .screen-controls:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .screen-controls:first-child input {
+    grid-column: 1 / -1;
+  }
+  #screener .screen-controls:first-child select {
+    width: 100%;
+    min-width: 0;
+  }
+  body:has(#screener:not([hidden])) nav button {
+    padding: 11px 0;
+  }
+}

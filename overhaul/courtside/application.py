@@ -192,9 +192,11 @@ class Application:
             else "No qualifying selections. The projection model is still being evaluated.",
         }
 
-    def paper_card(self):
+    def paper_card(self, *, save=True, include_scores=False, book=None):
         state = self.state()
         markets = [Market(**{k: v for k, v in m.items() if k != "leg_keys"}) for m in state["markets"]]
+        if book is not None:
+            markets = [m for m in markets if m.book == book]
         candidates = {
             (m.game_id, m.player_id, m.team_id)
             for m in markets
@@ -226,10 +228,11 @@ class Application:
             slate_date=state["slate_date"],
             policy=self.policy,
             research_only=True,
+            include_scores=include_scores,
         )
 
         card["model_version"] = MODEL_VERSION
-        if card["singles"]:
+        if save and card["singles"]:
             self.store.record_forecast("paper:" + self.as_of, self.as_of, card)
         return card
 
