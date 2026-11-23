@@ -58,19 +58,30 @@
           <p class="screen-note">Recent games and season head-to-heads use the displayed line. Hit rates exclude pushes. Defense vs position ranks points, rebounds, assists or threes allowed per game (#1 allows the fewest). Favorable means the opposing defense falls in the best third for the selected side. Model EV is experimental expected net return per unit at the listed price.</p>
         </section>
         <section id="tracker" class="view" hidden aria-labelledby="track-title">
-          <header class="track-head"><h1 id="track-title">Bet tracker</h1><button id="track-new" class="track-primary">Log ticket</button></header>
-          <div id="track-metrics"></div>
-          <div class="track-panel">
-            <div class="track-toolbar"><div class="track-tabs"><button id="track-actual" aria-pressed="true">My tickets</button><button id="track-paper" aria-pressed="false">Paper picks</button></div>
-              <select id="track-filter" aria-label="Ticket status"><option value="">All statuses</option><option value="open">Open</option><option value="review">Needs review</option><option value="settled">Settled</option><option value="excluded">Excluded</option></select>
+          <header class="track-head track-page-head">
+            <h1 id="track-title">Bet tracker</h1>
+            <div class="track-tabs" role="group" aria-label="Ledger"><button id="track-actual" aria-pressed="true">My tickets</button><button id="track-paper" aria-pressed="false">Paper picks</button></div>
+            <button id="track-new" class="track-primary">Log ticket</button>
+          </header>
+          <div class="track-overview">
+            <section id="track-monthly" class="track-panel track-monthly" aria-labelledby="track-month-heading">
+              <div class="track-section-head"><h2 id="track-month-heading">Monthly P/L</h2><span>By ticket date · ET</span><button id="track-all-months" hidden>Clear month</button></div>
+              <div id="track-months"></div>
+            </section>
+            <div id="track-metrics"></div>
+          </div>
+          <section class="track-panel track-ledger" aria-labelledby="track-list-title">
+            <div class="track-toolbar"><div class="track-section-head"><h2 id="track-list-title">Graded plays</h2><span id="track-count"></span></div>
+              <select id="track-filter" aria-label="Ticket status"><option value="settled">Settled</option><option value="open">Open</option><option value="review">Needs review</option><option value="">All tickets</option><option value="excluded">Excluded</option></select>
               <button id="track-reload">Refresh</button></div>
             <div id="track-list"></div>
-          </div>
+            <button id="track-more" hidden>Show more plays</button>
+          </section>
           <p id="track-status" role="status"></p>
           <details class="track-info"><summary>How CLV and returns are calculated</summary>
             <p>For a single at the same line, fair CLV is your decimal price multiplied by the closing no-vig probability, minus one. Raw CLV compares your decimal odds to the quoted closing odds. Whole-line percentages are conditional on a non-push. A positive line move means you took the better number.</p>
             <p>Automatic benchmarks use the latest saved active board in the five minutes before scheduled tipoff. FanDuel uses its NJ feed. A missing or changed line stays out of average fair CLV. Parlays use an exact combined closing price for raw CLV. Leg movement is shown separately.</p>
-            <p>Net is total returns including stake minus settled stakes. ROI divides net by settled stakes excluding voids. A reduced parlay payout or uncertain box score needs the return shown on your receipt.</p>
+            <p>Monthly P/L groups settled tickets by their Toronto placement date, or the game date when a receipt omits the time. Net is the cash returned minus the cash staked. ROI divides net by settled cash stakes excluding voids. A reduced parlay payout or uncertain box score needs the return shown on your receipt.</p>
           </details>
         </section>
         <dialog id="track-dialog" aria-labelledby="track-dialog-title"><form id="track-form">

@@ -27,6 +27,37 @@ const Tracker = (() => {
   const sign = (v) => (v > 0 ? "+" : "");
   const pct = (v) => (v == null ? "—" : sign(v) + (v * 100).toFixed(1) + "%");
   const units = (v) => (v == null ? "—" : Number(v.toFixed(4)) + "u");
+  const ticketDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const monthName = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", year: "2-digit" });
+  function dayOf(ticket) {
+    if (ticket.receipt?.game_date) return ticket.receipt.game_date;
+    const parts = Object.fromEntries(
+      ticketDate.formatToParts(new Date(ticket.placed)).map((p) => [p.type, p.value]),
+    );
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  }
+  const monthOf = (t) => dayOf(t).slice(0, 7);
+  const monthLabel = (month) => monthName.format(new Date(month + "-01T12:00:00Z"));
+  const cashNet = (t) => (t.returned == null ? null : t.returned - (t.cash_stake ?? t.stake));
+  const tone = (v) => (v > 0 ? "track-positive" : v < 0 ? "track-negative" : "");
+  const netText = (v) => (v == null ? "—" : sign(v) + v.toFixed(2));
+  const legSummary = (l) =>
+    `${l.name} ${l.side === "over" ? "Over" : "Under"} ${l.line} ${statNames[l.stat]}`;
+  function playSummary(ticket) {
+    if (ticket.legs.length === 1) return legSummary(ticket.legs[0]);
+    const players = new Map();
+    for (const leg of ticket.legs) {
+      if (!players.has(leg.name)) players.set(leg.name, []);
+      players.get(leg.name).push(`${leg.side === "over" ? "O" : "U"}${leg.line} ${statNames[leg.stat]}`);
+    }
+    const plays = [...players].map(([name, props]) => name + " " + props.join(" / "));
+    return (ticket.receipt?.doubles ? "Round robin · " : "") + plays.join(" + ");
+  }
   const odds = (v) => (v >= 2 ? "+" + Math.round((v - 1) * 100) : String(Math.round(-100 / (v - 1))));
   const stamp = (v) =>
     new Date(v).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -37,6 +68,8 @@ const Tracker = (() => {
   const numberInput = (name, extra = "") => `<input name="${name}" type="number" required ${extra}>`;
   let data,
     mode = "actual",
+    month = "",
+    limit = 100,
     editing,
     options = [],
     loadNumber = 0,
@@ -82,37 +115,79 @@ const Tracker = (() => {
     el("actual").setAttribute("aria-pressed", String(!paper));
     el("paper").setAttribute("aria-pressed", String(paper));
     el("filter").hidden = paper;
+    el("monthly").hidden = paper;
+    const included = data.tickets.filter((t) => t.status !== "excluded");
+    const settled = included.filter((t) => t.returned != null);
+    if (!paper) renderMonths(settled);
+    el("filter").querySelector('[value="open"]').textContent =
+      `Open (${included.filter((t) => t.status === "open").length})`;
     const rows = paper
       ? data.paper.slice().reverse()
-      : data.tickets.filter((t) =>
-          filter === "settled" ? t.returned != null : filter ? t.status === filter : t.status !== "excluded",
-        );
-    el("list").innerHTML =
-      rows.map(ticketView).join("") ||
-      '<p class="track-empty">' +
-        (paper
-          ? "Saved paper picks will appear here."
-          : filter
-            ? "No tickets with this status."
-            : "Log your first ticket with the line, odds and stake from your receipt.") +
-        "</p>";
+      : filter === "settled"
+        ? settled.filter((t) => !month || monthOf(t) === month)
+        : filter
+          ? data.tickets.filter((t) => t.status === filter)
+          : included;
+    const title = paper
+      ? "Paper picks"
+      : {
+          settled: "Graded plays",
+          open: "Open plays",
+          review: "Needs review",
+          excluded: "Excluded plays",
+          "": "All plays",
+        }[filter];
+    el("list-title").textContent = title;
+    const count = rows.length + (paper ? " paper pick" : " ticket") + (rows.length === 1 ? "" : "s");
+    el("count").textContent =
+      (rows.length > limit ? `Most recent ${limit} of ` : "") +
+      count +
+      (!paper && filter === "settled" ? (month ? " · " + monthLabel(month) : " · Settled only") : "");
+    el("list").innerHTML = rows.length
+      ? `<table class="track-table" aria-labelledby="track-list-title">
+      <thead><tr><th class="track-date-col" scope="col">Date</th><th scope="col">Play</th>
+      <th class="track-odds-col" scope="col" title="Decimal odds">Odds</th><th class="track-stake-col" scope="col">Stake</th>
+      <th class="track-result-col" scope="col">Result</th><th class="track-pl-col" scope="col">${paper ? "CLV" : "P/L"}</th></tr></thead>
+      <tbody>${rows.slice(0, limit).map(ticketView).join("")}</tbody></table>`
+      : `<p class="track-empty">${paper ? "No saved paper picks yet." : "No tickets in this view."}</p>`;
+    el("more").hidden = rows.length <= limit;
     el("status").textContent = data.monitor.running
       ? data.monitor.capture + " · " + data.monitor.finals
       : data.monitor.capture === "Waiting for tracked games"
         ? "Automatic capture is offline."
         : data.monitor.capture;
   }
-  function ticketView(t) {
+  function renderMonths(settled) {
+    const totals = new Map();
+    for (const t of settled) {
+      const key = monthOf(t);
+      totals.set(key, (totals.get(key) || 0) + cashNet(t));
+    }
+    if (!totals.has(month)) month = "";
+    el("all-months").hidden = !month;
+    el("months").innerHTML =
+      [...totals.keys()]
+        .sort()
+        .map((key) => {
+          const value = totals.get(key);
+          return `<button class="track-month" data-month="${key}" aria-pressed="${month === key}"
+        title="${monthLabel(key)} · ${sign(value)}${units(value)}"><span>${monthLabel(key)}</span>
+        <strong class="${tone(value)}">${netText(value)}u</strong></button>`;
+        })
+        .join("") || '<p class="track-empty">Monthly totals appear after the first graded ticket.</p>';
+  }
+  function ticketView(t, index) {
     const receipt = t.receipt,
       doubles = receipt?.doubles;
     const single = t.legs.length === 1,
       value = single ? t.clv : t.raw_clv;
     const clvText = single ? "Fair CLV" : "Raw ticket CLV";
-    const title = doubles
-      ? "Round robin · " + doubles.length + " doubles"
+    const title = playSummary(t);
+    const kind = doubles
+      ? `Round robin · ${doubles.length} doubles`
       : single
-        ? legText(t.legs[0])
-        : t.legs.length + "-leg parlay · " + [...new Set(t.legs.map((l) => l.name))].join(", ");
+        ? "Single"
+        : `${t.legs.length}-leg parlay`;
     function legDetail(l) {
       const c = l.close;
       const line = c
@@ -158,10 +233,31 @@ const Tracker = (() => {
     const actions = t.id
       ? `<div class="track-actions"><button data-settle="${safe(t.id)}">Update result</button>${t.started && t.price != null && !receipt?.bonus_stake ? `<button data-close="${safe(t.id)}">Enter book close</button>` : ""}</div>`
       : "";
-    return `<details class="track-ticket"><summary><span><strong>${safe(title)}</strong><small>${safe(bookName(t.book))} · ${date}</small></span>
-      <span>${priceText}<small>${t.id ? units(t.stake) + (receipt?.bonus_stake ? " bonus bet" : " staked") : "Paper pick"}</small></span><span>${t.id ? statusNames[t.status] : "Research"}<small>${t.returned != null ? units(t.returned - (t.cash_stake ?? t.stake)) + " net" : ""}</small></span>
-      <span>${pct(value)}<small>${clvText}</small></span></summary><div class="track-detail">${detail}${structure}${boost}${payout}${raw}
-      ${t.returned != null ? `<p>${units(t.returned)} returned · ${t.book_settled ? "Book result entered" : "Final box score"}</p>` : ""}${actions}</div></details>`;
+    const day = dayOf(t),
+      net = cashNet(t),
+      paper = !t.id;
+    const decimal = t.price == null ? "—" : t.price.toFixed(2);
+    const stake = paper ? "—" : t.stake.toFixed(2) + "u";
+    const result = paper ? "Research" : statusNames[t.status];
+    const detailId = "track-detail-" + index;
+    const mobileTerms = [
+      day,
+      t.price != null && decimal + "×",
+      !paper && stake + (receipt?.bonus_stake ? " bonus" : ""),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return `<tr class="track-row"><td class="track-date-col">${safe(day)}</td>
+      <td class="track-play"><button type="button" data-expand aria-expanded="false" aria-controls="${detailId}" title="${safe(title)}">
+      <span class="track-play-name">${safe(title)}</span><small class="track-mobile-terms">${safe(mobileTerms)}</small></button></td>
+      <td class="track-odds-col" title="${safe(priceText)}">${decimal}</td>
+      <td class="track-stake-col">${stake}${receipt?.bonus_stake ? '<small class="track-bonus">Bonus</small>' : ""}</td>
+      <td class="track-result-col"><span class="track-pill track-pill-${safe(t.status || "paper")}">${safe(result)}</span></td>
+      <td class="track-pl-col ${tone(paper ? value : net)}" title="${paper ? clvText : net == null ? "Pending" : units(net)}">${paper ? pct(value) : netText(net)}</td></tr>
+      <tr class="track-expanded" id="${detailId}" hidden><td colspan="6"><div class="track-detail">
+      <p class="track-receipt-meta"><b>${safe(bookName(t.book))}</b> · ${kind} · ${date} · ${priceText} · ${clvText} ${pct(value)}</p>
+      ${detail}${structure}${boost}${payout}${raw}
+      ${t.returned != null ? `<p>${units(t.returned)} returned · ${t.book_settled ? "Book result entered" : "Final box score"}</p>` : ""}${actions}</div></td></tr>`;
   }
   async function open() {
     el("new").disabled = state.data_kind !== "observed";
@@ -383,6 +479,8 @@ const Tracker = (() => {
       });
       el("dialog").close();
       mode = "actual";
+      month = "";
+      limit = 100;
       el("filter").value = "";
       if (document.getElementById("tracker").hidden) showView("tracker");
       else await open();
@@ -422,7 +520,30 @@ const Tracker = (() => {
   el("cancel").onclick = () => el("dialog").close();
   el("new").onclick = () => draft();
   el("reload").onclick = open;
-  el("filter").onchange = render;
+  el("filter").onchange = () => {
+    month = "";
+    limit = 100;
+    render();
+  };
+  el("months").onclick = (event) => {
+    const tile = event.target.closest("[data-month]");
+    if (!tile) return;
+    month = month === tile.dataset.month ? "" : tile.dataset.month;
+    el("filter").value = "settled";
+    limit = 100;
+    render();
+    el("months").querySelector(`[data-month="${tile.dataset.month}"]`)?.focus();
+  };
+  el("all-months").onclick = () => {
+    month = "";
+    limit = 100;
+    render();
+    el("months").querySelector("button")?.focus();
+  };
+  el("more").onclick = () => {
+    limit += 100;
+    render();
+  };
   el("actual").onclick = () => {
     mode = "actual";
     render();
@@ -433,7 +554,13 @@ const Tracker = (() => {
   };
   el("list").onclick = (e) => {
     const s = e.target.closest("[data-settle],[data-close]");
-    if (s) modify(s.dataset.settle || s.dataset.close, s.dataset.settle ? "settlement" : "close");
+    if (s) return modify(s.dataset.settle || s.dataset.close, s.dataset.settle ? "settlement" : "close");
+    const toggle = e.target.closest(".track-row")?.querySelector("[data-expand]");
+    if (toggle) {
+      const detail = document.getElementById(toggle.getAttribute("aria-controls"));
+      detail.hidden = !detail.hidden;
+      toggle.setAttribute("aria-expanded", String(!detail.hidden));
+    }
   };
   return { open, draft };
 })();

@@ -1,16 +1,26 @@
+body:has(#tracker:not([hidden])) {
+  background: #0d1016;
+}
+body:has(#tracker:not([hidden])) .topbar {
+  height: 68px;
+}
 body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
   display: none;
 }
 #tracker,
 #track-dialog {
-  color: #ebedee;
+  --track-line: #40434f;
+  --track-muted: #b0b4c6;
+  --track-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #eceef5;
   font-size: 14px;
 }
 .track-head,
 .track-toolbar,
 .track-tabs,
 .track-shortcuts,
-.track-actions {
+.track-actions,
+.track-section-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -19,106 +29,154 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
   justify-content: space-between;
   margin-bottom: 14px;
 }
-.track-head h1,
-.track-head h2 {
-  margin: 0;
-}
-#track-metrics {
+.track-head h1, .track-head h2 { margin: 0; }
+.track-page-head { gap: 16px; margin-bottom: 18px; }
+.track-page-head h1 { font-size: 26px; letter-spacing: -.035em; }
+.track-page-head #track-new { margin-left: auto; }
+.track-overview {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 18px;
 }
-.track-panel,
-#track-metrics article,
-.track-info,
-#track-dialog {
-  background: #101214;
-  border: 1px solid #30363a;
-  border-radius: 9px;
-  padding: 14px;
+.track-panel, #track-metrics, .track-info, #track-dialog {
+  background: #20232c;
+  border: 1px solid var(--track-line);
+  border-radius: 10px;
 }
-#track-metrics span,
-#track-metrics small,
-.track-muted,
-#track-status,
-.track-info p {
-  display: block;
-  color: #abb6ba;
+.track-monthly {
+  padding: 14px 18px;
+  background: linear-gradient(115deg, #262833, #21222c 72%, #1e2029);
+}
+.track-section-head { gap: 10px; flex-wrap: wrap; }
+.track-section-head h2, .track-table th, #track-metrics article > span {
+  margin: 0;
+  color: var(--track-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.track-section-head > span, #track-metrics small, .track-muted, #track-status, .track-info p {
+  color: #a4a9ba;
   font-size: 12px;
 }
-#track-metrics strong {
-  display: block;
-  font-size: 21px;
-  margin: 6px 0;
+#track-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
 }
-.track-toolbar {
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.track-toolbar select {
-  width: auto;
-  margin-left: auto;
-}
-#tracker button,
-#track-dialog button,
-#tracker select,
-#track-dialog input,
-#track-dialog select {
-  background: #202428;
-  color: #e8ebee;
-  border: 1px solid #3b4246;
+#tracker button, #track-dialog button, #tracker select, #track-dialog input, #track-dialog select {
+  background: #282c36;
+  color: #e8ebf2;
+  border: 1px solid #474b58;
   border-radius: 6px;
   padding: 7px 10px;
   font: inherit;
 }
-#tracker .track-primary,
-#track-dialog .track-primary {
-  background: #a8ebca;
-  color: #0e2219;
+#tracker :is(button,select):focus-visible, #track-dialog :focus-visible {
+  outline: 2px solid #84dece;
+  outline-offset: 2px;
+}
+#tracker .track-primary, #track-dialog .track-primary {
+  background: #a9eacc;
+  color: #0e241c;
   font-weight: 650;
-  border-color: #a8ebca;
+  border-color: #a9eacc;
 }
-.track-tabs button[aria-pressed="true"] {
-  box-shadow: inset 0 -2px #91dfb7;
-}
-.track-ticket {
-  border-top: 1px solid #30363a;
-}
-.track-ticket summary {
-  cursor: pointer;
+#tracker .track-month {
+  min-height: 59px;
+  padding: 8px 6px;
   display: grid;
-  grid-template-columns: minmax(0, 2.8fr) 1fr 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
+  justify-items: center;
+  align-content: center;
+  border-color: #575968;
+  background: linear-gradient(145deg, #393c46, #30333e);
+}
+.track-month span {
+  color: #cad0e2;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.track-month strong { font: 650 15px/1.2 var(--track-mono); }
+#tracker .track-month:hover, #tracker .track-month[aria-pressed="true"] { border-color: #85d4c6; }
+#tracker #track-all-months {
+  margin-left: auto;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+#track-metrics {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
   align-items: center;
-  padding: 12px 2px;
+  padding: 14px 0;
+  background: #1b1e26;
 }
-.track-ticket summary strong,
-.track-ticket summary small {
-  display: block;
+#track-metrics article { padding: 0 16px; min-width: 0; }
+#track-metrics article + article { border-left: 1px solid #373b48; }
+#track-metrics strong { display: block; font: 650 20px/1.2 var(--track-mono); margin: 6px 0 3px; }
+#track-metrics small { display: block; }
+@media (min-width: 900px) {
+  .track-overview:has(.track-month:only-child) { grid-template-columns: 235px minmax(0,1fr); }
+  .track-monthly:has(.track-month:only-child) #track-months { grid-template-columns: 102px; }
 }
-.track-ticket small,
-.track-info p {
-  color: #b3bcbf;
+.track-tabs { gap: 2px; border: 1px solid #383c47; border-radius: 7px; padding: 2px; background: #191c23; }
+#tracker .track-tabs button { background: transparent; border: 0; padding: 6px 11px; color: #b0b4c1; font-size: 12px; }
+#tracker .track-tabs button[aria-pressed="true"] { color: #f2f3f5; background: #383b47; }
+.track-ledger { overflow: hidden; }
+.track-toolbar { padding: 12px 18px; flex-wrap: wrap; gap: 8px; background: #282a34; }
+.track-toolbar select { width: auto; margin-left: auto; }
+#tracker .track-toolbar :is(button,select) { font-size: 12px; padding: 5px 8px; }
+.track-table { width: 100%; table-layout: fixed; border-collapse: collapse; white-space: normal; }
+.track-table :is(td,th) { padding: 10px 12px; border-top: 1px solid var(--track-line); }
+.track-table :is(td,th):first-child { padding-left: 18px; }
+.track-table :is(td,th):last-child { padding-right: 18px; }
+.track-table th { background: #22252e; text-align: left; }
+.track-table td { font-size: 14px; }
+.track-row { background: #252831; cursor: pointer; }
+.track-row:nth-of-type(4n + 1) { background: #23262f; }
+.track-table .track-row:hover, .track-row:has([aria-expanded="true"]) { background: #303540; }
+.track-date-col { width: 132px; color: #b3b9ca; }
+.track-table td.track-date-col { font-family: var(--track-mono); }
+.track-table .track-odds-col, .track-table .track-stake-col, .track-table .track-pl-col {
+  text-align: right; font-variant-numeric: tabular-nums;
 }
-.track-detail {
-  padding: 4px 8px 12px;
+.track-table td:is(.track-odds-col,.track-stake-col,.track-pl-col) { font-family: var(--track-mono); }
+.track-odds-col { width: 74px; }
+.track-stake-col { width: 84px; }
+.track-table .track-result-col { width: 112px; text-align: center; }
+.track-table .track-pl-col { width: 92px; font-weight: 650; }
+#tracker .track-play { padding: 0 12px; }
+#tracker .track-play button {
+  display: block; text-align: left; background: transparent; border: 0; border-radius: 2px;
+  padding: 13px 0; width: 100%; color: #f2f3f6; font-size: 14px; line-height: 1.45; font-weight: 550;
 }
-.track-detail p {
-  margin: 5px 0 9px;
+.track-play-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-mobile-terms { display: none; }
+.track-bonus { display: block; font: 11px/1.3 system-ui,sans-serif; color: #d4bd8c; }
+.track-pill {
+  display: inline-block; border-radius: 99px; padding: 4px 8px;
+  font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: .035em;
+  text-transform: uppercase; background: #393d49; color: #ccd0dd;
 }
-.track-info {
-  margin-top: 14px;
-}
-.track-info summary {
-  cursor: pointer;
-}
-.track-positive {
-  color: #86dcab;
-}
-.track-negative {
-  color: #f3979a;
-}
+.track-positive { color: #67dbc4; }
+.track-negative { color: #ff929e; }
+.track-pill-won { color: #6ce2c9; background: #244642; }
+.track-pill-lost { color: #ff9ca6; background: #4b3039; }
+.track-pill-open, .track-pill-cashout { color: #a9c6f7; background: #303c52; }
+.track-pill-review { color: #f1d497; background: #4b4031; }
+.track-table .track-expanded td { padding: 0; }
+.track-expanded, .track-table .track-expanded:hover { background: #1a1d25; }
+.track-detail { padding: 14px 20px; white-space: normal; overflow-wrap: anywhere; }
+.track-detail p { margin: 0 0 9px; }
+.track-detail .track-receipt-meta { color: #c1c7d6; margin-bottom: 14px; }
+.track-muted { display: block; margin-top: 3px; }
+.track-info { margin-top: 12px; padding: 12px 16px; background: #1a1d24; }
+.track-info summary { cursor: pointer; }
+#track-status { margin: 12px 1px; }
+#tracker #track-more { display: block; margin: 12px auto; }
 #track-dialog {
   width: min(96vw, 570px);
   max-height: 92dvh;
@@ -193,18 +251,39 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
   #track-metrics {
     grid-template-columns: 1fr 1fr;
   }
-  .track-ticket summary {
-    grid-template-columns: 1.5fr 1fr;
+  .track-overview { gap: 8px; margin-bottom: 12px; }
+  .track-page-head { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .track-page-head .track-tabs { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
+  .track-page-head #track-new { grid-area: 1 / 2; }
+  .track-page-head h1 { font-size: 22px; }
+  #track-metrics { row-gap: 14px; padding: 12px 0; }
+  #track-metrics article { padding: 0 12px; }
+  #track-metrics article:nth-child(3) { border-left: 0; }
+  #track-metrics strong { font-size: 17px; }
+  .track-monthly { padding: 12px; }
+  .track-toolbar { padding: 10px; }
+  .track-toolbar .track-section-head { flex: 1 1 140px; gap: 2px 8px; }
+  .track-table :is(.track-date-col,.track-odds-col,.track-stake-col) { display: none; }
+  .track-table .track-result-col { width: 70px; }
+  .track-table .track-pl-col { width: 66px; }
+  .track-table :is(td,th) { padding: 8px 4px; }
+  .track-table :is(td,th):last-child { padding-right: 10px; }
+  #tracker .track-play, .track-table th:nth-child(2) { padding-left: 10px; }
+  #tracker .track-play button { padding: 10px 0; }
+  .track-play-name {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    white-space: normal; line-height: 1.35;
   }
-  .track-panel {
-    padding: 9px;
-  }
+  .track-mobile-terms { display: block; margin-top: 4px; color: var(--track-muted); font: 11px/1.4 var(--track-mono); }
+  .track-pill { font-size: 9px; padding: 4px 6px; }
+  .track-detail { padding: 10px; }
   .track-toolbar {
     gap: 4px;
   }
   .track-toolbar select {
     max-width: 120px;
   }
+  #tracker .track-tabs button { padding: 5px 7px; }
   .track-actions button {
     min-height: 32px;
   }
