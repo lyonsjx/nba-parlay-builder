@@ -157,33 +157,15 @@ function post(path, payload) {
     body: JSON.stringify(payload),
   });
 }
-function fillPlayers() {
-  const query = $("#player-query").value.trim().toLocaleLowerCase();
-  const options = state.players.flatMap((p, i) => {
-    const text =
-      [p.name, p.team].filter(Boolean).join(" · ") +
-      (p.historical ? " (history)" : p.pregame_closed ? " · Pregame closed" : p.status ? " · " + p.status : "");
-    return text.toLocaleLowerCase().includes(query) ? [new Option(text, i)] : [];
-  });
-  $("#player").replaceChildren(...options);
-}
 function currentPlayer() {
-  const value = $("#player").value;
-  return value === "" ? null : state.players[Number(value)];
+  return PropView.selected();
 }
-$("#player-query").addEventListener("input", () => {
-  if (state) {
-    fillPlayers();
-    updatePlayer();
-  }
-});
-function updatePlayer() {
+function updatePlayer(player) {
   activeRequest++;
   clearTimeout(scenarioTimer);
   selectedMinutes = null;
   $("#shot-type").value = "all";
   $("#minutes-label").textContent = "Use historical role";
-  const player = currentPlayer();
   PropView.playerChanged(player);
   const role = /^(G|PG|SG|Guard)(-|$)/i.test(player?.position || "")
     ? "guard"
@@ -246,7 +228,7 @@ function renderState() {
     : "";
   $("#games").replaceChildren(
     ...state.games.map((g) => {
-      const member = state.players.find((p) => p.game_id === g.id);
+      const member = PropView.defaultPlayer(g.id);
       const item = document.createElement(member ? "button" : "div"),
         title = document.createElement("strong"),
         time = document.createElement("span");
@@ -294,7 +276,7 @@ function renderState() {
     ? table(
         ["Player", "Market", "Over", "Under", "Sportsbook", "Observed (ET)"],
         state.markets.map((m) => [
-          `<button class="research-link" data-player="${escapeHtml(m.player_id)}" data-game="${escapeHtml(m.game_id)}">${escapeHtml(m.player_name)}</button>`,
+          `<button class="research-link" data-player="${escapeHtml(m.player_id)}" data-game="${escapeHtml(m.game_id)}" data-market="${escapeHtml(m.stat)}">${escapeHtml(m.player_name)}</button>`,
           `${escapeHtml(labels[m.stat])} ${escapeHtml(m.line)}`,
           Number(m.over_odds).toFixed(2),
           Number(m.under_odds).toFixed(2),
@@ -311,17 +293,10 @@ function renderState() {
     : '<p class="empty-table">No live markets have been imported. Open Player research to record both sides at your book.</p>';
   document.querySelectorAll(".research-link").forEach((button) =>
     button.addEventListener("click", () => {
-      $("#player-query").value = "";
-      fillPlayers();
-      $("#player").value = state.players.findIndex(
-        (p) => p.id === button.dataset.player && p.game_id === button.dataset.game,
-      );
-      updatePlayer();
-      showView("research");
-      $("#player").focus();
+      const p = state.players.find(p => p.id === button.dataset.player && p.game_id === button.dataset.game);
+      PropView.choose(p, button.dataset.market);
     }),
   );
-  fillPlayers();
   $("#run-research").disabled = !state.players.length;
   $("#data-kind").textContent = synthetic ? "Synthetic fixtures only" : state.data_kind;
   $("#data-counts").innerHTML = Object.entries(state.counts)
@@ -330,7 +305,10 @@ function renderState() {
         `<div class="metric"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong></div>`,
     )
     .join("");
-  updatePlayer();
+  const previous = currentPlayer();
+  const samePlayer = p => p.id === previous?.id && p.team_id === previous.team_id;
+  updatePlayer(state.players.find(p => samePlayer(p) && p.game_id === previous.game_id)
+    || state.players.find(samePlayer) || PropView.defaultPlayer());
 }
 function scenarioChanged() {
   activeRequest++;
@@ -723,7 +701,6 @@ function renderShotFocus() {
     panel.append(line);
   }
 }
-$("#player").addEventListener("change", updatePlayer);
 $("#teammates").addEventListener("change", scenarioChanged);
 $("#minutes").addEventListener("input", (event) => {
   selectedMinutes = Number(event.target.value);
@@ -1004,10 +981,6 @@ for (const [id, kind] of [
       $("#entry-message").textContent = message;
       state = await request("/api/state");
       renderState();
-      $("#player").value = state.players.findIndex(
-        (item) => item.id === p.id && item.game_id === p.game_id,
-      );
-      updatePlayer();
       $("#paper-result").replaceChildren();
       $("#entry-message").textContent = message;
     } catch (e) {

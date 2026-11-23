@@ -116,6 +116,7 @@ const PropView = (() => {
     get("pv-name").title = [player?.team, report?.opponent && "vs " + report.opponent.abbr].filter(Boolean).join(" ");
     get("pv-quote-note").textContent = "";
     if (!player) {
+      delete get("pv-portrait").dataset.id;
       get("pv-portrait").replaceChildren();
       get("pv-quote").replaceChildren();
       return;
@@ -156,7 +157,7 @@ const PropView = (() => {
     } else {
       description = line != null
         ? `Reference · ${side === "under" ? "U" : "O"} ${line} ${short[stat]}`
-        : player.pregame_closed ? "No saved pregame line" : "No book line";
+        : player.historical ? "History only" : player.pregame_closed ? "No saved pregame line" : "No book line";
       content = `<span>${esc(description)}</span>`;
     }
     get("pv-quote").innerHTML = `<button type="button" data-edit-line aria-haspopup="dialog"
@@ -379,77 +380,162 @@ const PropView = (() => {
         grades.map((r) => r.diff),
         side,
       );
+    const resultsOnly = rows.length > 0 && !grades.length;
+    const values = rows.map(r => r.value);
+    const summary = resultsOnly ? [
+      ["Avg " + short[stat], fmt(avg(values))],
+      ["Range", Math.min(...values) + "–" + Math.max(...values)],
+      ["Appearances", rows.length],
+    ] : [
+      ["Avg diff", signed(avg(grades.map(r => r.diff)))],
+      ["Avg diff %", percent(avg(grades.map(r => r.pct).filter(Number.isFinite)))],
+      [side === "under" ? "Under hit rate" : "Over hit rate", hits.label],
+    ];
+    const statHeaders = resultsOnly ? "<th>Result</th>" : "<th>Line</th><th>Result</th><th>Diff %</th>";
+    const peerRows = visibleRows.map(r => {
+      const result = `<td>${r.value}</td>`;
+      const title = peerLines === "archive" ? r.book || "Unpriced" : "Chart reference";
+      const tone = r.pct > 0 ? "plus" : r.pct < 0 ? "minus" : "";
+      const cells = resultsOnly ? result : `<td title="${esc(title)}">${r.threshold ?? "—"}</td>${result}<td><span class="pv-diff ${tone}">${r.pct > 0 ? "+" : ""}${percent(r.pct)}</span></td>`;
+      return `<tr><td>${date(r.date)}</td><td>${esc(r.team)}</td><td>${desktop.matches ? face(r.id) : ""}${esc(r.player)}</td>${cells}</tr>`;
+    }).join("");
     return (
       `<div class="pv-section-title"><h2>Similar players ${esc(short[stat])}${report.opponent ? " vs " + esc(report.opponent.abbr) : ""}</h2><span>${esc(desktop.matches ? (seasonChoice === "all" ? "All imported seasons" : report.season || "") : short[stat])}</span></div>` +
       switcher({ role: "By role", position: "By position" }, peerMode, "peers", "Comparable players") +
-      metrics([
-        ["Avg diff", signed(avg(grades.map((r) => r.diff)))],
-        ["Avg diff %", percent(avg(grades.map((r) => r.pct).filter(Number.isFinite)))],
-        [side === "under" ? "Under hit rate" : "Over hit rate", hits.label],
-      ]) +
+      metrics(summary) +
       `<div class="pv-peer-source"><label>Compare to <select id="pv-peer-lines"><option value="archive" ${peerLines === "archive" ? "selected" : ""}>Each player’s saved line</option><option value="reference" ${peerLines === "reference" ? "selected" : ""}>Selected chart line</option></select></label></div>
       <p class="pv-note">${peerMode === "role" ? "Up to 12 appearances matched on prior minutes and per-36 scoring, assists, rebounds and three-point attempts." : "Opposing players with the same recorded primary position."} ${peerLines === "archive" ? grades.length + " of " + rows.length + " rows have a saved pregame line." : "All rows use the selected player’s comparison line."}${hits.pushes ? " Pushes excluded from hit rate: " + hits.pushes + "." : ""}</p>
-      ${rows.length ? `<div class="pv-table-scroll"><table class="pv-peers"><thead><tr><th>Date</th><th>Team</th><th>Player</th><th>Line</th><th>Result</th><th>Diff %</th></tr></thead><tbody>${visibleRows.map((r) => `<tr><td>${date(r.date)}</td><td>${esc(r.team)}</td><td>${desktop.matches ? face(r.id) : ""}${esc(r.player)}</td><td title="${esc(peerLines === "archive" ? r.book || "Unpriced" : "Chart reference")}">${r.threshold ?? "—"}</td><td>${r.value}</td><td><span class="pv-diff ${r.pct == null ? "" : r.pct > 0 ? "plus" : r.pct < 0 ? "minus" : ""}">${r.pct > 0 ? "+" : ""}${percent(r.pct)}</span></td></tr>`).join("")}</tbody></table></div>${desktop.matches && pages > 1 ? `<div class="desk-pages"><button data-page="-1" aria-label="Previous page" ${!peerPage ? "disabled" : ""}>‹</button>${peerPage + 1} / ${pages}<button data-page="1" aria-label="Next page" ${peerPage + 1 >= pages ? "disabled" : ""}>›</button></div>` : ""}` : '<p class="pv-empty">No matching opponent appearances in this sample.</p>'}`
+      ${rows.length ? `<div class="pv-table-scroll"><table class="pv-peers"><thead><tr><th>Date</th><th>Team</th><th>Player</th>${statHeaders}</tr></thead><tbody>${peerRows}</tbody></table></div>${desktop.matches && pages > 1 ? `<div class="desk-pages"><button data-page="-1" aria-label="Previous page" ${!peerPage ? "disabled" : ""}>‹</button>${peerPage + 1} / ${pages}<button data-page="1" aria-label="Next page" ${peerPage + 1 >= pages ? "disabled" : ""}>›</button></div>` : ""}` : '<p class="pv-empty">No matching opponent appearances in this sample.</p>'}`
     );
   }
   function face(id) {
     return /^\d+$/.test(id || "") ? '<img class="desk-face" alt="" loading="lazy" src="/nba-media/headshots/' + id + '">' : "";
   }
-  function desktopRoster() {
-    const marketSelect = get("desk-market"), gamesSelect = get("desk-game");
-    if (!marketSelect.options.length) {
-      marketSelect.replaceChildren(...Object.entries(props).slice(0, 8).map(([k, v]) => new Option(v, k)));
-      marketSelect.value = "assists";
-    }
-    const gameSignature = JSON.stringify(state.games);
-    if (gamesSelect.dataset.games !== gameSignature) {
-      const previous = gamesSelect.value;
-      gamesSelect.replaceChildren(new Option("All games", ""), ...state.games.map(g => new Option(g.away + " @ " + g.home, g.id)));
-      gamesSelect.value = state.games.some(g => g.id === previous) ? previous : "";
-      gamesSelect.dataset.games = gameSignature;
-    }
-    const query = get("desk-search").value.toLowerCase().trim();
-    const priceIndex = new Map();
+  const historyScope = "history";
+  let expandedGame = "", indexedState, rosterIndex;
+  const fold = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const shortPosition = value => ({guard:"G", forward:"F", center:"C"}[fold(value)] || value || "");
+  const teamLabel = (id, fallback) => state.teams?.[id]?.nickname || fallback || "Team";
+
+  function roster() {
+    if (state === indexedState) return rosterIndex;
+    const games = new Map(state.games.map(g => [g.id, {...g, teams: new Map()}]));
+    const archive = new Map(), priced = new Map();
     for (const m of [...state.saved_pregame_markets, ...state.markets, ...(state.combo_markets || [])]) {
-      if (m.stat !== marketSelect.value) continue;
-      const key = [m.game_id, m.team_id, m.player_id].join("/");
-      if (!priceIndex.has(key) || m.observed_at > priceIndex.get(key).observed_at) priceIndex.set(key, m);
+      const key = [m.game_id, m.team_id, m.player_id, m.stat].join("/");
+      if (!priced.has(key) || Date.parse(m.observed_at) > Date.parse(priced.get(key).observed_at)) priced.set(key, m);
     }
-    const sections = new Map();
-    state.players.forEach((p, i) => {
-      if ((gamesSelect.value && p.game_id !== gamesSelect.value) ||
-          (p.historical && !query && playerKey(p) !== playerKey(player)) ||
-          (query && !(p.name + " " + (p.team || "")).toLowerCase().includes(query))) return;
-      if (!sections.has(p.game_id)) sections.set(p.game_id, new Map());
-      const teams = sections.get(p.game_id);
-      if (!teams.has(p.team_id)) teams.set(p.team_id, []);
-      teams.get(p.team_id).push({p, i, quote: priceIndex.get([p.game_id, p.team_id, p.id].join("/"))});
-    });
-    const block = [];
-    const byGame = [...sections.keys()].sort((a, b) =>
-      Number(b === player?.game_id) - Number(a === player?.game_id) || a.localeCompare(b));
-    for (const gid of byGame) {
-      const g = state.games.find(g => g.id === gid), teams = [...sections.get(gid).values()];
-      if (g) teams.sort((a, b) => Number(b[0].p.team === g.away) - Number(a[0].p.team === g.away));
-      const time = g && new Date(g.starts_at).toLocaleString("en-US", {weekday:"short", hour:"numeric", minute:"2-digit", timeZone:"America/Toronto"});
-      block.push('<div class="desk-game-heading">' + (g ? esc(g.away + " @ " + g.home) + ' <small>' + esc(time) + ' ET</small>' : "Player history") + '</div>');
-      for (const rows of teams) {
-        const {team, team_id} = rows[0].p;
-        block.push('<div class="desk-team">' + logo(team_id) + esc(team || "Team") + "</div>");
-        rows.sort((a, b) => Number(!!b.quote) - Number(!!a.quote) || a.p.name.localeCompare(b.p.name));
-        for (const {p, i, quote: m} of rows) {
-          const line = m ? ((m.book.toLowerCase() === "fanduel" ? '<img src="/fanduel.png" width="15" height="15" alt="FanDuel">' : esc(bookLabel(m))) + ' ' + m.line) : "—";
-          const book = m ? '<span class="desk-price">O <b>' + odds(m.over_odds) + '</b> U <b>' + odds(m.under_odds) + "</b></span>" : "";
-          block.push('<button data-person="' + i + '" class="desk-player" aria-pressed="' + (playerKey(p) === playerKey(player)) + '">' + face(p.id) +
-            '<span class="desk-roster-name">' + esc(p.name) + ' <small>' + esc(p.position || "") + '</small></span><span class="desk-roster-line">' + line + book + "</span></button>");
-        }
+    state.players.forEach((p, index) => {
+      let teams = archive;
+      if (!p.historical) {
+        if (!games.has(p.game_id)) games.set(p.game_id, {id:p.game_id, teams:new Map()});
+        teams = games.get(p.game_id).teams;
       }
+      if (!teams.has(p.team_id)) teams.set(p.team_id, []);
+      teams.get(p.team_id).push({p, index});
+    });
+    indexedState = state;
+    return rosterIndex = {games, archive, priced};
+  }
+  function rosterPrice(p) {
+    return roster().priced.get([p.game_id, p.team_id, p.id, stat].join("/"));
+  }
+  function defaultPlayer(gameId) {
+    const schedule = [...roster().games.values()];
+    const game = gameId ? roster().games.get(gameId)
+      : schedule.find(g => g.status === 1 && g.teams.size) || schedule.find(g => g.teams.size);
+    if (!game) return null;
+    const rows = [...game.teams.values()].flat();
+    rows.sort((a,b) => (rosterPrice(b.p)?.line ?? -1) - (rosterPrice(a.p)?.line ?? -1));
+    return rows[0]?.p || null;
+  }
+  function matchupName(g) {
+    return g.away && g.home ? g.away + " @ " + g.home : "Listed matchup";
+  }
+  function playerRows(rows) {
+    return rows.map(({p,index}) => {
+      const m = rosterPrice(p);
+      const book = m?.book.toLowerCase() === "fanduel"
+        ? '<img src="/fanduel.png" width="15" height="15" alt="FanDuel">' : esc(m ? bookLabel(m) : "");
+      const quote = m ? book + " " + esc(m.line) + '<span class="desk-price">O <b>' + odds(m.over_odds) + '</b> U <b>' + odds(m.under_odds) + '</b></span>'
+        : '<span class="desk-no-line">' + (p.historical ? "Player history" : "No posted line") + '</span>';
+      return '<button type="button" data-person="' + index + '" class="desk-player" aria-pressed="' + (playerKey(p) === playerKey(player)) + '">' + face(p.id) +
+        '<span class="desk-roster-name">' + esc(p.name) + ' <small>' + esc(shortPosition(p.position)) + '</small></span><span class="desk-roster-line">' + quote + '</span></button>';
+    }).join("");
+  }
+  function teamRows(tid, rows, query, history = false) {
+    if (!rows?.length) return "";
+    const abbr = rows[0].p.team, label = teamLabel(tid, abbr);
+    const teamSearch = fold([abbr, label, state.teams?.[tid]?.name].join(" "));
+    const matches = rows.filter(({p}) => !query || teamSearch.includes(query) || fold(p.name).includes(query))
+      .sort((a,b) => (rosterPrice(b.p)?.line ?? -1) - (rosterPrice(a.p)?.line ?? -1) || a.p.name.localeCompare(b.p.name));
+    if (!matches.length) return "";
+    const priced = matches.filter(({p}) => rosterPrice(p));
+    const unpriced = matches.filter(({p}) => !rosterPrice(p));
+    const selectedUnpriced = unpriced.some(({p}) => playerKey(p) === playerKey(player));
+    return '<div class="desk-team">' + logo(tid) + esc(label) + '</div>' + playerRows(priced) +
+      (unpriced.length && priced.length && !query && !history
+        ? '<details class="desk-unpriced"' + (selectedUnpriced ? ' open' : '') + '><summary>Players without a line (' + unpriced.length + ')</summary>' + playerRows(unpriced) + '</details>'
+        : playerRows(unpriced));
+  }
+  function gameCard(g, query) {
+    const open = Boolean(query) || expandedGame === g.id;
+    const sameGame = fold(matchupName(g)).includes(query);
+    const ids = [...new Set([g.away_id, g.home_id, ...g.teams.keys()].filter(Boolean))];
+    const content = open ? ids.map(id => teamRows(id, g.teams.get(id), sameGame ? "" : query)).join("") : "";
+    if (query && !content) return "";
+    const side = (id, label) => '<span class="desk-match-team">' + logo(id) + '<span>' + esc(teamLabel(id,label)) + '</span></span>';
+    const tip = g.starts_at ? new Date(g.starts_at) : null;
+    const day = tip?.toLocaleDateString("en-US",{weekday:"short",timeZone:"America/Toronto"}) || "";
+    const time = g.status === 3 ? "Final" : g.status === 2 ? "In progress" : tip?.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Toronto"}) || "";
+    const name = esc(matchupName(g)), gid = esc(g.id);
+    const matchup = g.away && g.home ? logo(g.away_id) + esc(g.away) + ' @ ' + logo(g.home_id) + esc(g.home) : name;
+    const back = open && !query ? '<span class="desk-back-games" aria-hidden="true">‹ Games</span>' : '';
+    const heading = open ? back + '<span class="desk-match-title">' + matchup + ' <small>' + esc(time) + '</small></span>'
+      : side(g.away_id, g.away || name) + '<span class="desk-tip"><span>' + esc(day) + '</span><strong>' + esc(time) + '</strong></span>' + side(g.home_id,g.home || "");
+    return '<section class="desk-match"><button type="button" class="desk-match-button" data-matchup="' + gid +
+      '" aria-label="' + name + '" title="' + (back ? "Back to all games" : "Browse team rosters") + '" aria-expanded="' + open + '" aria-controls="roster-' + gid + '">' + heading +
+      '<span class="desk-chevron" aria-hidden="true"></span></button><div id="roster-' + gid + '"' + (open ? "" : " hidden") + '>' +
+      (open && !content ? '<p class="pv-empty">No roster loaded for this game.</p>' : content) + '</div></section>';
+  }
+  function renderExplorer() {
+    const market = get("desk-market"), scope = get("desk-game"), list = get("desk-list");
+    if (!market.options.length) market.replaceChildren(...Object.entries(props).map(([k,v]) => new Option(v,k)));
+    market.value = stat;
+    const {games,archive} = roster();
+    if (scope._state !== state) {
+      const previous = scope.value;
+      scope.replaceChildren(new Option("All games",""), ...[...games.values()].map(g => new Option(matchupName(g),g.id)),
+        ...(archive.size ? [new Option("Player history",historyScope)] : []));
+      scope.value = [...scope.options].some(opt => opt.value === previous) ? previous : "";
+      scope._state = state;
+      get("explorer-date").textContent = date(state.slate_date);
     }
-    const list = get("desk-list"), html = block.join("") || '<p class="pv-empty">No matching players.</p>';
-    if (list._lastMarkup !== html) {
-      list.innerHTML = html;
-      list._lastMarkup = html;
+    const query = fold(get("desk-search").value);
+    if (expandedGame && !games.has(expandedGame)) expandedGame = "";
+    const visibleGame = scope.value || (query ? "" : expandedGame);
+    const html = scope.value === historyScope
+      ? [...archive].map(([id,rows]) => teamRows(id,rows,query,true)).join("")
+      : [...games.values()].filter(g => !visibleGame || g.id === visibleGame).map(g => gameCard(g,query)).join("");
+    const empty = '<p class="pv-empty">' + (query ? "No matching players or teams." : "No games loaded for this slate.") + '</p>';
+    const historyLink = !html && scope.value !== historyScope && archive.size ? '<button type="button" class="desk-history-link" data-history>Browse player history</button>' : "";
+    const markup = html || empty + historyLink;
+    if (list._lastMarkup !== markup) {
+      list.innerHTML = markup;
+      list._lastMarkup = markup;
     }
+  }
+  function placeExplorer() {
+    const explorer = get("player-explorer");
+    if (desktop.matches) get("prop-workspace").prepend(explorer);
+    else get("pv-picker").append(explorer);
+  }
+  function focusRosterRow(row) {
+    if (!row) return;
+    row.focus({preventScroll:true});
+    const list = get("desk-list"), bounds = list.getBoundingClientRect(), item = row.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }
   const rankBand = rank => rank == null ? "unknown" : rank <= 5 ? "strong" : rank <= 10 ? "above" :
     rank <= 20 ? "middle" : rank <= 25 ? "below" : "weak";
@@ -579,7 +665,30 @@ const PropView = (() => {
         signed(m.delta) + '</b></button>';
     }).join("") || '<small>No teammates in this roster.</small>';
   }
-  get("desk-market").onchange = get("desk-game").onchange = get("desk-search").oninput = desktopRoster;
+  get("desk-market").onchange = () => setStat(get("desk-market").value);
+  get("desk-game").onchange = () => {
+    expandedGame = get("desk-game").value;
+    get("desk-list").scrollTop = 0;
+    renderExplorer();
+  };
+  get("desk-search").oninput = () => { get("desk-list").scrollTop = 0; renderExplorer(); };
+  get("desk-list").addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (button?.hasAttribute("data-history")) {
+      get("desk-game").value = historyScope;
+      renderExplorer();
+      get("desk-search").focus();
+    } else if (button?.dataset.matchup) {
+      const id = button.dataset.matchup;
+      expandedGame = get("desk-search").value || expandedGame !== id ? id : "";
+      if (!expandedGame) get("desk-game").value = "";
+      get("desk-search").value = "";
+      renderExplorer();
+      if (expandedGame) get("desk-list").scrollTop = 0;
+      focusRosterRow(get("desk-list").querySelector('[data-matchup="' + CSS.escape(id) + '"]'));
+    }
+  });
+  placeExplorer();
   get("desk-share").onclick = () => get("pv-share").click();
   get("desk-filter-search").oninput = () => {if (report) desktopFilters();};
   get("desk-filter-detail").addEventListener("change", e => {
@@ -617,7 +726,7 @@ const PropView = (() => {
       checkbox?.click();
     }
   });
-  desktop.addEventListener("change", () => {if (state && visible()) render();});
+  desktop.addEventListener("change", () => {placeExplorer(); if (state && visible()) render();});
   function rail() {
     const rail = get("pv-rail");
     if (!player) {
@@ -641,7 +750,7 @@ const PropView = (() => {
   function render() {
     header();
     if (!desktop.matches) rail();
-    if (desktop.matches && state) desktopRoster();
+    if (state) renderExplorer();
     const body = get("pv-body");
     if (!player) body.innerHTML = '<p class="pv-empty">Choose a player to view their game log.</p>';
     else if (failed)
@@ -704,14 +813,22 @@ const PropView = (() => {
       render();
     }, 140);
   }
-  function choose(p) {
+  function setStat(value) {
+    stat = value; peerPage = 0; detailFilter = ""; selectedGame = null;
+    render();
+  }
+  function choose(p, marketStat, {browseSlate = false} = {}) {
     if (!p) return;
-    get("player-query").value = "";
-    fillPlayers();
-    get("player").value = state.players.indexOf(p);
+    if (Object.hasOwn(props, marketStat)) stat = marketStat;
+    const pickerOpen = get("pv-picker").open;
     get("pv-picker").open = false;
-    updatePlayer();
+    expandedGame = browseSlate ? "" : p.game_id;
+    get("desk-search").value = "";
+    if (p.historical) get("desk-game").value = historyScope;
+    else if (get("desk-game").value !== p.game_id) get("desk-game").value = "";
+    updatePlayer(p);
     showView("research");
+    if (pickerOpen) get("pv-picker").querySelector("summary").focus({preventScroll:true});
   }
   function playerChanged(p) {
     if (playerKey(p) !== playerKey(player)) {
@@ -736,6 +853,7 @@ const PropView = (() => {
         }),
       );
     }
+    if (player !== p) activeKey = "";
     player = p;
     if (visible()) {
       render();
@@ -755,6 +873,7 @@ const PropView = (() => {
     }
   }
   function start() {
+    if (state) renderExplorer();
     const params = new URLSearchParams(location.search);
     const p = state.players.find(
       (x) => x.id === params.get("player") && (!params.get("team") || x.team_id === params.get("team")),
@@ -768,7 +887,7 @@ const PropView = (() => {
       const valid = raw != null && raw.trim() !== "" && Number.isSafeInteger(ref * 2) && ref >= 0;
       prefs.set(playerKey(p) + "/" + stat, valid ? { source: "custom", line: ref, side } : { side });
     }
-    if (p) choose(p);
+    if (p) choose(p, stat, {browseSlate:true});
     else if (matchMedia("(max-width: 700px)").matches) showView("research");
   }
   function editLine() {
@@ -836,10 +955,8 @@ const PropView = (() => {
     const b = e.target.closest("button,[data-bar]");
     if (!b) return;
     if (b.dataset.stat) {
-      stat = b.dataset.stat; peerPage = 0; detailFilter = "";
       b.scrollIntoView({block:"nearest", inline:"nearest"});
-      selectedGame = null;
-      render();
+      setStat(b.dataset.stat);
     } else if (b.dataset.pane) {
       pane = b.dataset.pane;
       render();
@@ -857,10 +974,14 @@ const PropView = (() => {
         date(g.date) + " · " + (g.opponent || "—") + " · " + g.values[stat] + " " + short[stat];
     } else if (b.hasAttribute("data-edit-line")) editLine();
     else if (b.hasAttribute("data-retry")) load();
-    else if (b.hasAttribute("data-person")) choose(state.players[Number(b.dataset.person)]);
+    else if (b.hasAttribute("data-person")) {
+      const fromRoster = desktop.matches && get("desk-list").contains(b);
+      choose(state.players[Number(b.dataset.person)]);
+      if (fromRoster) focusRosterRow(get("desk-list").querySelector('[data-person][aria-pressed="true"]'));
+    }
     else if (b.id === "pv-match") {
       get("pv-picker").open = true;
-      get("player-query").focus();
+      get("desk-search").focus();
       get("pv-picker").scrollIntoView({ block: "center" });
     }
   });
@@ -877,5 +998,5 @@ const PropView = (() => {
     },
     true,
   );
-  return { open, leave, start, choose, playerChanged };
+  return { open, leave, start, choose, playerChanged, defaultPlayer, selected: () => player };
 })();

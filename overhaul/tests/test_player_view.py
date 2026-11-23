@@ -20,6 +20,18 @@ class PlayerViewTests(unittest.TestCase):
         self.upcoming = game()
         self.store.save_nba_game(self.upcoming, [], [], NOW)
 
+    def test_unpriced_matchup_lists_both_named_teams_and_rosters(self):
+        state = Application(self.store, NOW).state()
+        self.assertEqual(state["markets"], [])
+        matchup, = state["games"]
+        for side in ("away", "home"):
+            team = self.upcoming[side]
+            tid = matchup[side + "_id"]
+            self.assertEqual(tid, team["id"])
+            self.assertEqual(state["teams"][tid]["nickname"], team["nickname"])
+            roster = {p["id"] for p in state["players"] if p["game_id"] == matchup["id"] and p["team_id"] == tid}
+            self.assertEqual(roster, set(self.upcoming["rosters"][tid]))
+
     def test_combo_board_is_visible_for_research_and_excluded_from_anchor_selection(self):
         combo = market(stat="points_rebounds")
         self.store.save_board(combo.game_id, combo.book, NOW, [asdict(combo)])

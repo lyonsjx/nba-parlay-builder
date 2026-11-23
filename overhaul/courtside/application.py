@@ -161,9 +161,15 @@ class Application:
             **status,
             "as_of": self.as_of,
             "slate_date": day.isoformat(),
+            "teams": {
+                team["id"]: {k: team.get(k) for k in ("name", "nickname", "abbreviation")}
+                for game in contexts for team in (game["away"], game["home"])
+            },
             "games": [
                 {
                     "id": g["id"],
+                    "away_id": g["away"]["id"],
+                    "home_id": g["home"]["id"],
                     "away": g["away"]["abbreviation"],
                     "home": g["home"]["abbreviation"],
                     "starts_at": g["startsAt"],

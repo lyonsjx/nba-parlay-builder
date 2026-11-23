@@ -74,18 +74,15 @@
         </section>
         <section id="research" class="view" hidden>
           <div id="prop-workspace">
-            <aside class="desk-only desk-roster" aria-label="Player explorer">
-              <div class="desk-roster-head"><span aria-hidden="true">▦</span> Explore players</div>
+            <aside id="player-explorer" class="desk-roster" aria-label="Player explorer">
+              <div class="desk-roster-head"><strong>Explore players</strong><time id="explorer-date"></time></div>
               <div class="desk-roster-controls"><select id="desk-market" aria-label="Roster market"></select><select id="desk-game" aria-label="Roster matchup"></select></div>
               <input id="desk-search" type="search" placeholder="Search players or teams…" aria-label="Search players or teams">
-              <div id="desk-list"></div>
+              <div id="desk-list" aria-label="Matchups and players"></div>
             </aside>
             <div class="pv-toolbar">
               <button type="button" id="pv-back" aria-label="Back to daily slate">‹ <span>Slate</span></button>
-              <details id="pv-picker"><summary>Change player</summary><div class="player-search">
-                <label>Find a player or team<input type="search" id="player-query" placeholder="Name or team" /></label>
-                <label>Player<select id="player" name="player"></select></label>
-              </div></details>
+              <details id="pv-picker"><summary>Change player</summary></details>
               <button id="pv-share" aria-label="Share player view" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg></button>
             </div>
             <div class="desk-chart-panel">
