@@ -185,11 +185,11 @@ def matched_wire_boards(data, games, received):
             yield game["id"], wire_rows(matched[0], game, received)
 
 
-def sync_fanline(store):
+def sync_fanline(store, day=None):
     if store.status()["data_kind"] != "observed":
         raise ValueError("Load an observed NBA slate before refreshing FanDuel")
     started = datetime.now(UTC)
-    day = started.astimezone(TORONTO).date()
+    day = day or started.astimezone(TORONTO).date()
 
     def upcoming(now):
         return [

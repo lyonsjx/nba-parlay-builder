@@ -1,4 +1,4 @@
-"""Standard full-game market snapshots from The Odds API."""
+"""Capture a single bookmaker’s standard full-game player markets."""
 
 import json
 import os
@@ -141,6 +141,13 @@ def fetch(path, params):
 
 
 def sync_odds(store, day, book, request=fetch):
+    book = book.strip().lower()
+    if not book or "," in book:
+        raise ValueError("Choose one sportsbook per capture")
+    if book == "fanduel":
+        from .bookfeeds import sync_fanline
+
+        return sync_fanline(store, day)
     now = datetime.now(UTC)
     games = [
         g

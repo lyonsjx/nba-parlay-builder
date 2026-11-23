@@ -109,3 +109,22 @@ class FanLineTests(unittest.TestCase):
                 self.assertEqual(sync_fanline(store)["markets"], 0)
             self.assertEqual(len(store.board_markets(first)), 1)
             self.assertEqual(store.board_markets(later), [])
+
+    def test_fanduel_never_uses_shared_quota_even_when_wire_fails(self):
+        from datetime import date
+        from unittest.mock import Mock, patch
+
+        from courtside.odds import sync_odds
+
+        shared = Mock(side_effect=AssertionError("Shared request made for FanDuel"))
+        day = date(2026, 11, 21)
+        with patch("courtside.bookfeeds.sync_fanline") as wire:
+            wire.return_value = {"markets": 1}
+            self.assertEqual(sync_odds(None, day, " FanDuel ", request=shared), {"markets": 1})
+            wire.assert_called_once_with(None, day)
+            wire.side_effect = ValueError("FanLine unavailable")
+            with self.assertRaisesRegex(ValueError, "FanLine unavailable"):
+                sync_odds(None, day, "fanduel", request=shared)
+        with self.assertRaisesRegex(ValueError, "one sportsbook"):
+            sync_odds(None, day, "draftkings,fanduel", request=shared)
+        shared.assert_not_called()

@@ -220,7 +220,7 @@ def main():
     )
     parser.add_argument(
         "--odds-book",
-        help="Also fetch standard props for one The Odds API bookmaker on the selected slate",
+        help="Capture standard props for one book. FanDuel uses FanLine Wire. Other books use The Odds API.",
     )
     parser.add_argument(
         "--capture-prices", action="store_true",
