@@ -334,10 +334,17 @@ def main():
 
             print(json.dumps(sync_report(store), indent=2))
         if args.evaluate_history:
+            from .defense import historical_batches
+            from .matchup_trial import trial
             from .replay import review
 
-            report = review(store.load("logs"), *args.evaluate_history)
-            from .matchup_trial import trial
+            cutoff = datetime.now(UTC).isoformat()
+            logs, boxes = store.log_history(cutoff)
+            contexts = [game for _, _, game in store.nba_snapshots(cutoff)]
+            report = review(
+                logs, *args.evaluate_history,
+                defensive_batches=historical_batches(store, contexts, boxes, cutoff),
+            )
 
             report["spatial_trial"] = trial(store, *args.evaluate_history)
             store.save_review(report)

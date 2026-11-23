@@ -38,12 +38,14 @@ async function loadEvidence() {
           [
             "Stat",
             "Model mean error (absolute)",
+            ...(replay.unadjusted_model_mae ? ["Without opponent defense"] : []),
             "Last-ten mean error (absolute)",
             "80% interval coverage",
           ],
           Object.entries(replay.metrics).map(([stat, v]) => [
             labels[stat],
             num(v.model_mae),
+            ...(replay.unadjusted_model_mae ? [num(replay.unadjusted_model_mae[stat])] : []),
             num(v.last10_mae),
             pct(v.interval80_coverage),
           ]),
@@ -812,11 +814,15 @@ $("#research-form").addEventListener("submit", async (event) => {
         pct(item.reference.over),
       ]),
     );
+    const defense = result.projection?.opponent_defense;
+    const defenseNote = Object.keys(defense?.inputs || {}).length
+      ? `Adjusted for ${defense.opponent} defense.`
+      : "Opponent data unavailable for this forecast.";
     $("#model-sample").textContent = !result.projection
       ? player.historical
         ? "Historical teammate comparison."
         : "At least three completed games are needed for a projection."
-      : `${result.projection.games} games; ${num(result.projection.effective_games)} effective games after weighting. ${result.projection.matching_absence_games} exact absence matches. Projected minutes: ${num(result.projection.projected_minutes)}. Research only. *Market reference uses proportional margin removal and is conditional on no push for whole-number lines.`;
+      : `${result.projection.games} games; ${num(result.projection.effective_games)} effective games after weighting. ${result.projection.matching_absence_games} exact absence matches. Projected minutes: ${num(result.projection.projected_minutes)}. ${defenseNote} Research only. *Market reference uses proportional margin removal and is conditional on no push for whole-number lines.`;
     renderScoring(result.matchup, player, hasAbsences);
     renderCorrelations(result.correlations);
     const matchup = result.matchup,
@@ -1028,7 +1034,9 @@ $("#paper").addEventListener("click", async () => {
         p.evidence.games + " / " + num(p.evidence.effective_games),
         slice
           ? `${leg(slice.secondary)} · ${slice.decimal_odds.toFixed(2)} · 0.25u`
-          : "No qualifying quote",
+          : p.research_partner
+            ? `${leg(p.research_partner.secondary)} · both hit ${pct(p.research_partner.joint_win_probability)} · model floor ${(Math.ceil(100 * p.research_partner.minimum_decimal_odds) / 100).toFixed(2)} · ${p.research_partner.secondary_price_fresh ? "unpriced" : "recheck line"}`
+            : "No qualifying quote",
       ];
     });
     const reasons = [...new Set(card.exclusions.map((x) => x.reason.replaceAll("_", " ")))];

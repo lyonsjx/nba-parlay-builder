@@ -5,6 +5,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from .bookfeeds import SOURCE as FANLINE_SOURCE
+from .defense import current_defense
 from .domain import STATS, Leg, Market, Scenario, utc
 from .model import MODEL_VERSION, project
 from .pricing import correlation_grid, market_reference, single_summary
@@ -194,7 +195,10 @@ class Application:
             if utc(self.as_of) - utc(m.observed_at)
             <= timedelta(minutes=self.policy.maximum_price_age_minutes)
         }
-        logs = self.store.load("logs", self.as_of)
+        logs, boxes = self.store.log_history(self.as_of)
+        contexts, _ = self.game_contexts()
+        games = {g["id"]: g for g in contexts}
+        defense = current_defense(self.store, contexts, boxes, self.as_of) if candidates else None
         players = {(p["game_id"], p["id"]): p for p in state["players"]}
         projections = []
         for gid, pid, tid in sorted(candidates):
@@ -203,7 +207,8 @@ class Application:
                 continue
             scenario = Scenario(pid, tid, tuple(player.get("inactive", [])))
             try:
-                projections.append(project(logs, scenario, gid, self.as_of, samples=3000))
+                matchup = defense.estimate(games.get(gid), tid, pid)
+                projections.append(project(logs, scenario, gid, self.as_of, defense=matchup, samples=12000))
             except ValueError as error:
                 if "At least three" not in str(error):
                     raise
@@ -282,7 +287,12 @@ class Application:
                 boxes=boxes,
             )
         forecast = (
-            project(logs, scenario, payload["game_id"], self.as_of)
+            project(
+                logs, scenario, payload["game_id"], self.as_of,
+                defense=current_defense(self.store, contexts, boxes, self.as_of).estimate(
+                    game, scenario.team_id, scenario.player_id
+                ) if game else None,
+            )
             if not pregame_closed
             and not payload["game_id"].startswith("history:")
             and summary["groups"]["all"]["games"] >= 3

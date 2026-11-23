@@ -5,7 +5,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from .domain import Leg, Market, PairQuote, Projection, utc
-from .pricing import pair_summary, single_summary, structurally_redundant
+from .pricing import outcome, pair_summary, phi, single_summary, structurally_redundant
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,45 @@ def leg_view(leg: Leg, summary: dict) -> dict:
         "decimal_odds": leg.market.odds(leg.side),
         **summary,
     }
+
+
+def research_partner(anchor, projection, markets, as_of, price_age, minimum_ev):
+    """Rank listed half-lines by joint hit correlation and flag stale references."""
+    draws = projection.draws
+    if not anchor.market.line % 1:
+        return None
+    wins = [outcome(row[anchor.market.stat], anchor) == 1 for row in draws]
+    best = None
+    best_order = None
+    for market in markets:
+        if (
+            (market.player_id, market.game_id, market.book)
+            != (anchor.market.player_id, anchor.market.game_id, anchor.market.book)
+            or not market.line % 1
+            or market.stat == anchor.market.stat
+        ):
+            continue
+        for side in ("over", "under"):
+            other = Leg(market, side)
+            if structurally_redundant(anchor, other):
+                continue
+            hits = [outcome(row[market.stat], other) == 1 for row in draws]
+            correlation = phi(wins, hits)
+            if correlation is None or correlation <= 0:
+                continue
+            joint = sum(a and b for a, b in zip(wins, hits)) / len(draws)
+            order = (-correlation, -joint, other.key)
+            if best_order is None or order < best_order:
+                best_order = order
+                best = {
+                    "secondary": leg_view(other, single_summary(draws, other)),
+                    "hit_correlation": correlation,
+                    "joint_win_probability": joint,
+                    "minimum_decimal_odds": (1 + minimum_ev) / joint,
+                    "secondary_price_fresh": as_of - utc(market.observed_at)
+                    <= price_age,
+                }
+    return best
 
 
 def daily_card(
@@ -170,6 +209,15 @@ def daily_card(
                     paired,
                     quote,
                 )
+            )
+        if research_only:
+            single["research_partner"] = research_partner(
+                anchor,
+                projection,
+                latest_markets.values(),
+                now,
+                price_age,
+                policy.minimum_slice_ev,
             )
         if pair_candidates:
             pair_candidates.sort(key=lambda x: (-x[0], -x[1], x[2]))

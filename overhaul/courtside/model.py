@@ -3,10 +3,11 @@ from __future__ import annotations
 from math import exp, floor, sqrt
 from random import Random
 
-from .domain import GameLog, Projection, Scenario, STATS, utc
+from .domain import STATS, GameLog, Projection, Scenario, utc
 from .scenarios import split_history
 
-MODEL_VERSION = "joint-role-opportunity-v1"
+BASELINE_VERSION = "joint-role-opportunity-v1"
+MODEL_VERSION = "joint-role-opponent-v2"
 
 
 def stochastic_count(value: float, rng: Random) -> int:
@@ -21,6 +22,7 @@ def project(
     game_id: str,
     as_of: str,
     *,
+    defense: dict | None = None,
     samples: int = 12000,
     seed: int = 7,
     half_life_days: float = 60,
@@ -78,6 +80,8 @@ def project(
     history_sd = sqrt(sum(w * (r.minutes - weighted_minutes) ** 2 for w, r in zip(weights, rows)))
     rng = Random(seed)
     sampled = rng.choices(rows, weights=weights, k=samples)
+    volume = (defense or {}).get("volume", {})
+    conversion = (defense or {}).get("fg_pct_delta", {})
     draws = []
     for row in sampled:
         if scenario.projected_minutes is None:
@@ -87,13 +91,15 @@ def project(
             minutes = max(0, min(48, expected_minutes + scenario.minutes_sd * residual))
         counts = {
             field: stochastic_count(
-                minutes * (getattr(row, field) + 8 * rates[field]) / (row.minutes + 8), rng
+                minutes * (getattr(row, field) + 8 * rates[field]) / (row.minutes + 8)
+                * volume.get(field, 1.0), rng
             )
             for field in scales
         }
         hits = []
         for att, hit in zip(attempts, made):
             probability = (getattr(row, hit) + 6 * accuracy[att]) / (getattr(row, att) + 6)
+            probability = min(1.0, max(0.0, probability + conversion.get(att, 0.0)))
             hits.append(sum(rng.random() < probability for _ in range(counts[att])))
         two, three, free = hits
         draws.append(
@@ -113,6 +119,7 @@ def project(
         draws=draws,
         evidence={
             "status": "research_only",
+            "opponent_defense": defense,
             "games": len(rows),
             "effective_games": effective_games,
             "matching_absence_games": match_count,
@@ -128,7 +135,7 @@ def project(
             "limitations": [
                 "This candidate has not passed prospective calibration or betting-value validation.",
                 "Scenario effects are associations, not causal estimates or additive injury bonuses.",
-                "No defensive adjustment is applied until a fitted, validated effect is available.",
+                "Matchup effects use shrunk historical allowances. Missing measurements retain the player baseline.",
                 "Attempt rate and shooting efficiency shrinkage are candidate parameters awaiting held-out validation.",
             ],
         },
