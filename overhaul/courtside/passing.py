@@ -52,7 +52,7 @@ def passing_query(day, season, season_type):
     return params
 
 
-def read_passing(url):
+def read_passing(url, *, limit=2_000_000):
     request = Request(
         url,
         headers={
@@ -62,8 +62,8 @@ def read_passing(url):
         },
     )
     with urlopen(request, timeout=15) as response:
-        body = response.read(2_000_001)
-    if len(body) > 2_000_000:
+        body = response.read(limit + 1)
+    if len(body) > limit:
         raise ValueError("NBA passing response exceeds size limit")
     return json.loads(body)
 

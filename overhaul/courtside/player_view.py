@@ -4,8 +4,9 @@ from collections import Counter, defaultdict, deque
 from statistics import mean
 
 from .assists import assisted_baskets_by_team
-from .domain import utc
+from .domain import COMBOS, STATS, utc
 from .passing import EASTERN, SEASON_TYPES
+from .player_dashboard import breakdown
 from .scoring import complete_roster, primary_position
 from .shooting_feed import game_partition
 from .spatial import ZONES
@@ -14,14 +15,18 @@ from .threes import chart_counts
 THREE_ZONES = ("left_corner_three", "right_corner_three", "above_break_three", "backcourt")
 
 
-def totals(row):
-    return {
+def totals(row, extra):
+    stats = {
         "points": row.points,
         "assists": row.assists,
         "rebounds": row.rebounds,
         "threes": row.threes,
-        "points_assists": row.points + row.assists,
     }
+    stats.update({key: sum(stats[field] for field in fields) for key, fields in COMBOS.items()})
+    additional = extra.get(f"{row.game_id}/{row.team_id}/{row.player_id}", [])
+    values = additional[3:] if additional[:3] == [row.points, row.rebounds, row.assists] else [None] * 3
+    stats.update(zip(("double_double", "triple_double", "fantasy"), values, strict=True))
+    return stats
 
 
 def role_profile(rows):
@@ -140,6 +145,11 @@ def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, a
         for kind, team, pid, zone, count in located_events(events, chart, rows):
             if zone not in ZONES or team not in defenders or (team, pid) not in rows:
                 continue
+            if kind == "assists":
+                area = "two_point" if zone in ("paint", "mid_range") else zone
+                defenses["assist_areas"][defenders[team]][area] += count
+                if (team, pid) == (scenario.team_id, scenario.player_id) and gid in chosen_games:
+                    own["assist_areas"][area] += count
             defenses[kind][defenders[team]][zone] += count
             if (team, pid) == (scenario.team_id, scenario.player_id) and gid in chosen_games:
                 own[kind][zone] += count
@@ -151,11 +161,14 @@ def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, a
         made_by_game[gid] = makes
 
     result = {"points": points_by_zone(games, boxes, made_by_game, scenario, chosen_games, opponent)}
-    for kind in ("shots", "assists", "threes"):
+    for kind in ("shots", "assists", "assist_areas", "threes"):
         cohorts = {team: counts for team, counts in defenses[kind].items() if counts.total()}
         allowed = cohorts.get(opponent, Counter())
         zones = {}
-        for zone in THREE_ZONES if kind == "threes" else ZONES:
+        areas = THREE_ZONES if kind == "threes" else ZONES
+        if kind == "assist_areas":
+            areas = (*THREE_ZONES, "restricted_area", "two_point")
+        for zone in areas:
             defensive_share = allowed[zone] / allowed.total() if allowed.total() else None
             zones[zone] = {
                 "player": own[kind][zone] / own[kind].total() if own[kind].total() else None,
@@ -174,7 +187,42 @@ def court_zones(store, games, boxes, scenario, chosen_games, opponent, season, a
     return result
 
 
-def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of):
+def defensive_ranks(games, boxes, opponent_id, position):
+    """Rank per-team-game allowances using complete team boxes and known player positions."""
+    allowed = {kind: defaultdict(Counter) for kind in ("team", "position")}
+    measured = {kind: Counter() for kind in allowed}
+    for gid, game in games.items():
+        for side, other in (("away", "home"), ("home", "away")):
+            offense, defense = game[side], game[other]["id"]
+            rows = [r for r in boxes.get(gid, ()) if r.team_id == offense["id"]]
+            if not complete_roster(game, offense, rows) or sum(r.points for r in rows) != offense.get("score"):
+                continue
+            positions = {r.player_id: primary_position(game, r.team_id, r.player_id) for r in rows}
+            samples = {"team": rows}
+            if position and all(positions.values()):
+                samples["position"] = [r for r in rows if positions[r.player_id] == position]
+            for kind, cohort in samples.items():
+                measured[kind][defense] += 1
+                counts = allowed[kind][defense]
+                for r in cohort:
+                    counts.update({k: getattr(r, k) for k in (*STATS, "three_attempts")})
+    result = {kind: {} for kind in allowed}
+    for kind, teams in allowed.items():
+        n = measured[kind][opponent_id]
+        if not n:
+            continue
+        for stat in (*STATS, *COMBOS, "three_attempts"):
+            fields = COMBOS.get(stat, (stat,))
+            counts = {tid: sum(total[k] for k in fields) for tid, total in teams.items()}
+            value = counts.get(opponent_id, 0)
+            result[kind][stat] = {
+                "rank": 1 + sum(total * n < value * measured[kind][tid] for tid, total in counts.items()),
+                "per_game": value / n, "games": n, "teams": len(teams),
+            }
+    return result
+
+
+def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of, requested_season=None):
     if phase not in ("All games", *SEASON_TYPES.values()):
         raise ValueError("Unknown competition filter")
     finals = sorted(
@@ -193,10 +241,26 @@ def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of):
             None,
         )
     )
+    seasons = sorted({g["season"] for g in finals} | ({season} if season else set()), reverse=True)
+    all_seasons = requested_season == "all"
+    if requested_season and not all_seasons:
+        if requested_season not in seasons:
+            raise ValueError("This season has no imported NBA games")
+        season = requested_season
+    dashboard_phase = "Regular Season" if phase == "All games" else phase
+    dashboard, received = store.dashboard(season, dashboard_phase, as_of)
+    extra = dict(dashboard.get("extra", {}))
+    for item in seasons if all_seasons else [season]:
+        for competition in set(SEASON_TYPES.values()) if phase == "All games" else [phase]:
+            if (item, competition) != (season, dashboard_phase):
+                other, _ = store.dashboard(item, competition, as_of)
+                extra.update(other.get("extra", {}))
     games = {
         g["id"]: g
         for g in finals
-        if g["season"] == season and (phase == "All games" or SEASON_TYPES.get(g["id"][:3]) == phase)
+        if (not game or g["id"] != game["id"])
+        and (all_seasons or g["season"] == season)
+        and (phase == "All games" or SEASON_TYPES.get(g["id"][:3]) == phase)
     }
     opponent = (
         next((game[s] for s in ("home", "away") if game[s]["id"] != scenario.team_id), None)
@@ -222,7 +286,9 @@ def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of):
     )
     target_profile = role_profile(selected[-10:])
     meetings = [g for g in games.values() if opponent_id in (g["home"]["id"], g["away"]["id"])]
-    archives = store.historical_lines(meetings)
+    archive_games = {g["id"]: g for g in meetings}
+    archive_games.update({p.game_id: games[p.game_id] for p in history if p.game_id in games})
+    archives = store.historical_lines(archive_games.values(), as_of=as_of)
     by_player = defaultdict(lambda: defaultdict(list))
     for (gid, tid, pid, stat, book), m in sorted(archives.items()):
         by_player[gid, tid, pid][stat].append({"book": book, "line": m["line"], "at": m["observed_at"]})
@@ -247,7 +313,8 @@ def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of):
                         "player": g["rosters"].get(row.team_id, {}).get(row.player_id, row.player_id),
                         "date": utc(g["startsAt"]).astimezone(EASTERN).date().isoformat(),
                         "team": g[side]["abbreviation"],
-                        "values": totals(row),
+                        "id": row.player_id,
+                        "values": totals(row, extra),
                         "distance": distance,
                         "position": primary_position(g, *key),
                         "lines": by_player.get((gid, *key), {}),
@@ -261,10 +328,16 @@ def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of):
         other = next((g[s] for s in ("home", "away") if g[s]["id"] != p.team_id), {}) if g else {}
         appearances.append(
             {
+                "game_id": p.game_id,
                 "date": utc(p.played_at).astimezone(EASTERN).date().isoformat(),
                 "opponent": other.get("abbreviation"),
                 "opponent_id": other.get("id"),
-                "values": totals(p),
+                "values": totals(p, extra),
+                "home": g["home"]["id"] == p.team_id if g else None,
+                "lines": by_player.get((p.game_id, p.team_id, p.player_id), {}),
+                "teammates": {k: v for k, v in p.teammate_status.items() if k not in p.early_exit_ids},
+                "potential_assists": p.potential_assists,
+                "three_attempts": p.three_attempts,
                 "matched": p.game_id in matched,
                 "minutes": p.minutes,
                 "chances": p.rebound_chances,
@@ -287,13 +360,25 @@ def player_view(store, contexts, game, scenario, groups, boxes, phase, as_of):
             "tracked": len(tracked),
         }
 
+    court_games = {gid: g for gid, g in games.items() if g["season"] == season}
+    player_key = scenario.team_id + "/" + scenario.player_id
     return {
         "season": season,
         "phase": phase,
+        "seasons": seasons,
+        "dashboard": {
+            "phase": dashboard_phase, "received": received,
+            "styles": breakdown(dashboard.get("styles", {}), player_key, opponent_id),
+            "plays": breakdown(dashboard.get("plays", {}), player_key, opponent_id,
+                              total_points=dashboard.get("player_points", {}).get(player_key)),
+        },
         "position": player_position,
+        "ranks": defensive_ranks(court_games, boxes, opponent_id, player_position) if opponent_id else {},
         "games": appearances,
-        "opponent": opponent and {"id": opponent_id, "abbr": opponent["abbreviation"]},
-        "court": court_zones(store, games, boxes, scenario, matched, opponent_id, season, as_of),
+        "opponent": opponent and {"id": opponent_id, "abbr": opponent["abbreviation"],
+                                "date": utc(game["startsAt"]).astimezone(EASTERN).date().isoformat(),
+                                "final": game["status"] == 3},
+        "court": court_zones(store, court_games, boxes, scenario, matched & court_games.keys(), opponent_id, season, as_of),
         "rebounds": {"player": rebounding(selected), "defense": rebounding(defense_rows)},
         "peers": peer_rows,
     }

@@ -5,7 +5,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from .bookfeeds import SOURCE as FANLINE_SOURCE
-from .domain import Leg, Market, Scenario, utc
+from .domain import STATS, Leg, Market, Scenario, utc
 from .model import MODEL_VERSION, project
 from .pricing import correlation_grid, market_reference, single_summary
 from .profile import profile
@@ -146,6 +146,8 @@ class Application:
             row for (gid, tid, pid, _, _), row in saved_lines.items()
             if (gid, pid) in players and players[gid, pid]["team_id"] == tid
         ]
+        combo_markets = [asdict(m) for m in markets if m.stat not in STATS]
+        markets = [m for m in markets if m.stat in STATS]
         card = daily_card(
             markets,
             self.projections,
@@ -173,6 +175,7 @@ class Application:
                 bool(p.get("historical")), bool(p.get("pregame_closed")), p["name"]
             )),
             "saved_pregame_markets": research_markets,
+            "combo_markets": combo_markets,
             "markets": [
                 {**asdict(m), "leg_keys": {s: Leg(m, s).key for s in ("over", "under")}} for m in markets
             ],
@@ -231,7 +234,7 @@ class Application:
         markets = [
             market
             for market in self.current_markets()
-            if market.player_id == scenario.player_id
+            if market.stat in STATS and market.player_id == scenario.player_id
             and market.game_id == payload["game_id"]
             and market.team_id == scenario.team_id
         ]
@@ -262,7 +265,7 @@ class Application:
             from .player_view import player_view
 
             return player_view(self.store, contexts, game, scenario, groups, boxes,
-                               payload.get("phase", "All games"), self.as_of)
+                               payload.get("phase", "All games"), self.as_of, payload.get("season"))
         summary = summarize_scenario(groups, scenario, self.as_of)
         if game or payload["game_id"].startswith("history:"):
             matchup = profile(

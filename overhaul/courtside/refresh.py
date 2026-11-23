@@ -1,12 +1,15 @@
 """One manual refresh per local server, shared by all open browser tabs."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from threading import Lock, Thread
 from zoneinfo import ZoneInfo
 
+from .domain import utc
 from .injuries import sync_report
 from .nba import sync
 from .odds import sync_odds
+from .passing import EASTERN, SEASON_TYPES
+from .player_dashboard import sync_dashboard
 
 
 class Refresh:
@@ -55,6 +58,20 @@ class Refresh:
                 result["warnings"].append(
                     f"{len(passing['warnings'])} NBA passing import warnings"
                 )
+            now = datetime.now(UTC)
+            competitions = {
+                (g["season"], SEASON_TYPES[gid[:3]])
+                for gid, _, g in self.store.nba_snapshots(now)
+                if gid[:3] in SEASON_TYPES and g["status"] == 3
+                and today - timedelta(days=2) <= utc(g["startsAt"]).astimezone(EASTERN).date() <= today
+            }
+            for season, phase in sorted(competitions):
+                try:
+                    _, stamp = self.store.dashboard(season, phase, now)
+                    if not stamp or utc(stamp).astimezone(EASTERN).date() < today:
+                        sync_dashboard(self.store, season, phase)
+                except (OSError, ValueError, KeyError, RuntimeError) as error:
+                    result["warnings"].append(f"Player dashboard ({phase}): {error}")
             for name, call in [
                 ("Injury report", lambda: sync_report(self.store)),
                 ("Sportsbook", lambda: sync_odds(self.store, today, self.book)),
@@ -68,6 +85,6 @@ class Refresh:
         except Exception as error:
             result.update(status="failed", warnings=[str(error)])
         finally:
-            result["finished_at"] = datetime.now(timezone.utc).isoformat()
+            result["finished_at"] = datetime.now(UTC).isoformat()
             with self.lock:
                 self.result = result

@@ -245,7 +245,10 @@ def main():
         "--tailscale-origin", type=tailscale_origin,
         help="Exact private HTTPS origin allowed to submit browser requests through Tailscale Serve",
     )
+    parser.add_argument("--sync-player-dashboard", metavar="SEASON", help="Capture NBA regular-season play types and shot types")
     args = parser.parse_args()
+    if args.sync_player_dashboard and (args.demo or not re.fullmatch(r"[0-9]{4}-[0-9]{2}", args.sync_player_dashboard)):
+        parser.error("Use an observed NBA season such as 2026-27")
     if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries):
         parser.error("Demo and observed imports must be separate")
     if args.capture_prices and (args.demo or args.sync_nba or not args.odds_book):
@@ -286,6 +289,10 @@ def main():
                 "slate": day.isoformat(), "book": args.odds_book, **capture,
                 "paper_singles": len(card["singles"]), "paper_pairs": len(card["slices"]),
             }, indent=2))
+        if args.sync_player_dashboard:
+            from .player_dashboard import sync_dashboard
+
+            print(json.dumps(sync_dashboard(store, args.sync_player_dashboard)), flush=True)
         if args.sync_passing:
             from .passing import sync_passing
 

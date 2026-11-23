@@ -10,6 +10,10 @@ from pathlib import Path
 from .domain import GameLog, Market, PairQuote, utc
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS player_dashboards (
+ season TEXT NOT NULL, phase TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(season,phase,received)
+);
 CREATE TABLE IF NOT EXISTS injury_reports (
  published TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(published,received)
 );
@@ -366,6 +370,26 @@ class Store:
                 (utc(as_of).isoformat(),),
             ).fetchone()
         return dict(json.loads(row[1]), published=row[0]) if row else None
+
+    def save_dashboard(self, season, phase, snapshot, received, started):
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone() != ("observed",):
+                raise ValueError("NBA dashboards need an observed workspace")
+            last = db.execute("SELECT received,payload FROM player_dashboards WHERE season=? AND phase=? ORDER BY received DESC LIMIT 1",
+                              (season, phase)).fetchone()
+            payload = json.dumps(snapshot, sort_keys=True, separators=(",", ":"))
+            if last and last[1] == payload:
+                return
+            if last and last[0] >= utc(started).isoformat():
+                raise ValueError("A newer NBA dashboard already exists")
+            db.execute("INSERT INTO player_dashboards VALUES (?,?,?,?)", (season, phase, utc(received).isoformat(), payload))
+
+    def dashboard(self, season, phase, as_of):
+        with closing(self.connect()) as db:
+            row = db.execute("SELECT payload,received FROM player_dashboards WHERE season=? AND phase=? AND received<=? ORDER BY received DESC LIMIT 1",
+                             (season, phase, utc(as_of).isoformat())).fetchone()
+        return (json.loads(row[0]), row[1]) if row else ({}, None)
 
     def save_review(self, report):
         with closing(self.connect()) as db, db:

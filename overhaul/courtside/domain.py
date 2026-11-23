@@ -10,6 +10,14 @@ Side = Literal["over", "under"]
 STATS = ("points", "rebounds", "assists", "threes")
 
 
+COMBOS = {
+    "points_assists": ("points", "assists"),
+    "points_rebounds": ("points", "rebounds"),
+    "rebounds_assists": ("rebounds", "assists"),
+    "points_rebounds_assists": ("points", "rebounds", "assists"),
+}
+
+
 def utc(value: str | datetime) -> datetime:
     value = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else value
     if value.tzinfo is None:
@@ -41,7 +49,7 @@ class Market:
     source: str
 
     def __post_init__(self):
-        if self.stat not in STATS:
+        if self.stat not in STATS and self.stat not in COMBOS:
             raise ValueError(f"Unsupported stat: {self.stat}")
         for key in ("id", "game_id", "player_id", "player_name", "team_id", "book", "source"):
             if not getattr(self, key):

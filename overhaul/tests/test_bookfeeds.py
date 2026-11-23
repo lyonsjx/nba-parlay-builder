@@ -58,6 +58,14 @@ class FanLineTests(unittest.TestCase):
         self.assertEqual(row["over_odds"], 2)
         self.assertAlmostEqual(row["under_odds"], 1 + 100 / 128)
 
+    def test_combination_requires_the_exact_two_sided_contract(self):
+        name = self.market["market_name"].rpartition(" - ")[0]
+        combined = {**self.market, "market_type": "PLAYER_A_TOTAL_POINTS_+_REBOUNDS",
+                    "market_name": name + " - Pts + Reb"}
+        row, = self.parse(combined)["game-A"]
+        self.assertEqual(row["stat"], "points_rebounds")
+        self.assertFalse(self.parse({**combined, "market_name": name + " - Pts + Ast"})["game-A"])
+
     def test_ambiguous_mismatched_or_unavailable_contract(self):
         for change in [
             {"period": "half"},

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from courtside.application import Application
 from courtside.domain import Scenario
-from courtside.player_view import court_zones, player_view
+from courtside.player_dashboard import breakdown
+from courtside.player_view import court_zones, player_view, totals
 from courtside.store import Store
 from test_core import NOW, START, log, market
 from test_ingestion import game
@@ -18,6 +19,36 @@ class PlayerViewTests(unittest.TestCase):
         self.store = Store(Path(tmp.name) / "data.sqlite")
         self.upcoming = game()
         self.store.save_nba_game(self.upcoming, [], [], NOW)
+
+    def test_combo_board_is_visible_for_research_and_excluded_from_anchor_selection(self):
+        combo = market(stat="points_rebounds")
+        self.store.save_board(combo.game_id, combo.book, NOW, [asdict(combo)])
+        app = Application(self.store, NOW)
+        state = app.state()
+        self.assertEqual(state["combo_markets"][0]["line"], combo.line)
+        self.assertFalse(state["markets"])
+        self.assertFalse(app.paper_card()["singles"])
+        after = Application(self.store, START).state()
+        self.assertEqual(after["saved_pregame_markets"][0]["stat"], combo.stat)
+
+    def test_stat_totals_require_reconciled_official_extras(self):
+        row = log(1)
+        key = "/".join((row.game_id, row.team_id, row.player_id))
+        values = totals(row, {key: [row.points, row.rebounds, row.assists, 1, 0, 42.6]})
+        self.assertEqual(values["points_rebounds_assists"], row.points + row.rebounds + row.assists)
+        self.assertEqual(values["rebounds_assists"], row.rebounds + row.assists)
+        self.assertEqual(values["fantasy"], 42.6)
+        self.assertEqual(values["triple_double"], 0)
+        self.assertIsNone(totals(row, {})["double_double"])
+        self.assertIsNone(totals(row, {key: [999, 0, 0, 1, 1, 55]})["fantasy"])
+
+    def test_season_breakdowns_preserve_ties_and_as_of_cutoff(self):
+        data = {"Catch and shoot": {"player": {"T/P": [12, 3]}, "defense": {"A": [9, 3], "B": [6, 2], "C": [4, 2]}}}
+        self.store.save_dashboard("2026-27", "Regular Season", {"styles": data}, NOW, NOW)
+        self.assertEqual(self.store.dashboard("2026-27", "Regular Season", "2020-01-01T00:00:00Z"), ({}, None))
+        snapshot, _ = self.store.dashboard("2026-27", "Regular Season", START)
+        row, = breakdown(snapshot["styles"], "T/P", "A", total_points=20)
+        self.assertEqual((row["rank"], row["per_game"], row["share"]), (2, 4, 0.6))
 
     def test_archives_require_receipt_before_tip_and_respect_withdrawn_board(self):
         official = dict(self.upcoming, startsAt=START)

@@ -22,6 +22,10 @@ from points import decimal_odds
 SOURCE = "FanLine Wire (FanDuel NJ)"
 FEED = "https://api.fanlinewire.com/v1/nj/markets?league=nba"
 CONTRACTS = {
+    "TOTAL_POINTS_+_ASSISTS": ("Pts + Ast", "points_assists"),
+    "TOTAL_POINTS_+_REBOUNDS": ("Pts + Reb", "points_rebounds"),
+    "TOTAL_REBOUNDS_+_ASSISTS": ("Reb + Ast", "rebounds_assists"),
+    "TOTAL_POINTS_+_REB_+_AST": ("Pts + Reb + Ast", "points_rebounds_assists"),
     "TOTAL_POINTS": ("Points", "points"),
     "TOTAL_REBOUNDS": ("Rebounds", "rebounds"),
     "TOTAL_ASSISTS": ("Assists", "assists"),

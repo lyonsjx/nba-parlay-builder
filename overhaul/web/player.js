@@ -7,15 +7,24 @@ const PropView = (() => {
     assists: "Assists",
     rebounds: "Rebounds",
     threes: "Threes",
-    points_assists: "Pts + Ast",
+    points_assists: "Pts+Ast", points_rebounds: "Pts+Reb", rebounds_assists: "Reb+Ast",
+    points_rebounds_assists: "Pts+Reb+Ast", double_double: "Double Double", triple_double: "Triple Double",
+    fantasy: "Fantasy Score",
   };
-  const short = { points: "PTS", assists: "AST", rebounds: "REB", threes: "3PM", points_assists: "P+A" };
+  const short = { points: "PTS", assists: "AST", rebounds: "REB", threes: "3PM", points_assists: "P+A", points_rebounds: "P+R", rebounds_assists: "R+A", points_rebounds_assists: "PRA",
+    double_double: "DD", triple_double: "TD", fantasy: "FP" };
+  const desktop = matchMedia("(min-width: 1000px)");
+  let peerPage = 0, filterTab = "Suggested", detailFilter = "", split = "", minMinutes = 0;
+  const trackedFields = {"Potential assists":"potential_assists","Rebound chances":"chances","Three-point attempts":"three_attempts","Points":"points"};
+  let minimums = {};
+  const observedMetric = (g, label) => label === "Points" ? g.values.points : g[trackedFields[label]];
+  let savedMarkers = true, seasonChoice = "";
   const zoneNames = {
     left_corner_three: "Left corner",
     right_corner_three: "Right corner",
     restricted_area: "At the rim",
     paint: "Paint",
-    mid_range: "Midrange",
+    mid_range: "Midrange", two_point: "Other two-point baskets",
     above_break_three: "Above break",
     backcourt: "Backcourt",
   };
@@ -48,11 +57,11 @@ const PropView = (() => {
   const visible = () => !get("research").hidden;
   const playerKey = (p) => (p ? p.game_id + "/" + p.id : "");
   const preference = () => prefs.get(playerKey(player) + "/" + stat) || {};
-  const offers = (p) =>
-    (p.pregame_closed ? state.saved_pregame_markets : state.markets)
+  const offers = (p, marketStat = stat) =>
+    (p.pregame_closed ? state.saved_pregame_markets : [...state.markets, ...(state.combo_markets || [])])
       .filter(
         (m) =>
-          m.player_id === p.id && m.team_id === p.team_id && m.game_id === p.game_id && m.stat === stat,
+          m.player_id === p.id && m.team_id === p.team_id && m.game_id === p.game_id && m.stat === marketStat,
       )
       .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
   function selection(p = player) {
@@ -154,17 +163,23 @@ const PropView = (() => {
       title="${esc(description)}" aria-label="Edit comparison line. ${esc(description)}"
       aria-describedby="pv-quote-note">${content}<span class="pv-edit" aria-hidden="true">+</span></button>`;
   }
+  function chartRows() {
+    let games = report.games.filter(g => g.matched && Number.isFinite(g.values[stat]));
+    if (desktop.matches) games = games.filter(g =>
+      (!split || (split === "H2H" ? !!report.opponent && g.opponent_id === report.opponent.id :
+      split === "Home" ? g.home === true : g.home === false)) && g.minutes >= minMinutes && Object.entries(minimums).every(([label, n]) => Number.isFinite(observedMetric(g,label)) && observedMetric(g,label) >= n));
+    const n = Number(get("pv-window").value);
+    return n ? games.slice(-n) : games;
+  }
   function graph() {
-    const { line, side } = selection(),
+    const { line, side, market } = selection(),
       all = report.games;
-    const filtered = all.filter((g) => g.matched),
-      count = Number(get("pv-window").value);
-    const rows = count ? filtered.slice(-count) : filtered;
+    const rows = chartRows();
     const values = rows.map((g) => g.values[stat]),
       graphAvg = avg(values);
     const hit = winSummary(line == null ? [] : values.map((v) => v - line), side);
-    const measure = metrics([
-      ["Season avg", fmt(avg(all.map((g) => g.values[stat])))],
+    const measure = desktop.matches ? "" : metrics([
+      ["Season avg", fmt(avg(all.map((g) => g.values[stat]).filter(Number.isFinite)))],
       ["Graph avg", fmt(graphAvg)],
       [
         side === "over" ? "Over hit rate" : "Under hit rate",
@@ -174,21 +189,26 @@ const PropView = (() => {
     ]);
     if (!rows.length)
       return measure + '<p class="pv-empty">No completed appearances match these filters.</p>';
-    const next = !!report.opponent && !player.pregame_closed,
+    const wide = desktop.matches, next = !!report.opponent && (!player.pregame_closed || (wide && !report.opponent.final)),
       n = rows.length + Number(next),
-      w = Math.max(348, 36 + n * 25);
-    const top = 27,
-      base = 183,
+      w = wide ? Math.max(730, 45 + n * 27) : Math.max(348, 36 + n * 25);
+    const top = wide ? 34 : 27,
+      base = wide ? 235 : 183,
       left = 32,
-      stride = (w - left - 8) / n,
+      stride = Math.min(wide ? 32 : Infinity, (w - left - 8) / n),
+      offset = wide ? left + (w - left - 8 - stride * n) / 2 : left,
       bar = Math.min(30, stride * 0.83);
-    const max = Math.max(2, ...values, line || 0);
+    const archived = rows.map(g => {
+      const prices = g.lines?.[stat] || [], book = market?.book;
+      return (prices.find(q => q.book === book) || prices[0])?.line;
+    });
+    const max = Math.max(2, ...values, line || 0, ...(wide && savedMarkers ? archived.filter(Number.isFinite) : []));
     const step = max > 28 ? 10 : max > 12 ? 5 : max > 5 ? 2 : 1;
-    const cap = Math.ceil((max + step) / step) * step;
+    const cap = wide ? Math.ceil((max * 1.06) / (step / 2)) * (step / 2) : Math.ceil((max + step) / step) * step;
     const y = (v) => base - ((base - top) * v) / cap;
     const ref = line ?? graphAvg,
       lineY = y(ref);
-    let svg = [0, Math.round(cap / 2), cap]
+    let svg = (wide ? [0, Math.round(cap/3), Math.round(2*cap/3), cap] : [0, Math.round(cap / 2), cap])
       .map(
         (v) =>
           `<line class="pv-gridline" x1="${left}" x2="${w - 5}" y1="${y(v)}" y2="${y(v)}"/><text class="pv-axis" x="3" y="${y(v) + 4}">${v}</text>`,
@@ -196,7 +216,7 @@ const PropView = (() => {
       .join("");
     rows.forEach((g, i) => {
       const v = values[i],
-        x = left + (i + 0.5) * stride;
+        x = offset + (i + 0.5) * stride;
       const outcome =
         line == null
           ? "neutral"
@@ -206,19 +226,23 @@ const PropView = (() => {
               ? "win"
               : "loss";
       svg += `<g data-bar="${i}" class="pv-bar" role="button" tabindex="0" aria-label="${esc(date(g.date))}, ${esc(g.opponent || "opponent unknown")}, ${v} ${props[stat]}"><title>${esc(g.date)} · ${esc(g.opponent || "—")} · ${v} ${props[stat]}</title><rect x="${x - stride / 2}" y="${top}" width="${stride}" height="${base - top + 38}" fill="transparent"/><rect class="pv-${outcome}" x="${x - bar / 2}" y="${Math.min(base - 2, y(v))}" width="${bar}" height="${Math.max(2, base - y(v))}" rx="3"/><text class="pv-result" x="${x}" y="${base - y(v) > 16 ? base - 5 : y(v) - 5}">${v}</text><text class="pv-tick" x="${x}" y="${base + 23}">${esc(g.opponent || "—")}</text>${/^\d+$/.test(g.opponent_id || "") ? `<image href="/nba-media/teams/${g.opponent_id}" x="${x - 9}" y="${base + 1}" width="18" height="16" class="pv-opponent-logo"/>` : ""}<text class="pv-date" x="${x}" y="${base + 36}">${Number(g.date.slice(5, 7))}/${Number(g.date.slice(-2))}</text></g>`;
+      if (wide && savedMarkers && Number.isFinite(archived[i])) {
+        const h = y(archived[i]);
+        svg += `<path class="desk-saved-marker" d="M${x-4} ${h}h8m-4 0v6"><title>Saved pregame line ${archived[i]}</title></path>`;
+      }
     });
     if (next) {
-      const x = left + (n - 0.5) * stride,
+      const x = offset + (n - 0.5) * stride,
         h = Math.max(25, base - lineY);
-      svg += `<rect class="pv-future" x="${x - bar / 2}" y="${base - h}" width="${bar}" height="${h}" rx="3"/><text class="pv-result" x="${x}" y="${base - 5}">?</text><text class="pv-tick" x="${x}" y="${base + 23}">${esc(report.opponent.abbr)}</text>${/^\d+$/.test(report.opponent.id) ? `<image href="/nba-media/teams/${report.opponent.id}" x="${x - 9}" y="${base + 1}" width="18" height="16" class="pv-opponent-logo"/>` : ""}<text class="pv-date" x="${x}" y="${base + 36}">Next</text>`;
+      svg += `<rect class="pv-future" x="${x - bar / 2}" y="${base - h}" width="${bar}" height="${h}" rx="3"/><text class="pv-result" x="${x}" y="${base - 5}">?</text><text class="pv-tick" x="${x}" y="${base + 23}">${esc(report.opponent.abbr)}</text>${/^\d+$/.test(report.opponent.id) ? `<image href="/nba-media/teams/${report.opponent.id}" x="${x - 9}" y="${base + 1}" width="18" height="16" class="pv-opponent-logo"/>` : ""}<text class="pv-date" x="${x}" y="${base + 36}">${wide ? esc(date(report.opponent.date)) : "Next"}</text>`;
     }
     svg += `<g class="pv-marker ${line == null ? "average" : ""}"><line x1="${left}" x2="${w - 4}" y1="${lineY}" y2="${lineY}"/><rect x="0" y="${lineY - 10}" width="32" height="20" rx="5"/><text x="16" y="${lineY + 4}">${Number(ref.toFixed(1))}</text></g>`;
     const detail = selectedGame != null && rows[selectedGame];
     return (
       measure +
-      `<div class="pv-chart-scroll"><svg class="pv-chart ${n > 13 ? "wide" : ""}" viewBox="0 0 ${w} 225" width="${w}" role="group" aria-label="${props[stat]} by game">${svg}</svg></div>
+      `<div class="pv-chart-scroll"><svg class="pv-chart ${w > (wide ? 730 : 348) ? "wide" : ""}" viewBox="0 0 ${w} ${wide ? 286 : 225}" width="${w}" role="group" aria-label="${props[stat]} by game">${svg}</svg></div>
       <div class="pv-chart-foot"><span>${detail ? esc(date(detail.date) + " · " + (detail.opponent || "—") + " · " + detail.values[stat] + " " + short[stat]) : rows.length + " games"}${hit.pushes ? " · " + hit.pushes + " push" : ""}</span>
-      <button data-edit-line class="pv-key">${line == null ? "Graph average" : "Comparison line"} ⌄</button></div>`
+      <button data-edit-line class="pv-key">${line == null ? "Graph average" : "Comparison line"} ⌄</button>${wide && archived.some(Number.isFinite) ? `<button data-saved-lines aria-pressed="${savedMarkers}">Saved lines</button>` : ""}</div>`
     );
   }
   const regions = [
@@ -243,18 +267,21 @@ const PropView = (() => {
         `<p class="pv-note">${report.opponent ? esc(report.opponent.abbr) + " allowed " + fmt(b.rebounds) + " rebounds and " + fmt(b.chances) + " tracked chances per opposing " + esc(report.position || "player") + " appearance." : "Choose an upcoming matchup to compare the defense."} Rebound locations are unavailable.</p>`
       );
     }
-    const kind = stat === "points_assists" ? "shots" : stat,
-      data = report.court[kind];
+    const kind = stat === "assists" || stat === "rebounds_assists" ? "assists" : stat === "threes" && !desktop.matches ? "threes" : "points",
+      assistAreas = desktop.matches && kind === "assists",
+      data = report.court[assistAreas ? "assist_areas" : kind];
     const scoring = kind === "points";
     const title = {
-      points: "Scoring zones",
+      points: desktop.matches ? "Shooting zones" : "Scoring zones",
       assists: "Assisting zones",
       shots: "Shot locations",
       threes: "Three-point locations",
     }[kind];
     const zones = data.zones;
+    const paths = assistAreas ? regions.filter(([key]) => key !== "paint")
+      .map(region => region[0] === "mid_range" ? ["two_point", region[1], 160, 115] : region) : regions;
     let svg = "";
-    for (const [key, path] of regions) {
+    for (const [key, path] of paths) {
       const z = zones[key],
         v = courtMode === "defense" ? z?.defense : z?.player;
       let tone = "missing";
@@ -266,11 +293,13 @@ const PropView = (() => {
           tone = z.rank <= data.teams / 3 ? "high" : z.rank <= (2 * data.teams) / 3 ? "mid" : "low";
         else tone = v >= 0.3 ? "high" : v >= 0.12 ? "mid" : "low";
       }
+      if (desktop.matches && scoring && courtMode !== "player" && z?.rank != null)
+        tone = "rank-" + rankBand(z.rank);
       svg += `<path class="zone-${tone}" d="${path}"/>`;
     }
-    svg +=
+    if (!desktop.matches) svg +=
       '<path class="court-lines" d="M10 82h20m260 0h20M113 81a47 47 0 0 0 94 0M148 19h24m-17 5a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/>';
-    for (const [key, , x, y] of regions) {
+    for (const [key, , x, y] of paths) {
       const z = zones[key];
       if (!z) continue;
       const label =
@@ -302,7 +331,7 @@ const PropView = (() => {
       `<svg class="pv-court" viewBox="0 0 320 243" role="img" aria-label="${title} by court zone">${svg}</svg>
       <p class="pv-note">${note}</p>
       <details class="pv-zone-table"><summary>Zone values &amp; coverage</summary>
-      <p>${coverage}</p>
+      <p>${desktop.matches ? note + " " : ""}${coverage}</p>
       <table><thead><tr><th>Zone</th><th>${scoring ? "Player pts (%)" : "Player"}</th><th>${scoring ? "Opp pts/g" : "Defense"}</th><th>Rank</th></tr></thead><tbody>${Object.entries(
         zones,
       )
@@ -317,9 +346,9 @@ const PropView = (() => {
     const { line, market, side } = selection();
     let rows =
       peerMode === "position"
-        ? report.peers.filter((r) => report.position && r.position === report.position)
+        ? report.peers.filter((r) => Number.isFinite(r.values[stat]) && report.position && r.position === report.position)
         : report.peers
-            .filter((r) => r.distance != null)
+            .filter((r) => r.distance != null && Number.isFinite(r.values[stat]))
             .sort((a, b) => a.distance - b.distance)
             .slice(0, 12);
     rows = rows
@@ -342,13 +371,16 @@ const PropView = (() => {
           book: quote?.book,
         };
       });
+    const pages = Math.ceil(rows.length / 8);
+    peerPage = Math.max(0, Math.min(peerPage, pages - 1));
+    const visibleRows = desktop.matches ? rows.slice(peerPage * 8, peerPage * 8 + 8) : rows;
     const grades = rows.filter((r) => r.diff != null),
       hits = winSummary(
         grades.map((r) => r.diff),
         side,
       );
     return (
-      `<div class="pv-section-title"><h2>Similar players${report.opponent ? " vs " + esc(report.opponent.abbr) : ""}</h2><span>${short[stat]}</span></div>` +
+      `<div class="pv-section-title"><h2>Similar players ${esc(short[stat])}${report.opponent ? " vs " + esc(report.opponent.abbr) : ""}</h2><span>${esc(desktop.matches ? (seasonChoice === "all" ? "All imported seasons" : report.season || "") : short[stat])}</span></div>` +
       switcher({ role: "By role", position: "By position" }, peerMode, "peers", "Comparable players") +
       metrics([
         ["Avg diff", signed(avg(grades.map((r) => r.diff)))],
@@ -357,9 +389,235 @@ const PropView = (() => {
       ]) +
       `<div class="pv-peer-source"><label>Compare to <select id="pv-peer-lines"><option value="archive" ${peerLines === "archive" ? "selected" : ""}>Each player’s saved line</option><option value="reference" ${peerLines === "reference" ? "selected" : ""}>Selected chart line</option></select></label></div>
       <p class="pv-note">${peerMode === "role" ? "Up to 12 appearances matched on prior minutes and per-36 scoring, assists, rebounds and three-point attempts." : "Opposing players with the same recorded primary position."} ${peerLines === "archive" ? grades.length + " of " + rows.length + " rows have a saved pregame line." : "All rows use the selected player’s comparison line."}${hits.pushes ? " Pushes excluded from hit rate: " + hits.pushes + "." : ""}</p>
-      ${rows.length ? `<div class="pv-table-scroll"><table class="pv-peers"><thead><tr><th>Date</th><th>Team</th><th>Player</th><th>Line</th><th>Result</th><th>Diff %</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${date(r.date)}</td><td>${esc(r.team)}</td><td>${esc(r.player)}</td><td title="${esc(peerLines === "archive" ? r.book || "Unpriced" : "Chart reference")}">${r.threshold ?? "—"}</td><td>${r.value}</td><td><span class="pv-diff ${r.pct == null ? "" : r.pct > 0 ? "plus" : r.pct < 0 ? "minus" : ""}">${r.pct > 0 ? "+" : ""}${percent(r.pct)}</span></td></tr>`).join("")}</tbody></table></div>` : '<p class="pv-empty">No matching opponent appearances in this sample.</p>'}`
+      ${rows.length ? `<div class="pv-table-scroll"><table class="pv-peers"><thead><tr><th>Date</th><th>Team</th><th>Player</th><th>Line</th><th>Result</th><th>Diff %</th></tr></thead><tbody>${visibleRows.map((r) => `<tr><td>${date(r.date)}</td><td>${esc(r.team)}</td><td>${desktop.matches ? face(r.id) : ""}${esc(r.player)}</td><td title="${esc(peerLines === "archive" ? r.book || "Unpriced" : "Chart reference")}">${r.threshold ?? "—"}</td><td>${r.value}</td><td><span class="pv-diff ${r.pct == null ? "" : r.pct > 0 ? "plus" : r.pct < 0 ? "minus" : ""}">${r.pct > 0 ? "+" : ""}${percent(r.pct)}</span></td></tr>`).join("")}</tbody></table></div>${desktop.matches && pages > 1 ? `<div class="desk-pages"><button data-page="-1" aria-label="Previous page" ${!peerPage ? "disabled" : ""}>‹</button>${peerPage + 1} / ${pages}<button data-page="1" aria-label="Next page" ${peerPage + 1 >= pages ? "disabled" : ""}>›</button></div>` : ""}` : '<p class="pv-empty">No matching opponent appearances in this sample.</p>'}`
     );
   }
+  function face(id) {
+    return /^\d+$/.test(id || "") ? '<img class="desk-face" alt="" loading="lazy" src="/nba-media/headshots/' + id + '">' : "";
+  }
+  function desktopRoster() {
+    const marketSelect = get("desk-market"), gamesSelect = get("desk-game");
+    if (!marketSelect.options.length) {
+      marketSelect.replaceChildren(...Object.entries(props).slice(0, 8).map(([k, v]) => new Option(v, k)));
+      marketSelect.value = "assists";
+    }
+    const gameSignature = JSON.stringify(state.games);
+    if (gamesSelect.dataset.games !== gameSignature) {
+      const previous = gamesSelect.value;
+      gamesSelect.replaceChildren(new Option("All games", ""), ...state.games.map(g => new Option(g.away + " @ " + g.home, g.id)));
+      gamesSelect.value = state.games.some(g => g.id === previous) ? previous : "";
+      gamesSelect.dataset.games = gameSignature;
+    }
+    const query = get("desk-search").value.toLowerCase().trim();
+    const priceIndex = new Map();
+    for (const m of [...state.saved_pregame_markets, ...state.markets, ...(state.combo_markets || [])]) {
+      if (m.stat !== marketSelect.value) continue;
+      const key = [m.game_id, m.team_id, m.player_id].join("/");
+      if (!priceIndex.has(key) || m.observed_at > priceIndex.get(key).observed_at) priceIndex.set(key, m);
+    }
+    const sections = new Map();
+    state.players.forEach((p, i) => {
+      if ((gamesSelect.value && p.game_id !== gamesSelect.value) ||
+          (p.historical && !query && playerKey(p) !== playerKey(player)) ||
+          (query && !(p.name + " " + (p.team || "")).toLowerCase().includes(query))) return;
+      if (!sections.has(p.game_id)) sections.set(p.game_id, new Map());
+      const teams = sections.get(p.game_id);
+      if (!teams.has(p.team_id)) teams.set(p.team_id, []);
+      teams.get(p.team_id).push({p, i, quote: priceIndex.get([p.game_id, p.team_id, p.id].join("/"))});
+    });
+    const block = [];
+    const byGame = [...sections.keys()].sort((a, b) =>
+      Number(b === player?.game_id) - Number(a === player?.game_id) || a.localeCompare(b));
+    for (const gid of byGame) {
+      const g = state.games.find(g => g.id === gid), teams = [...sections.get(gid).values()];
+      if (g) teams.sort((a, b) => Number(b[0].p.team === g.away) - Number(a[0].p.team === g.away));
+      const time = g && new Date(g.starts_at).toLocaleString("en-US", {weekday:"short", hour:"numeric", minute:"2-digit", timeZone:"America/Toronto"});
+      block.push('<div class="desk-game-heading">' + (g ? esc(g.away + " @ " + g.home) + ' <small>' + esc(time) + ' ET</small>' : "Player history") + '</div>');
+      for (const rows of teams) {
+        const {team, team_id} = rows[0].p;
+        block.push('<div class="desk-team">' + logo(team_id) + esc(team || "Team") + "</div>");
+        rows.sort((a, b) => Number(!!b.quote) - Number(!!a.quote) || a.p.name.localeCompare(b.p.name));
+        for (const {p, i, quote: m} of rows) {
+          const line = m ? ((m.book.toLowerCase() === "fanduel" ? '<img src="/fanduel.png" width="15" height="15" alt="FanDuel">' : esc(bookLabel(m))) + ' ' + m.line) : "—";
+          const book = m ? '<span class="desk-price">O <b>' + odds(m.over_odds) + '</b> U <b>' + odds(m.under_odds) + "</b></span>" : "";
+          block.push('<button data-person="' + i + '" class="desk-player" aria-pressed="' + (playerKey(p) === playerKey(player)) + '">' + face(p.id) +
+            '<span class="desk-roster-name">' + esc(p.name) + ' <small>' + esc(p.position || "") + '</small></span><span class="desk-roster-line">' + line + book + "</span></button>");
+        }
+      }
+    }
+    const list = get("desk-list"), html = block.join("") || '<p class="pv-empty">No matching players.</p>';
+    if (list._lastMarkup !== html) {
+      list.innerHTML = html;
+      list._lastMarkup = html;
+    }
+  }
+  const rankBand = rank => rank == null ? "unknown" : rank <= 5 ? "strong" : rank <= 10 ? "above" :
+    rank <= 20 ? "middle" : rank <= 25 ? "below" : "weak";
+  function sectionTitle(name, note) {
+    return '<div class="pv-section-title"><h2>' + esc(name) + '</h2><span>' + esc(note || report.season || "") + "</span></div>";
+  }
+  function scoringPanels() {
+    const data = report.dashboard, note = [report.season, data?.phase].filter(Boolean).join(" · ");
+    const styles = ["C&S", "< 10 ft", "Pull up"].map(label => data?.styles.find(row => row.label === label)).filter(Boolean), plays = (data?.plays || []).slice().sort((a,b) => b.points - a.points);
+    const empty = '<p class="pv-empty">No published NBA breakdown for this player and competition.</p>';
+    const title = (r) => esc(r.label + " · " + r.points + " field-goal points · opponent rank " + (r.rank ?? "unavailable"));
+    const segment = r => '<div class="desk-style" title="' + title(r) + '" data-share="' + (r.share || 0) + '"><span>' + esc(r.label) +
+      '</span><div class="rank-' + rankBand(r.rank) + '"><b>' + percent(r.share) + ' | ' + (r.rank == null ? "—" : "#" + r.rank) + '</b></div></div>';
+    const stamp = "Season scoring distribution. Opponent rank #1 allows the fewest points per game in this category.";
+    const shot = '<article class="desk-box desk-shots" title="' + stamp + '">' + sectionTitle("Shot type analysis", note) +
+      (styles.some(r => r.points > 0) ? '<div class="desk-styles">' + styles.map(segment).join("") + "</div>" : empty) + '</article>';
+    const play = '<article class="desk-box desk-plays" title="Share of season points. Free throws can also be counted in NBA play types. #1 allows the fewest points per game.">' + sectionTitle("Play type analysis", note) +
+      (plays.length ? '<table><thead><tr><th>Play type</th><th>Player points</th><th>Opp def rank</th></tr></thead><tbody>' +
+      plays.map(r => '<tr><td>' + esc(r.label) + '</td><td>' + fmt(r.per_game) + ' <small>(' + percent(r.share) +
+        ')</small></td><td><b class="desk-rank rank-' + rankBand(r.rank) + '">' + (r.rank == null ? "N/A" : "#" + r.rank) + '</b></td></tr>').join("") + '</tbody></table>' : empty) + '</article>';
+    return {shot, play};
+  }
+  function desktopPanels() {
+    const analysis = get("desk-analysis"), stats = get("desk-stats");
+    analysis.replaceChildren();
+    stats.replaceChildren();
+    if (!desktop.matches) return;
+    if (!report || !player) {
+      for (const id of ["desk-chips","desk-mates","desk-filter-detail"]) get(id).replaceChildren();
+      return;
+    }
+    const rows = chartRows(), {line, side, market} = selection();
+    const delta = line == null ? [] : rows.map(g => g.values[stat] - line);
+    const hit = winSummary(delta, side);
+    const hitLabel = hit.rate == null ? "—" : (hit.rate * 100).toFixed(1) + "% (" +
+      delta.filter(v => side === "over" ? v > 0 : v < 0).length + "/" + delta.filter(v => v !== 0).length + ")";
+    const keys = ["points","assists","rebounds","threes"];
+    if (!keys.includes(stat)) keys.splice(0, 4, stat, "points", "assists", "rebounds");
+    stats.innerHTML = '<div class="desk-hit"><small>Hit rate</small><strong class="' + (hit.rate == null ? "" : hit.rate >= 0.5 ? "desk-up" : "desk-down") + '">' + hitLabel +
+      '</strong><span>' + (market ? "Odds imply " + (100 / market[side + "_odds"]).toFixed(1) + "% " + side : line == null ? "No book line" : "Reference line") + '</span></div>' +
+      keys.map(k => '<div><small>' + short[k] + '</small><strong>' + fmt(avg(rows.map(g => g.values[k]).filter(Number.isFinite))) + '</strong></div>').join("");
+    const peers = '<article class="desk-box desk-peers">' + similar() + "</article>";
+    const court = '<article class="desk-box desk-court">' + shooting() + "</article>";
+    const scoring = ["points","threes","points_assists","points_rebounds","points_rebounds_assists"].includes(stat);
+    if (scoring) {
+      const {shot, play} = scoringPanels();
+      analysis.innerHTML = "<div>" + court + play + "</div><div>" + shot + peers + "</div>";
+    } else if (stat === "assists" || stat === "rebounds_assists")
+      analysis.innerHTML = "<div>" + court + "</div><div>" + peers + "</div>";
+    else analysis.innerHTML = '<div class="desk-single">' + peers + "</div>";
+    for (const segment of analysis.querySelectorAll("[data-share]")) segment.style.flexGrow = segment.dataset.share;
+    desktopFilters();
+  }
+  function setWindow(n) {
+    const select = get("pv-window");
+    if (![...select.options].some(o => o.value === String(n))) select.add(new Option("Last " + n + " games", n));
+    select.value = String(n);
+    selectedGame = null;
+    render();
+  }
+  function desktopFilters() {
+    const season = get("desk-season");
+    const available = report.seasons || [], year = Number((available[0] || "").slice(0,4));
+    const years = year ? [year-2,year-1,year].map(y => y + "-" + String(y+1).slice(-2)) : [];
+    const choices = [...new Set([...years,...available])].sort().concat("all");
+    season.innerHTML = choices.map(k => {
+      const loaded = k === "all" || available.includes(k);
+      const text = k === "all" ? "All" : k.slice(2).replace("-", "/");
+      return '<button data-season="' + esc(k) + '" aria-pressed="' + (k === (seasonChoice || report.season)) +
+        '" title="' + (k === "all" ? "All imported seasons" : loaded ? k : k + " not imported") + '"' +
+        (loaded ? "" : " disabled") + ">" + esc(text) + "</button>";
+    }).join("");
+    const count = Number(get("pv-window").value), total = report.games.length, sample = count ? Math.min(total, count) : total;
+    get("desk-windows").innerHTML = [10,20,0].map(n => '<button data-count="' + n + '" aria-pressed="' + (n === count) + '">' + (n || "Max") + '</button>').join("") +
+      '<span class="desk-step"><button aria-label="Fewer games" data-count="' + Math.max(1, sample-1) + '">−</button>' + sample +
+      '<button aria-label="More games" data-count="' + Math.min(total || 1, sample+1) + '">+</button></span>';
+    get("desk-filter-tabs").innerHTML = ["Suggested","Opp rankings","Splits","Stats"].map(k =>
+      '<button data-filter-tab="' + k + '" aria-pressed="' + (filterTab === k) + '">' + k + '</button>').join("");
+    const area = "Restricted area";
+    const metric = stat === "assists" || stat === "rebounds_assists" ? "Potential assists" : stat === "rebounds" ? "Rebound chances" : stat === "threes" ? "Three-point attempts" : "Points";
+    const pos = "Def vs position (" + short[stat] + ")", oppStat = stat === "threes" ? "three_attempts" : stat;
+    const team = "Opp " + (stat === "threes" ? "3PT attempts" : props[stat].toLowerCase());
+    const info = new Map([[area,{rank:report.court.points.zones.restricted_area?.rank}]]);
+    const positionData = report.ranks?.position?.[stat], teamData = report.ranks?.team?.[oppStat];
+    if (positionData) info.set(pos, positionData);
+    if (teamData) info.set(team, teamData);
+    for (const r of [...(report.dashboard?.styles || []), ...(report.dashboard?.plays || [])]) info.set(r.label, {rank:r.rank});
+    const ranks = [...info.keys()];
+    const splits = ["H2H", "Home", "Away"];
+    const metrics = ["Minutes","Points","Potential assists","Rebound chances","Three-point attempts"];
+    const search = get("desk-filter-search").value.trim().toLowerCase();
+    const chips = search ? [...new Set([...metrics,...ranks,...splits])].filter(k => k.toLowerCase().includes(search)) :
+      filterTab === "Splits" ? splits : filterTab === "Stats" ? metrics : filterTab === "Opp rankings" ? ranks :
+      ["Minutes",(["assists","rebounds","threes"].includes(stat) ? teamData && team : positionData && pos), "H2H",
+        metric === "Points" && info.has("Transition") ? "Transition" : metric, metric === "Points" ? area : positionData && pos].filter(Boolean);
+    get("desk-chips").innerHTML = chips.map(k => {
+      const ranking = info.get(k)?.rank;
+      const badge = ranking ? ' <b class="desk-rank-fg rank-' + rankBand(ranking) + '">#' + ranking + "</b>" : "";
+      return '<button data-filter-key="' + esc(k) + '" aria-pressed="' + (detailFilter === k || split === k) + '">' + esc(k) + badge + '</button>';
+    }).join("") || '<small>No matching filters.</small>';
+    const key = detailFilter;
+    let detail = "";
+    if (key === "Minutes") detail = '<label>Minimum minutes <input id="desk-minutes" type="number" min="0" max="80" value="' + minMinutes + '"></label>';
+    else if (ranks.includes(key)) {
+      const r = info.get(key);
+      detail = esc(report.opponent?.abbr || "Opponent") + (r.rank ? " ranks #" + r.rank +
+        (r.games ? " of " + r.teams + " defenses · " + fmt(r.per_game) + " allowed per game across " + r.games + " verified games." :
+          " by points allowed per game.") + " #1 allows the fewest." : " has no verified rank for this category.");
+    } else if (trackedFields[key]) {
+      const values = chartRows().map(g => observedMetric(g,key)).filter(Number.isFinite);
+      detail = esc(key) + " per game · " + fmt(avg(values)) + " (" + values.length + " measured games)";
+      detail += '<label>Minimum <input id="desk-tracked-min" type="number" min="0" step="1" value="' + (minimums[key] || 0) + '"></label>';
+    }
+    if (split || minMinutes || Object.keys(minimums).length) detail += '<button data-clear-splits>Clear graph filters</button>';
+    get("desk-filter-detail").innerHTML = detail;
+    const mates = (player.teammates || []).map(id => {
+      const sample = status => report.games.filter(g => g.teammates?.[id] === status).map(g => g.values[stat]).filter(Number.isFinite);
+      const out = sample("out"), played = sample("played"), delta = out.length && played.length ? avg(out) - avg(played) : null;
+      return {id, delta, out:out.length, played:played.length};
+    }).sort((a,b) => Number(outs.has(b.id)) - Number(outs.has(a.id)) || Number(player.inactive?.includes(b.id) || false) - Number(player.inactive?.includes(a.id) || false) ||
+      Number(b.delta != null) - Number(a.delta != null) || (b.out+b.played) - (a.out+a.played));
+    get("desk-mates").innerHTML = mates.map(m => {
+      const name = player.teammate_names?.[m.id] || m.id;
+      const title = name + " out · " + m.out + " games out, " + m.played + " played · difference in " + short[stat] + " per game";
+      return '<button data-mate="' + esc(m.id) + '" aria-pressed="' + outs.has(m.id) + '" title="' + esc(title) + '">' + face(m.id) +
+        '<span>' + esc(name.replace(/^(\S)\S* /, "$1. ")) + '</span><b class="' + (m.delta == null ? "" : m.delta < 0 ? "desk-down" : "desk-up") + '">' +
+        signed(m.delta) + '</b></button>';
+    }).join("") || '<small>No teammates in this roster.</small>';
+  }
+  get("desk-market").onchange = get("desk-game").onchange = get("desk-search").oninput = desktopRoster;
+  get("desk-share").onclick = () => get("pv-share").click();
+  get("desk-filter-search").oninput = () => {if (report) desktopFilters();};
+  get("desk-filter-detail").addEventListener("change", e => {
+    if (e.target.id === "desk-tracked-min") {
+      const n = e.target.valueAsNumber;
+      if (n > 0) minimums[detailFilter] = n;
+      else delete minimums[detailFilter];
+      selectedGame = null; render(); return;
+    }
+    if (e.target.id !== "desk-minutes") return;
+    minMinutes = Math.max(0, Math.min(80, e.target.valueAsNumber || 0)); selectedGame = null; render();
+  });
+  get("prop-workspace").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.classList.contains("desk-filter-toggle")) {
+      const closed = get("prop-workspace").classList.toggle("desk-filter-closed");
+      document.querySelector("[aria-controls='desk-filters']").setAttribute("aria-expanded", !closed);
+    } else if (b.id === "desk-next") {
+      const strip = document.querySelector(".pv-stats");
+      strip.scrollBy({left: strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2 ? -strip.scrollWidth : strip.clientWidth * 0.7, behavior:"smooth"});
+    } else if (b.dataset.season) {seasonChoice = b.dataset.season; load();}
+    else if (b.hasAttribute("data-count")) setWindow(Number(b.dataset.count));
+    else if (b.dataset.page) {peerPage += Number(b.dataset.page); desktopPanels();}
+    else if (b.dataset.filterTab) {filterTab = b.dataset.filterTab; detailFilter = ""; desktopFilters();}
+    else if (b.dataset.filterKey) {
+      const k = b.dataset.filterKey;
+      if (["H2H","Home","Away"].includes(k)) {split = split === k ? "" : k; detailFilter = ""; selectedGame = null;}
+      else detailFilter = detailFilter === k ? "" : k;
+      render();
+    } else if (b.hasAttribute("data-clear-splits")) {split = ""; minMinutes = 0; minimums = {}; selectedGame = null; render();}
+    else if (b.hasAttribute("data-saved-lines")) {savedMarkers = !savedMarkers; render();}
+    else if (b.dataset.mate) {
+      const checkbox = [...get("pv-out-list").querySelectorAll("input")].find(input => input.value === b.dataset.mate);
+      checkbox?.click();
+    }
+  });
+  desktop.addEventListener("change", () => {if (state && visible()) render();});
   function rail() {
     const rail = get("pv-rail");
     if (!player) {
@@ -382,14 +640,16 @@ const PropView = (() => {
   }
   function render() {
     header();
-    rail();
+    if (!desktop.matches) rail();
+    if (desktop.matches && state) desktopRoster();
     const body = get("pv-body");
     if (!player) body.innerHTML = '<p class="pv-empty">Choose a player to view their game log.</p>';
     else if (failed)
       body.innerHTML =
         '<p class="pv-empty">Player data could not be loaded. <button data-retry>Retry</button></p>';
     else if (!report) body.innerHTML = '<p class="pv-empty" role="status">Loading player history…</p>';
-    else body.innerHTML = pane === "graph" ? graph() : pane === "shooting" ? shooting() : similar();
+    else body.innerHTML = desktop.matches || pane === "graph" ? graph() : pane === "shooting" ? shooting() : similar();
+    desktopPanels();
     if (player && visible()) {
       const url = new URL(location.href);
       url.searchParams.set("player", player.id);
@@ -406,7 +666,7 @@ const PropView = (() => {
   }
   function load() {
     if (!visible() || !player) return;
-    const key = JSON.stringify([playerKey(player), get("pv-phase").value, Array.from(outs).sort()]);
+    const key = JSON.stringify([playerKey(player), get("pv-phase").value, seasonChoice, Array.from(outs).sort()]);
     if (activeKey === key && !failed) return;
     clearTimeout(timer);
     controller?.abort();
@@ -420,7 +680,7 @@ const PropView = (() => {
       game_id: player.game_id,
       team_id: player.team_id,
       player_id: player.id,
-      phase: get("pv-phase").value,
+      phase: get("pv-phase").value, season: seasonChoice || null,
       absent_teammates: [...outs],
     };
     const current = new AbortController();
@@ -461,6 +721,7 @@ const PropView = (() => {
       report = null;
       failed = false;
       outs = new Set();
+      seasonChoice = ""; split = ""; minMinutes = 0; minimums = {}; peerPage = 0; detailFilter = "";
       selectedGame = null;
       get("pv-absence").open = false;
       get("pv-absence-count").textContent = "";
@@ -551,7 +812,7 @@ const PropView = (() => {
     selectedGame = null;
     render();
   };
-  get("pv-body").onchange = (e) => {
+  get("prop-workspace").onchange = (e) => {
     if (e.target.id === "pv-peer-lines") {
       peerLines = e.target.value;
       render();
@@ -575,7 +836,8 @@ const PropView = (() => {
     const b = e.target.closest("button,[data-bar]");
     if (!b) return;
     if (b.dataset.stat) {
-      stat = b.dataset.stat;
+      stat = b.dataset.stat; peerPage = 0; detailFilter = "";
+      b.scrollIntoView({block:"nearest", inline:"nearest"});
       selectedGame = null;
       render();
     } else if (b.dataset.pane) {
@@ -585,14 +847,12 @@ const PropView = (() => {
       courtMode = b.dataset.court;
       render();
     } else if (b.dataset.peers) {
-      peerMode = b.dataset.peers;
+      peerMode = b.dataset.peers; peerPage = 0;
       render();
     } else if (b.hasAttribute("data-bar")) {
       selectedGame = Number(b.dataset.bar);
       const node = get("pv-body").querySelector(".pv-chart-foot span");
-      const matches = report.games.filter((g) => g.matched),
-        n = Number(get("pv-window").value);
-      const g = (n ? matches.slice(-n) : matches)[selectedGame];
+      const g = chartRows()[selectedGame];
       node.textContent =
         date(g.date) + " · " + (g.opponent || "—") + " · " + g.values[stat] + " " + short[stat];
     } else if (b.hasAttribute("data-edit-line")) editLine();

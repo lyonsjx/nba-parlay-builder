@@ -13,7 +13,7 @@
     <div class="shell">
       <header class="topbar">
         <a class="brand" href="/">COURTSIDE<span>NBA PROP RESEARCH</span></a
-        ><span id="workspace-label" class="workspace-label">Local workspace</span>
+        ><div class="workspace-tools"><button id="desk-share" type="button">Share player</button><span id="workspace-label" class="workspace-label">Local workspace</span></div>
       </header>
       <nav aria-label="Main navigation">
         <button type="button" data-view="slate" class="active" aria-current="page">Daily card</button
@@ -72,6 +72,12 @@
         </section>
         <section id="research" class="view" hidden>
           <div id="prop-workspace">
+            <aside class="desk-only desk-roster" aria-label="Player explorer">
+              <div class="desk-roster-head"><span aria-hidden="true">▦</span> Explore players</div>
+              <div class="desk-roster-controls"><select id="desk-market" aria-label="Roster market"></select><select id="desk-game" aria-label="Roster matchup"></select></div>
+              <input id="desk-search" type="search" placeholder="Search players or teams…" aria-label="Search players or teams">
+              <div id="desk-list"></div>
+            </aside>
             <div class="pv-toolbar">
               <button type="button" id="pv-back" aria-label="Back to daily slate">‹ <span>Slate</span></button>
               <details id="pv-picker"><summary>Change player</summary><div class="player-search">
@@ -80,10 +86,15 @@
               </div></details>
               <button id="pv-share" aria-label="Share player view" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg></button>
             </div>
-            <div class="pv-stats" aria-label="Player prop">
+            <div class="desk-chart-panel">
+            <div class="desk-stat-strip"><div class="pv-stats" aria-label="Player prop">
               <button data-stat="points">Points</button><button data-stat="assists">Assists</button>
               <button data-stat="rebounds">Rebounds</button><button data-stat="threes">Threes</button>
-              <button data-stat="points_assists">Pts + Ast</button>
+              <button data-stat="points_assists">Pts+Ast</button><button data-stat="points_rebounds">Pts+Reb</button>
+              <button data-stat="rebounds_assists">Reb+Ast</button><button data-stat="points_rebounds_assists">Pts+Reb+Ast</button>
+              <button data-stat="double_double">Double Double</button><button data-stat="triple_double">Triple Double</button><button data-stat="fantasy">Fantasy Score</button>
+            </div><button class="desk-only desk-next" id="desk-next" aria-label="Scroll market tabs">›</button>
+            <button class="desk-only desk-filter-toggle" aria-label="Toggle filters" aria-controls="desk-filters" aria-expanded="true" title="Filters">☷</button>
             </div>
             <div class="pv-tabs" aria-label="Research view">
               <button data-pane="graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M8 15V9m5 6V5m5 10v-4"/></svg>Graph</button>
@@ -99,13 +110,21 @@
                   <small id="pv-quote-note"></small>
                 </div>
               </div>
+              <div class="desk-only" id="desk-stats"></div>
               <div id="pv-body" aria-live="polite"></div>
             </article>
-            <section class="pv-filters"><h2>Filters</h2>
+            </div>
+            <section class="pv-filters" id="desk-filters"><h2>Filters <button class="desk-only desk-filter-toggle" type="button" aria-label="Hide filters">×</button></h2>
+              <div class="desk-only desk-filter-top"><div><span>Season</span><div role="group" aria-label="Season" id="desk-season"></div></div>
+              <div><span>Games</span><div id="desk-windows"></div></div></div>
               <div class="pv-filter-grid"><label>Competition<select id="pv-phase"><option>All games</option><option>Regular Season</option><option>Playoffs</option><option value="PlayIn">Play-in</option></select></label>
               <label>Graph sample<select id="pv-window"><option value="5">Last 5 games</option><option value="10" selected>Last 10 games</option><option value="20">Last 20 games</option><option value="0">Full season</option></select></label></div>
+              <div class="desk-only desk-filter-tools"><input id="desk-filter-search" type="search" aria-label="Search filters" placeholder="Search filters…">
+                <div id="desk-filter-tabs"></div><div id="desk-chips"></div><div id="desk-filter-detail" aria-live="polite"></div>
+                <div class="desk-teammate-head">Teammates out</div><div id="desk-mates"></div></div>
               <details id="pv-absence"><summary>Teammates out <span id="pv-absence-count"></span></summary><div class="checks" id="pv-out-list"></div></details>
             </section>
+            <section class="desk-only" id="desk-analysis" aria-label="Matchup analysis"></section>
             <aside id="pv-rail" aria-label="Players in this matchup"></aside>
             <dialog id="pv-line-dialog" aria-labelledby="pv-line-title"><form id="pv-line-form">
               <h2 id="pv-line-title">Comparison line</h2><p>Use a saved sportsbook line or enter a reference for this chart.</p>
