@@ -109,6 +109,12 @@ main {
   color: #f2c7b4;
   background: #2d2220;
 }
+#retry-workspace {
+  margin-left: 6px;
+  padding: 6px 8px;
+  color: inherit;
+  text-decoration: underline;
+}
 .page-title {
   display: flex;
   justify-content: space-between;

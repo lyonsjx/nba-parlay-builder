@@ -15,14 +15,16 @@
         <a class="brand" href="/">COURTSIDE<span>NBA PROP RESEARCH</span></a
         ><div class="workspace-tools"><button id="desk-share" type="button">Share player</button><span id="workspace-label" class="workspace-label">Local workspace</span></div>
       </header>
-      <nav aria-label="Main navigation">
+      <nav aria-label="Main navigation" inert>
         <button type="button" data-view="slate" class="active" aria-current="page">Daily card</button
         ><button type="button" data-view="research">Player research</button
         ><button type="button" data-view="validation">Model evidence</button>
       </nav>
       <main>
-        <p id="notice" class="notice" role="status">Loading the workspace…</p>
-        <section id="slate" class="view">
+        <p id="notice" class="notice" role="status"><span id="notice-text">Loading the workspace…</span>
+          <button id="retry-workspace" class="text-button" hidden>Try again</button>
+        </p>
+        <section id="slate" class="view" hidden>
           <div class="page-title">
             <div>
               <p class="eyebrow" id="slate-date">NBA SLATE</p>

@@ -124,14 +124,23 @@ function showView(name) {
 document
   .querySelectorAll("[data-view]")
   .forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
-async function request(path, options) {
+async function request(path, options, timeoutMs = 15000) {
   const controller = new AbortController(),
-    timer = setTimeout(() => controller.abort(), 15000);
+    timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(path, { ...options, signal: controller.signal });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "The request could not be completed.");
-    return payload;
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      const error = new Error(payload?.error || "The request could not be completed.");
+      error.status = response.status;
+      throw error;
+    }
+    return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new DOMException("Courtside took too long to respond.", "TimeoutError");
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -224,7 +233,7 @@ function updatePlayer() {
 function renderState() {
   const synthetic = state.data_kind === "synthetic";
   $("#workspace-label").textContent = synthetic ? "Synthetic demo" : "Local research";
-  $("#notice").textContent = synthetic
+  $("#notice-text").textContent = synthetic
     ? "Invented demonstration data. The interactions work; these players, prices and results are not real betting evidence."
     : state.recommendation_status;
   $("#refresh").hidden = synthetic;
@@ -915,16 +924,39 @@ $("#research-form").addEventListener("submit", async (event) => {
     if (id === activeRequest) $("#run-research").disabled = false;
   }
 });
-request("/api/state")
-  .then((value) => {
-    state = value;
+async function openWorkspace() {
+  const retry = $("#retry-workspace"), notice = $("#notice"), message = $("#notice-text");
+  retry.hidden = true;
+  notice.classList.remove("error");
+  message.textContent = "Loading the workspace…";
+  try {
+    let initial;
+    try {
+      initial = await request("/api/state");
+    } catch (error) {
+      const interrupted = error instanceof TypeError || ["TimeoutError", "AbortError"].includes(error.name);
+      if (!interrupted && ![408, 502, 503, 504].includes(error.status)) throw error;
+      message.textContent = "Reconnecting to Courtside…";
+      await new Promise(resolve => setTimeout(resolve, 750));
+      initial = await request("/api/state", undefined, 30000);
+    }
+    state = initial;
     renderState();
+    $("#slate").hidden = false;
     PropView.start();
-  })
-  .catch((error) => {
-    $("#notice").classList.add("error");
-    $("#notice").textContent = `Workspace unavailable: ${error.message}`;
-  });
+    $("nav").inert = false;
+  } catch (error) {
+    state = undefined;
+    $("#slate").hidden = true;
+    notice.classList.add("error");
+    message.textContent = error.name === "TimeoutError" ? error.message :
+      error.name === "AbortError" || error instanceof TypeError ? "The connection to Courtside was interrupted." :
+      "Courtside couldn’t load the workspace.";
+    retry.hidden = false;
+  }
+}
+$("#retry-workspace").addEventListener("click", openWorkspace);
+openWorkspace();
 
 for (const [id, kind] of [
   ["market-entry", "market"],

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import re
 import tempfile
@@ -49,6 +50,16 @@ def tailscale_origin(value):
     return f"https://{parsed.hostname}" + (f":{port}" if port is not None and port != 443 else "")
 
 
+def accepts_gzip(header):
+    weights = {}
+    for item in header.lower().split(","):
+        coding, _, parameter = item.strip().partition(";")
+        if coding.strip() in ("gzip", "*"):
+            match = re.fullmatch(r"\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*", parameter)
+            weights[coding.strip()] = float(match[1]) if match else (0 if parameter else 1)
+    return weights.get("gzip", weights.get("*", 0)) > 0
+
+
 def handler_for(store: Store, book=None, *, served_origin=None):
     from .refresh import Refresh
 
@@ -62,9 +73,18 @@ def handler_for(store: Store, book=None, *, served_origin=None):
         def application(self):
             return Application(store, datetime.now(UTC).isoformat())
 
-        def respond(self, value, status=200):
-            data = json.dumps(value, allow_nan=False).encode()
+        def encode_text(self, data):
+            self.send_header("Vary", "Accept-Encoding")
+            if accepts_gzip(self.headers.get("Accept-Encoding", "")):
+                self.send_header("Content-Encoding", "gzip")
+                return gzip.compress(data, compresslevel=4)
+            return data
+
+        def respond(self, value, status=200, *, compress=False):
+            data = json.dumps(value, allow_nan=False, separators=(",", ":")).encode()
             self.send_response(status)
+            if compress:
+                data = self.encode_text(data)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
@@ -103,7 +123,7 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             if path == "/api/state":
                 state = self.application().state()
                 state["fanline_enabled"] = state["data_kind"] == "observed" and bool(fanline_key())
-                self.respond(state)
+                self.respond(state, compress=True)
                 return
             paths = {
                 "/": ("index.html", "text/html"),
@@ -119,6 +139,8 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             filename, mime = paths[path]
             data = (WEB / filename).read_bytes()
             self.send_response(200)
+            if mime.startswith("text/"):
+                data = self.encode_text(data)
             self.send_header("Content-Type", f"{mime}; charset=utf-8" if mime.startswith("text/") else mime)
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")

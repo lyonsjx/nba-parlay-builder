@@ -1,3 +1,5 @@
+import gzip
+import json
 import tempfile
 import unittest
 from argparse import ArgumentTypeError
@@ -28,6 +30,39 @@ class ApplicationTests(unittest.TestCase):
         state = Application(self.store, NOW).state()
         self.assertEqual(state["card"]["status"], "no_qualifying_selection")
         self.assertEqual(state["data_kind"], "empty")
+
+    def test_initial_state_compression_is_negotiated_and_decodes_to_the_same_workspace(self):
+        self.store.import_bundle(demo_bundle(NOW))
+        store = self.store
+        handler = handler_for(store)
+        handler.application = lambda _handler: Application(store, NOW)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                expected = None
+                for encoding, compressed in [
+                    ("identity", False), ("gzip, deflate, br", True),
+                    ("gzip;q=0, *;q=1", False), ("br, gzip;q=0.5", True),
+                ]:
+                    with self.subTest(encoding=encoding):
+                        conn = HTTPConnection(*server.server_address, timeout=3)
+                        try:
+                            conn.request("GET", "/api/state", headers={"Accept-Encoding": encoding})
+                            response = conn.getresponse()
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(response.getheader("Vary"), "Accept-Encoding")
+                            self.assertEqual(response.getheader("Content-Encoding"), "gzip" if compressed else None)
+                            body = response.read()
+                            self.assertEqual(len(body), int(response.getheader("Content-Length")))
+                        finally:
+                            conn.close()
+                        value = json.loads(gzip.decompress(body) if compressed else body)
+                        if expected is None:
+                            expected = value
+                        else:
+                            self.assertEqual(value, expected)
+            finally:
+                server.shutdown()
 
     def test_browser_can_submit_through_only_the_configured_tailnet_origin(self):
         origin = tailscale_origin("https://preview.example.ts.net:9443/")
