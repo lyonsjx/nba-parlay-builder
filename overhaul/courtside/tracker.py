@@ -126,6 +126,11 @@ def update(store, data, now):
         if type(data.get("version")) is not int or data["version"] < 0:
             raise ValueError("Invalid ticket version")
         kind = data["kind"]
+        archived = db.execute(
+            "SELECT payload FROM ticket_updates WHERE ticket=? AND kind='receipt' ORDER BY version DESC LIMIT 1",
+            (data["id"],),
+        ).fetchone()
+        receipt = json.loads(archived[0]) if archived else {}
         if kind == "settlement":
             outcome = data["status"]
             if outcome not in (
@@ -145,12 +150,22 @@ def update(store, data, now):
                 returned = 0
             elif outcome in ("won", "cashout"):
                 returned = finite(data["returned"], "total units returned")
-                if outcome == "won" and returned <= row[0]:
+                cash_stake = row[0] - receipt.get("bonus_stake", 0)
+                if outcome == "won" and (
+                    returned <= 0
+                    or (returned <= cash_stake and not receipt.get("doubles"))
+                ):
                     raise ValueError(
                         "A winning return must include the stake and winnings"
                     )
             value = {"status": outcome, "returned": returned}
         elif kind == "close":
+            if receipt and (
+                receipt.get("combined_price") is None or receipt.get("bonus_stake")
+            ):
+                raise ValueError(
+                    "This receipt has no single confirmed ticket price for CLV"
+                )
             legs = json.loads(row[1])
             tips = [
                 utc(
@@ -365,6 +380,28 @@ def auto_result(results, stake, price):
     return ("void" if all(r == "void" for r in results) else "push"), stake
 
 
+def receipt_result(receipt, legs):
+    """Grade the purchased combinations. Mixed or repriced payouts need the book's return."""
+    if "settlement" in receipt:
+        settled = receipt["settlement"]
+        return settled["status"], settled["returned"]
+    groups = [
+        set(legs[i]["result"] for i in group["legs"]) for group in receipt["groups"]
+    ]
+    bets = receipt.get("doubles") or [range(len(groups))]
+    outcomes = [set.union(*(groups[i] for i in bet)) for bet in bets]
+    surviving = [outcome for outcome in outcomes if "lost" not in outcome]
+    if not surviving:
+        return "lost", 0
+    if any("open" in outcome for outcome in surviving):
+        return "open", None
+    if len(surviving) == len(outcomes) and all(
+        outcome == {"won"} for outcome in surviving
+    ):
+        return "won", receipt["full_return"]
+    return "review", None
+
+
 def report(store, as_of):
     now = utc(as_of)
     paper = list(paper_tickets(store, now))
@@ -396,6 +433,15 @@ def report(store, as_of):
         for ticket in [*tickets, *paper]:
             legs = ticket["legs"]
             settings = updates.get(ticket.get("id"), {})
+            # Archived slips may specify a game date and component prices only.
+            # A round robin has multiple prices, even when the book settles it in one payment.
+            receipt = settings.get("receipt")
+            if receipt:
+                ticket["receipt"] = receipt
+                ticket["price"] = receipt["combined_price"]
+            comparable_price = (
+                None if (receipt or {}).get("bonus_stake") else ticket["price"]
+            )
             manual = settings.get("close")
             for leg in legs:
                 gid = leg["game_id"]
@@ -408,7 +454,7 @@ def report(store, as_of):
                     snapshot = dict(manual, source="Book close entered by user")
                 leg["close"] = (
                     benchmark(
-                        leg, ticket["price"] if len(legs) == 1 else None, snapshot
+                        leg, comparable_price if len(legs) == 1 else None, snapshot
                     )
                     if snapshot
                     else None
@@ -421,7 +467,7 @@ def report(store, as_of):
             ticket["raw_clv"] = (
                 (legs[0]["close"] or {}).get("raw") if len(legs) == 1 else None
             )
-            if len(legs) > 1 and ticket["started"]:
+            if len(legs) > 1 and ticket["started"] and comparable_price is not None:
                 contracts = tuple(
                     sorted(
                         (l["game_id"], l["player_id"], l["stat"], l["line"], l["side"])
@@ -452,14 +498,24 @@ def report(store, as_of):
                 if s and s["status"] != "auto":
                     ticket["status"], ticket["returned"] = s["status"], s["returned"]
                     ticket["book_settled"] = True
+                elif receipt:
+                    ticket["status"], ticket["returned"] = receipt_result(receipt, legs)
+                    ticket["book_settled"] = "settlement" in receipt
                 else:
                     ticket["status"], ticket["returned"] = auto_result(
                         [l["result"] for l in legs], ticket["stake"], ticket["price"]
                     )
+                if receipt and receipt.get("game_date"):
+                    ticket["placed"] = None  # Only the slate date is evidenced.
+                ticket["cash_stake"] = ticket["stake"] - (receipt or {}).get(
+                    "bonus_stake", 0
+                )
+                if ticket["status"] in ("push", "void"):
+                    ticket["returned"] = ticket["cash_stake"]
     included = [t for t in tickets if t["status"] != "excluded"]
     settled = [t for t in included if t["returned"] is not None]
-    risked = sum(t["stake"] for t in settled if t["status"] != "void")
-    net = sum(t["returned"] - t["stake"] for t in settled)
+    risked = sum(t["cash_stake"] for t in settled if t["status"] != "void")
+    net = sum(t["returned"] - t["cash_stake"] for t in settled)
     eligible = [t for t in included if t["started"] and len(t["legs"]) == 1]
     covered = [t["clv"] for t in eligible if t["clv"] is not None]
     return {
@@ -471,7 +527,14 @@ def report(store, as_of):
             "lost": sum(t["status"] == "lost" for t in settled),
             "net": net,
             "risked": risked,
-            "open_stake": sum(t["stake"] for t in included if t["returned"] is None),
+            "open_stake": sum(
+                t["cash_stake"] for t in included if t["returned"] is None
+            ),
+            "open_bonus": sum(
+                (t.get("receipt") or {}).get("bonus_stake", 0)
+                for t in included
+                if t["returned"] is None
+            ),
             "roi": net / risked if risked else None,
             "avg_clv": sum(covered) / len(covered) if covered else None,
             "covered": len(covered),

@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from dataclasses import asdict
@@ -9,7 +10,7 @@ from courtside.bookfeeds import SOURCE
 from courtside.domain import Leg, utc
 from courtside.store import Store
 from courtside.ticket_watch import TicketWatch
-from courtside.tracker import record, report, update
+from courtside.tracker import receipt_result, record, report, update
 from test_core import NOW, START, log, market, quote
 from test_ingestion import game
 
@@ -229,3 +230,82 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(r["summary"]["count"], 0)
         self.assertEqual(len(r["paper"]), 1)
         self.assertIsNotNone(r["paper"][0]["clv"])
+
+    def test_grouped_receipt_keeps_cashout_and_unknown_time_and_price(self):
+        legs = [dict(self.leg, stat=k) for k in ("points", "rebounds", "assists")]
+        record(self.store, dict(self.ticket, legs=legs), NOW)
+        receipt = {
+            "game_date": "2026-11-21",
+            "combined_price": None,
+            "groups": [{"legs": [i], "american": 100} for i in range(3)],
+            "doubles": [[0, 1], [0, 2], [1, 2]],
+            "settlement": {"status": "cashout", "returned": 1.5},
+        }
+        with self.store.connect() as db:
+            db.execute(
+                "INSERT INTO ticket_updates VALUES (?,?,?,?,?)",
+                (self.ticket["id"], 1, "receipt", NOW, json.dumps(receipt)),
+            )
+        self.final()
+        for version, status in enumerate(("excluded", "auto"), 1):
+            update(
+                self.store,
+                dict(
+                    id=self.ticket["id"],
+                    version=version,
+                    kind="settlement",
+                    status=status,
+                ),
+                FINAL,
+            )
+        r = report(self.store, FINAL)
+        (t,) = r["tickets"]
+        self.assertEqual(
+            (t["status"], t["returned"], r["summary"]["net"]), ("cashout", 1.5, 0.5)
+        )
+        self.assertEqual(t["receipt"], receipt)
+        self.assertEqual((t["price"], t["placed"], t["raw_clv"]), (None, None, None))
+        with self.assertRaises(ValueError):
+            update(
+                self.store,
+                dict(id=t["id"], version=3, kind="close", american=500),
+                FINAL,
+            )
+
+    def test_doubles_grade_purchased_combinations(self):
+        receipt = {
+            "groups": [{"legs": [0, 1]}, {"legs": [2]}, {"legs": [3]}],
+            "doubles": [[0, 1], [0, 2], [1, 2]],
+            "full_return": 3.275,
+        }
+        for results, expected in [
+            (["won", "won", "won", "won"], ("won", 3.275)),
+            (["lost", "won", "won", "open"], ("open", None)),
+            (["lost", "won", "won", "won"], ("review", None)),
+            (["lost", "won", "lost", "won"], ("lost", 0)),
+        ]:
+            with self.subTest(results=results):
+                self.assertEqual(
+                    receipt_result(receipt, [{"result": r} for r in results]), expected
+                )
+
+    def test_bonus_bet_uses_cash_payout_and_zero_cash_cost(self):
+        record(self.store, self.ticket, NOW)
+        receipt = {
+            "combined_price": 2.1,
+            "groups": [{"legs": [0]}],
+            "bonus_stake": 1,
+            "full_return": 1.1,
+        }
+        with self.store.connect() as db:
+            db.execute(
+                "INSERT INTO ticket_updates VALUES (?,?,?,?,?)",
+                (self.ticket["id"], 1, "receipt", NOW, json.dumps(receipt)),
+            )
+        s = report(self.store, NOW)["summary"]
+        self.assertEqual((s["open_bonus"], s["open_stake"]), (1, 0))
+        self.final()
+        s = report(self.store, FINAL)["summary"]
+        self.assertEqual(
+            (s["net"], s["risked"], s["won"], s["open_bonus"]), (1.1, 0, 1, 0)
+        )

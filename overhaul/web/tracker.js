@@ -21,7 +21,8 @@ const Tracker = (() => {
     review: "Needs review",
     excluded: "Excluded",
   };
-  const bookName = (book) => (book === "fanduel" ? "FanDuel NJ" : book === "bet365" ? "bet365" : book);
+  const bookName = (book) =>
+    book === "fanduel" ? "FanDuel NJ" : book === "fanduel ontario" ? "FanDuel Ontario" : book;
   const safe = (v) => escapeHtml(String(v ?? ""));
   const sign = (v) => (v > 0 ? "+" : "");
   const pct = (v) => (v == null ? "—" : sign(v) + (v * 100).toFixed(1) + "%");
@@ -71,7 +72,11 @@ const Tracker = (() => {
       el("metrics").innerHTML =
         metric("Net units", units(s.net), s.count + " tickets · " + s.won + "W / " + s.lost + "L") +
         metric("Settled ROI", pct(s.roi), units(s.risked) + " settled risk") +
-        metric("Open stake", units(s.open_stake), "Open or under review") +
+        metric(
+          "Open cash stake",
+          units(s.open_stake),
+          s.open_bonus ? units(s.open_bonus) + " bonus also open" : "Open or under review",
+        ) +
         metric("Average fair CLV", pct(s.avg_clv), s.covered + " / " + s.eligible + " started singles");
     }
     el("actual").setAttribute("aria-pressed", String(!paper));
@@ -98,33 +103,64 @@ const Tracker = (() => {
         : data.monitor.capture;
   }
   function ticketView(t) {
+    const receipt = t.receipt,
+      doubles = receipt?.doubles;
     const single = t.legs.length === 1,
       value = single ? t.clv : t.raw_clv;
     const clvText = single ? "Fair CLV" : "Raw ticket CLV";
-    const title = single
-      ? legText(t.legs[0])
-      : t.legs.length + "-leg parlay · " + [...new Set(t.legs.map((l) => l.name))].join(", ");
-    const detail = t.legs
-      .map((l) => {
-        const c = l.close;
-        const line = c
-          ? `Close ${c.line} (O ${odds(c.over)} / U ${odds(c.under)}) · line move ${sign(c.movement)}${c.movement} · ${safe(c.source)}${c.at ? " · " + stamp(c.at) : ""}`
-          : !t.started
-            ? "Awaiting tipoff"
-            : "No qualifying close";
-        return `<p><b>${safe(legText(l))}</b> · ${l.actual == null ? "" : "Result " + l.actual + " · "}${safe(statusNames[l.result])}<small class="track-muted">${line}</small></p>`;
-      })
-      .join("");
+    const title = doubles
+      ? "Round robin · " + doubles.length + " doubles"
+      : single
+        ? legText(t.legs[0])
+        : t.legs.length + "-leg parlay · " + [...new Set(t.legs.map((l) => l.name))].join(", ");
+    function legDetail(l) {
+      const c = l.close;
+      const line = c
+        ? `Close ${c.line} (O ${odds(c.over)} / U ${odds(c.under)}) · line move ${sign(c.movement)}${c.movement} · ${safe(c.source)}${c.at ? " · " + stamp(c.at) : ""}`
+        : !t.started
+          ? "Awaiting tipoff"
+          : "No qualifying close";
+      return `<p><b>${safe(legText(l))}</b> · ${l.actual == null ? "" : "Result " + l.actual + " · "}${safe(statusNames[l.result])}<small class="track-muted">${line}</small></p>`;
+    }
+    const detail = receipt
+      ? receipt.groups
+          .map(
+            (g, i) =>
+              `<div><strong>Selection ${i + 1}${g.american == null ? "" : " · " + sign(g.american) + safe(g.american)}</strong>${g.legs.map((j) => legDetail(t.legs[j])).join("")}</div>`,
+          )
+          .join("")
+      : t.legs.map(legDetail).join("");
+    const structure = doubles
+      ? doubles
+          .map(
+            (d) =>
+              `<p>Double ${d.map((i) => i + 1).join(" + ")} · ${units(t.stake / doubles.length)} staked</p>`,
+          )
+          .join("")
+      : "";
+    const boost = receipt?.boost_pct
+      ? `<p>${safe(receipt.boost_pct)}% profit boost on ${sign(receipt.base_american)}${safe(receipt.base_american)}</p>`
+      : "";
+    const payout = receipt?.full_return != null ? `<p>${units(receipt.full_return)} pays if all win</p>` : "";
+    const priceText =
+      t.price == null
+        ? doubles
+          ? "By double"
+          : "Odds unlisted"
+        : receipt?.boost_pct && t.price >= 2
+          ? "+" + Number(((t.price - 1) * 100).toFixed(2))
+          : odds(t.price);
+    const date = receipt?.game_date ? safe(receipt.game_date) + " · game date" : stamp(t.placed);
     const raw =
       t.raw_clv == null
         ? ""
         : `<p>Raw price CLV ${pct(t.raw_clv)}${t.combined_close ? " · combined close " + odds(t.combined_close) + " · " + safe(t.combined_source) : ""}</p>`;
     const actions = t.id
-      ? `<div class="track-actions"><button data-settle="${safe(t.id)}">Update result</button>${t.started ? `<button data-close="${safe(t.id)}">Enter book close</button>` : ""}</div>`
+      ? `<div class="track-actions"><button data-settle="${safe(t.id)}">Update result</button>${t.started && t.price != null && !receipt?.bonus_stake ? `<button data-close="${safe(t.id)}">Enter book close</button>` : ""}</div>`
       : "";
-    return `<details class="track-ticket"><summary><span><strong>${safe(title)}</strong><small>${safe(bookName(t.book))} · ${stamp(t.placed)}</small></span>
-      <span>${odds(t.price)}<small>${t.id ? units(t.stake) + " staked" : "Paper pick"}</small></span><span>${t.id ? statusNames[t.status] : "Research"}<small>${t.returned != null ? units(t.returned - t.stake) + " net" : ""}</small></span>
-      <span>${pct(value)}<small>${clvText}</small></span></summary><div class="track-detail">${detail}${raw}
+    return `<details class="track-ticket"><summary><span><strong>${safe(title)}</strong><small>${safe(bookName(t.book))} · ${date}</small></span>
+      <span>${priceText}<small>${t.id ? units(t.stake) + (receipt?.bonus_stake ? " bonus bet" : " staked") : "Paper pick"}</small></span><span>${t.id ? statusNames[t.status] : "Research"}<small>${t.returned != null ? units(t.returned - (t.cash_stake ?? t.stake)) + " net" : ""}</small></span>
+      <span>${pct(value)}<small>${clvText}</small></span></summary><div class="track-detail">${detail}${structure}${boost}${payout}${raw}
       ${t.returned != null ? `<p>${units(t.returned)} returned · ${t.book_settled ? "Book result entered" : "Final box score"}</p>` : ""}${actions}</div></details>`;
   }
   async function open() {
@@ -280,7 +316,7 @@ const Tracker = (() => {
           "Book result",
           '<select name="status">' +
             Object.entries({
-              auto: "Use final box score",
+              auto: t.receipt?.settlement ? "Use original book receipt" : "Use final box score",
               won: "Won",
               lost: "Lost",
               push: "Push",
