@@ -109,6 +109,7 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/player.js": ("player.js", "text/javascript"),
+                "/fanduel.png": ("fanduel.png", "image/png"),
                 "/player.css": ("player.css", "text/css"),
                 "/style.css": ("style.css", "text/css"),
             }
@@ -118,7 +119,7 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             filename, mime = paths[path]
             data = (WEB / filename).read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", f"{mime}; charset=utf-8")
+            self.send_header("Content-Type", f"{mime}; charset=utf-8" if mime.startswith("text/") else mime)
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(

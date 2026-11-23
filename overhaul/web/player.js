@@ -103,15 +103,9 @@ const PropView = (() => {
       .querySelectorAll("[data-pane]")
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.pane === pane));
     get("pv-name").textContent = player?.name || "Player research";
-    get("pv-club").textContent = player
-      ? [
-          player.team,
-          player.position || report?.position,
-          report?.opponent && "vs " + report.opponent.abbr,
-        ]
-          .filter(Boolean)
-          .join("  ·  ")
-      : "";
+    get("pv-position").textContent = player?.position || report?.position || "";
+    get("pv-name").title = [player?.team, report?.opponent && "vs " + report.opponent.abbr].filter(Boolean).join(" ");
+    get("pv-quote-note").textContent = "";
     if (!player) {
       get("pv-portrait").replaceChildren();
       get("pv-quote").replaceChildren();
@@ -134,19 +128,31 @@ const PropView = (() => {
         logo(player.team_id, "pv-team-mark");
     }
     const { market, line, side } = selection();
-    const stale = market && Date.now() - Date.parse(market.observed_at) > 900000;
-    const quoteTime = market && new Date(market.observed_at).toLocaleTimeString("en-US", {
-      timeZone: "America/Toronto", hour: "numeric", minute: "2-digit",
-    });
-    const note = player.pregame_closed ? `Saved pregame · ${quoteTime} ET` : stale ? "Saved" : "";
-    get("pv-quote").innerHTML =
-      `<button type="button" data-edit-line aria-label="Edit comparison line">${
-        market
-          ? `<b>${esc(bookLabel(market))}</b> ${line} ${short[stat]} <span>O ${odds(market.over_odds)} · U ${odds(market.under_odds)}</span>${note ? " · " + note : ""}`
-          : line != null
-            ? `Reference · ${side === "under" ? "U" : "O"} ${line} ${short[stat]}`
-            : player.pregame_closed ? "No saved pregame line · Set line" : "No book line · Set line"
-      } <strong>＋</strong></button>`;
+    let content, description;
+    if (market) {
+      const book = bookLabel(market), over = odds(market.over_odds), under = odds(market.under_odds);
+      const bookMark = market.book.toLowerCase() === "fanduel"
+        ? '<img class="pv-book-icon" src="/fanduel.png" width="16" height="16" alt="">'
+        : `<span class="pv-book-text">${esc(book)}</span>`;
+      content = `${bookMark}<span class="pv-line">${line} <span>${short[stat]}</span></span>
+        <span class="pv-prices"><span>O <b class="pv-over">${over}</b></span><span>U <b class="pv-under">${under}</b></span></span>`;
+      description = `${book}, ${line} ${props[stat]}, Over ${over}, Under ${under}`;
+      const saved = player.pregame_closed || Date.now() - Date.parse(market.observed_at) > 900000;
+      if (saved) {
+        const time = new Date(market.observed_at).toLocaleTimeString("en-US", {
+          timeZone: "America/Toronto", hour: "numeric", minute: "2-digit",
+        });
+        get("pv-quote-note").textContent = `${player.pregame_closed ? "Saved pregame" : "Saved"} · ${time} ET`;
+      }
+    } else {
+      description = line != null
+        ? `Reference · ${side === "under" ? "U" : "O"} ${line} ${short[stat]}`
+        : player.pregame_closed ? "No saved pregame line" : "No book line";
+      content = `<span>${esc(description)}</span>`;
+    }
+    get("pv-quote").innerHTML = `<button type="button" data-edit-line aria-haspopup="dialog"
+      title="${esc(description)}" aria-label="Edit comparison line. ${esc(description)}"
+      aria-describedby="pv-quote-note">${content}<span class="pv-edit" aria-hidden="true">+</span></button>`;
   }
   function graph() {
     const { line, side } = selection(),
