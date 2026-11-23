@@ -3,6 +3,7 @@ import unittest
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from courtside.application import Application
 from courtside.domain import Scenario
 from courtside.player_view import court_zones, player_view
 from courtside.store import Store
@@ -31,6 +32,37 @@ class PlayerViewTests(unittest.TestCase):
             {"schema_version": 1, "markets": [asdict(replace(m, observed_at=START))]}
         )
         self.assertEqual(self.store.historical_lines([official]), {})
+
+    def test_points_page_keeps_matchup_and_two_sided_reference_at_scheduled_tip(self):
+        m = market(line=13.5, over_odds=2, under_odds=1 + 100 / 128)
+        self.store.save_board(m.game_id, m.book, NOW, [asdict(m)])
+        self.store.save_board(m.game_id, m.book, START, [asdict(replace(m, line=14.5))])
+        before = Application(self.store, NOW).state()
+        self.assertEqual(before["saved_pregame_markets"], [])
+        self.assertEqual([r["line"] for r in before["markets"]], [13.5])
+
+        for status in (1, 2, 3):
+            with self.subTest(status=status):
+                stamp = f"2026-11-22T00:0{status}:00Z"
+                self.store.save_nba_game(dict(self.upcoming, status=status), [], [], stamp)
+                app = Application(self.store, stamp)
+                state = app.state()
+                p, = [p for p in state["players"] if p["id"] == m.player_id]
+                self.assertEqual(p["game_id"], self.upcoming["id"])
+                self.assertTrue(p["pregame_closed"])
+                self.assertEqual(state["markets"], [])
+                self.assertEqual(state["saved_pregame_markets"], [asdict(m)])
+                self.assertFalse(app.paper_card()["singles"])
+                view = app.research(dict(player_id=p["id"], team_id=p["team_id"], game_id=p["game_id"], view="prop"))
+                self.assertEqual(view["opponent"]["abbr"], self.upcoming["home"]["abbreviation"])
+
+    def test_early_game_status_cannot_reveal_quotes_received_after_view_time(self):
+        m = market()
+        self.store.save_nba_game(dict(self.upcoming, status=2), [], [], "2026-11-21T18:01:00Z")
+        self.store.save_board(m.game_id, m.book, "2026-11-21T18:02:00Z", [asdict(m)])
+        state = Application(self.store, "2026-11-21T18:01:00Z").state()
+        self.assertFalse(state["saved_pregame_markets"])
+        self.assertFalse(state["markets"])
 
     def test_player_history_assist_destinations_and_unpriced_peers(self):
         opp = self.upcoming["home"]["id"]

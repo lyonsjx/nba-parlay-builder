@@ -151,7 +151,7 @@ function fillPlayers() {
   const options = state.players.flatMap((p, i) => {
     const text =
       [p.name, p.team].filter(Boolean).join(" · ") +
-      (p.historical ? " (history)" : p.status ? " · " + p.status : "");
+      (p.historical ? " (history)" : p.pregame_closed ? " · Pregame closed" : p.status ? " · " + p.status : "");
     return text.toLocaleLowerCase().includes(query) ? [new Option(text, i)] : [];
   });
   $("#player").replaceChildren(...options);
@@ -191,7 +191,7 @@ function updatePlayer() {
     $("#research-status").textContent = "No matching player.";
     return;
   }
-  $("#price-panel").hidden = state.data_kind !== "observed" || player.historical;
+  $("#price-panel").hidden = state.data_kind !== "observed" || player.historical || player.pregame_closed;
   $("#entry-message").textContent = "";
   const menus = Array.from(document.querySelectorAll("#pair-entry select"));
   menus.forEach((menu) => menu.replaceChildren());

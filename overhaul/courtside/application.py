@@ -66,26 +66,25 @@ class Application:
         ]
         contexts, report = self.game_contexts()
         games = [g for g in contexts if utc(g["startsAt"]).astimezone(zone).date() == day]
-        closed = {g["id"] for g in games if g["status"] != 1}
+        closed = {g["id"] for g in games if g["status"] != 1 or utc(g["startsAt"]) <= now}
         inactive = {(g["id"], pid) for g in games for pid in g["inactive"]}
         markets = [
             m for m in markets if m.game_id not in closed and (m.game_id, m.player_id) not in inactive
         ]
         players = {}
         for g in games:
-            if g["id"] in closed or utc(g["startsAt"]) <= now:
-                continue
             for side in ("away", "home"):
                 tid = g[side]["id"]
                 roster = g["rosters"][tid]
                 for pid, name in roster.items():
-                    if (g["id"], pid) in inactive:
+                    if g["id"] not in closed and (g["id"], pid) in inactive:
                         continue
                     teammates = sorted(set(roster) - {pid}, key=roster.get)
                     players[g["id"], pid] = dict(
                         id=pid,
                         name=name,
                         game_id=g["id"],
+                        pregame_closed=g["id"] in closed,
                         team_id=tid,
                         team=g[side]["abbreviation"],
                         position=g.get("roster_positions", {}).get(tid, {}).get(pid)
@@ -140,6 +139,13 @@ class Application:
                     teammates=sorted(set(roster) - {pid}, key=roster.get),
                     teammate_names=roster,
                 )
+        saved_lines = self.store.historical_lines(
+            [g for g in games if g["id"] in closed], as_of=self.as_of
+        )
+        research_markets = [
+            row for (gid, tid, pid, _, _), row in saved_lines.items()
+            if (gid, pid) in players and players[gid, pid]["team_id"] == tid
+        ]
         card = daily_card(
             markets,
             self.projections,
@@ -163,7 +169,10 @@ class Application:
                 for g in sorted(games, key=lambda g: g["startsAt"])
             ],
             "injury_report": {k: report[k] for k in ("url", "published")} if report else None,
-            "players": sorted(players.values(), key=lambda p: (bool(p.get("historical")), p["name"])),
+            "players": sorted(players.values(), key=lambda p: (
+                bool(p.get("historical")), bool(p.get("pregame_closed")), p["name"]
+            )),
+            "saved_pregame_markets": research_markets,
             "markets": [
                 {**asdict(m), "leg_keys": {s: Leg(m, s).key for s in ("over", "under")}} for m in markets
             ],
@@ -229,14 +238,13 @@ class Application:
         contexts, _ = self.game_contexts()
         game = next((g for g in contexts if g["id"] == payload["game_id"]), None)
         matchup = None
+        pregame_closed = game is not None and (game["status"] != 1 or utc(game["startsAt"]) <= utc(self.as_of))
         if game:
             roster = game["rosters"].get(scenario.team_id, {})
             if scenario.player_id not in roster or not set(scenario.absent_teammates).issubset(roster):
                 raise ValueError("Selected players must belong to this game's roster")
-            if scenario.player_id in game["inactive"]:
+            if not pregame_closed and scenario.player_id in game["inactive"]:
                 raise ValueError("Player is listed inactive")
-            if game["status"] != 1 or utc(game["startsAt"]) <= utc(self.as_of):
-                raise ValueError("This game has already started")
         elif payload["game_id"] == "history:" + scenario.team_id:
             roster = {
                 pid
@@ -272,7 +280,9 @@ class Application:
             )
         forecast = (
             project(logs, scenario, payload["game_id"], self.as_of)
-            if not payload["game_id"].startswith("history:") and summary["groups"]["all"]["games"] >= 3
+            if not pregame_closed
+            and not payload["game_id"].startswith("history:")
+            and summary["groups"]["all"]["games"] >= 3
             else None
         )
         singles = []

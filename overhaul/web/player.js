@@ -49,7 +49,7 @@ const PropView = (() => {
   const playerKey = (p) => (p ? p.game_id + "/" + p.id : "");
   const preference = () => prefs.get(playerKey(player) + "/" + stat) || {};
   const offers = (p) =>
-    state.markets
+    (p.pregame_closed ? state.saved_pregame_markets : state.markets)
       .filter(
         (m) =>
           m.player_id === p.id && m.team_id === p.team_id && m.game_id === p.game_id && m.stat === stat,
@@ -135,13 +135,17 @@ const PropView = (() => {
     }
     const { market, line, side } = selection();
     const stale = market && Date.now() - Date.parse(market.observed_at) > 900000;
+    const quoteTime = market && new Date(market.observed_at).toLocaleTimeString("en-US", {
+      timeZone: "America/Toronto", hour: "numeric", minute: "2-digit",
+    });
+    const note = player.pregame_closed ? `Saved pregame · ${quoteTime} ET` : stale ? "Saved" : "";
     get("pv-quote").innerHTML =
       `<button type="button" data-edit-line aria-label="Edit comparison line">${
         market
-          ? `<b>${esc(bookLabel(market))}</b> ${line} ${short[stat]} <span>O ${odds(market.over_odds)} · U ${odds(market.under_odds)}</span>${stale ? " · saved" : ""}`
+          ? `<b>${esc(bookLabel(market))}</b> ${line} ${short[stat]} <span>O ${odds(market.over_odds)} · U ${odds(market.under_odds)}</span>${note ? " · " + note : ""}`
           : line != null
             ? `Reference · ${side === "under" ? "U" : "O"} ${line} ${short[stat]}`
-            : "No book line · Set line"
+            : player.pregame_closed ? "No saved pregame line · Set line" : "No book line · Set line"
       } <strong>＋</strong></button>`;
   }
   function graph() {
@@ -164,7 +168,7 @@ const PropView = (() => {
     ]);
     if (!rows.length)
       return measure + '<p class="pv-empty">No completed appearances match these filters.</p>';
-    const next = !!report.opponent,
+    const next = !!report.opponent && !player.pregame_closed,
       n = rows.length + Number(next),
       w = Math.max(348, 36 + n * 25);
     const top = 27,
@@ -363,7 +367,7 @@ const PropView = (() => {
         i = state.players.indexOf(p);
       return `<button type="button" data-person="${i}" aria-pressed="${playerKey(p) === playerKey(player)}">
         <b>${esc(p.name)}</b> <small>${esc(p.team || "")}</small>
-        <span>${m.line == null ? short[stat] + " · No line" : esc((m.market?.book || "Ref") + " · " + m.line + " " + short[stat])}</span></button>`;
+        <span>${m.line == null ? short[stat] + " · No line" : esc((m.market ? (p.pregame_closed ? "Pregame · " : "") + bookLabel(m.market) : "Ref") + " · " + m.line + " " + short[stat])}</span></button>`;
     };
     rail.innerHTML = `<button id="pv-match" type="button" aria-label="Choose player or matchup"><span>${esc(game ? game.away + " @ " + game.home : player.team || "Players")}</span><small>Change player ⌄</small></button><div id="pv-track">${others.map(makeCard).join("")}</div>`;
     const track = get("pv-track"),
@@ -505,7 +509,7 @@ const PropView = (() => {
     const s = selection(),
       options = offers(player);
     get("pv-source").replaceChildren(
-      ...options.map((m) => new Option(bookLabel(m) + " · " + m.line + " " + short[stat], m.id)),
+      ...options.map((m) => new Option((player.pregame_closed ? "Pregame · " : "") + bookLabel(m) + " · " + m.line + " " + short[stat], m.id)),
       new Option("My reference line", "custom"),
     );
     get("pv-source").value = s.market?.id || "custom";
