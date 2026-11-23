@@ -1,5 +1,8 @@
 "use strict";
 const $ = (selector) => document.querySelector(selector);
+function bookLabel(market) {
+  return market.source === "FanLine Wire (FanDuel NJ)" ? "FanDuel NJ" : market.book;
+}
 const labels = {
   points: "Points",
   rebounds: "Rebounds",
@@ -198,7 +201,7 @@ function updatePlayer() {
     for (const side of ["over", "under"]) {
       const key = market.leg_keys?.[side];
       menus.forEach((menu) =>
-        menu.add(new Option(`${market.book} · ${side} ${market.line} ${labels[market.stat]}`, key)),
+        menu.add(new Option(`${bookLabel(market)} · ${side} ${market.line} ${labels[market.stat]}`, key)),
       );
     }
   }
@@ -225,6 +228,7 @@ function renderState() {
     ? "Invented demonstration data. The interactions work; these players, prices and results are not real betting evidence."
     : state.recommendation_status;
   $("#refresh").hidden = synthetic;
+  $("#refresh-fanduel").hidden = !state.fanline_enabled;
   const report = state.injury_report;
   $("#injury-note").textContent = report
     ? `Official injury report: ${new Date(report.published).toLocaleString("en-CA", { timeZone: "America/Toronto" })} ET. ${Date.parse(state.as_of) - Date.parse(report.published) >= 7200000 ? "Expired. Refresh before using lineup assumptions." : "Confirmed outs are preselected in player research."}`
@@ -260,7 +264,7 @@ function renderState() {
       const pick = state.card.singles[index];
       if (!pick)
         return `<article class="selection-slot"><p class="slot-label">Single ${index + 1}</p><h3>Awaiting qualified evidence</h3><p>Fresh two-sided prices and a validated forecast are required.</p></article>`;
-      return `<article class="selection-slot"><p class="slot-label">Single ${index + 1}</p><h3>${escapeHtml(pick.market.player_name)}</h3><p>${escapeHtml(pick.side)} ${escapeHtml(pick.market.line)} ${escapeHtml(labels[pick.market.stat])} · ${Number(pick.decimal_odds).toFixed(2)}<br>${escapeHtml(pick.market.book)} · Estimated EV ${pct(pick.expected_return_per_unit)}</p></article>`;
+      return `<article class="selection-slot"><p class="slot-label">Single ${index + 1}</p><h3>${escapeHtml(pick.market.player_name)}</h3><p>${escapeHtml(pick.side)} ${escapeHtml(pick.market.line)} ${escapeHtml(labels[pick.market.stat])} · ${Number(pick.decimal_odds).toFixed(2)}<br>${escapeHtml(bookLabel(pick.market))} · Estimated EV ${pct(pick.expected_return_per_unit)}</p></article>`;
     })
     .join("");
   if (state.card.slices.length)
@@ -283,7 +287,7 @@ function renderState() {
           `${escapeHtml(labels[m.stat])} ${escapeHtml(m.line)}`,
           Number(m.over_odds).toFixed(2),
           Number(m.under_odds).toFixed(2),
-          escapeHtml(m.book),
+          escapeHtml(bookLabel(m)),
           escapeHtml(
             new Date(m.observed_at).toLocaleTimeString("en-CA", {
               timeZone: "America/Toronto",
@@ -986,7 +990,7 @@ $("#paper").addEventListener("click", async () => {
       return [
         escapeHtml(p.market.player_name),
         leg(p),
-        escapeHtml(p.market.book),
+        escapeHtml(bookLabel(p.market)),
         Number(p.decimal_odds).toFixed(2),
         pct(p.expected_return_per_unit),
         p.evidence.games + " / " + num(p.evidence.effective_games),
@@ -1017,6 +1021,25 @@ $("#paper").addEventListener("click", async () => {
     $("#paper-result").textContent = e.message;
   } finally {
     $("#paper").disabled = false;
+  }
+});
+
+$("#refresh-fanduel").addEventListener("click", async () => {
+  const button = $("#refresh-fanduel"), message = $("#odds-status");
+  button.disabled = true;
+  message.textContent = "Checking FanDuel’s pregame board…";
+  try {
+    const result = await post("/api/refresh-fanduel", {});
+    message.textContent = result.upcoming
+      ? `FanDuel NJ · ${result.markets} two-sided lines across ${result.games} of ${result.upcoming} upcoming games.`
+      : "No upcoming NBA games on the loaded slate.";
+    state = await request("/api/state");
+    renderState();
+    $("#paper-result").replaceChildren();
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 });
 

@@ -229,20 +229,25 @@ class Store:
         return result
 
     def save_board(self, game_id, book, received, markets):
-        payload = json.dumps(markets, sort_keys=True)
+        self.save_boards(book, received, {game_id: markets})
+
+    def save_boards(self, book, received, boards, *, started=None):
         received = utc(received).isoformat()
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             kind = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
             if not kind or kind[0] != "observed":
                 raise ValueError("Sync an observed NBA slate before adding a sportsbook board")
-            self._insert_immutable(
-                db,
-                "boards",
-                ("game_id", "book", "received"),
-                (game_id, book, received, payload),
-                {"boards": 0},
-            )
+            for game_id, markets in boards.items():
+                if started is not None and db.execute(
+                    "SELECT 1 FROM boards WHERE game_id=? AND book=? AND received>=? LIMIT 1",
+                    (game_id, book, utc(started).isoformat()),
+                ).fetchone():
+                    raise ValueError("A newer sportsbook capture already exists")
+                self._insert_immutable(
+                    db, "boards", ("game_id", "book", "received"),
+                    (game_id, book, received, json.dumps(markets, sort_keys=True)), {"boards": 0},
+                )
 
     def board_markets(self, as_of):
         query = """SELECT payload FROM boards JOIN

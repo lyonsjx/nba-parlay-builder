@@ -49,6 +49,8 @@ The PDF reader dependency enables official injury reports. Schedule, historical 
 .venv/bin/python -m courtside --serve --odds-book fanduel
 ```
 
+The daily slate’s **Refresh FanDuel odds** button captures the dedicated FanLine Wire NJ NBA board once per click. Configure `FANLINEWIRE_API_KEY` on the server or in the private `~/.config/courtside-preview/bookfeeds.env` file. Player pages use matched, active full-game points, rebounds, assists and made-threes markets with prices on both sides of the same line. Freshness uses the provider’s update time. bet365 lines and exact two-leg quotes can be recorded manually. MoviOdds’ announced Free and Lite tiers cover only game markets. [MoviOdds pricing](https://moviodds.com/pricing/)
+
 The [event-odds API](https://the-odds-api.com/sports/nba-odds.html) charges against the configured account's quota. Book and region coverage depend on the provider. Automatic imports bind the two sides to the same bookmaker, NBA game, roster player, market, line and update. An empty later board withdraws the earlier offers. Book prices are never derived from box scores or from different books. Automatic bet365 combined pricing needs separate [Bet Builder access](https://moviodds.com/doc). The workspace supports entering those quotes directly.
 
 The one-time capture uses the Toronto slate date. It reports matched boards, two-sided lines, unmatched games and paper selections. The provider key may also come from an explicitly configured `NBA_ODDS_ENV_PATH` pointing to an existing key file. In Player research, saving a book's exact two-leg quote also checks the paper card while the quote is current. A qualifying pair is frozen with both legs and the combined price.

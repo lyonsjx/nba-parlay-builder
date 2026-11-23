@@ -8,6 +8,8 @@ from datetime import UTC, date, datetime
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
@@ -50,7 +52,11 @@ def tailscale_origin(value):
 def handler_for(store: Store, book=None, *, served_origin=None):
     from .refresh import Refresh
 
+    from .bookfeeds import fanline_key, sync_fanline
+
     refresh = Refresh(store, book)
+    feed_lock = Lock()
+    next_feed_request = 0.0
 
     class Handler(BaseHTTPRequestHandler):
         def application(self):
@@ -95,7 +101,9 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 self.respond(report)
                 return
             if path == "/api/state":
-                self.respond(self.application().state())
+                state = self.application().state()
+                state["fanline_enabled"] = state["data_kind"] == "observed" and bool(fanline_key())
+                self.respond(state)
                 return
             paths = {
                 "/": ("index.html", "text/html"),
@@ -122,8 +130,9 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             self.wfile.write(data)
 
         def do_POST(self):
+            nonlocal next_feed_request
             path = urlsplit(self.path).path
-            if path not in ("/api/research", "/api/price", "/api/paper-card", "/api/refresh"):
+            if path not in ("/api/research", "/api/price", "/api/paper-card", "/api/refresh", "/api/refresh-fanduel"):
                 self.respond({"error": "Not found"}, 404)
                 return
             origin = self.headers.get("Origin")
@@ -147,6 +156,21 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 app = self.application()
                 if path == "/api/refresh":
                     self.respond(refresh.start(), 202)
+                elif path == "/api/refresh-fanduel":
+                    if not feed_lock.acquire(blocking=False):
+                        self.respond({"error": "FanDuel refresh is already running"}, 409)
+                        return
+                    try:
+                        if not fanline_key() or store.status()["data_kind"] != "observed":
+                            raise ValueError("FanDuel refresh requires a configured observed workspace")
+                        if monotonic() < next_feed_request:
+                            self.respond({"error": "FanDuel was just checked. Try again in a minute."}, 429)
+                            return
+                        next_feed_request = monotonic() + 60
+                        result = sync_fanline(store)
+                    finally:
+                        feed_lock.release()
+                    self.respond(result)
                 elif path == "/api/price":
                     from .entry import record
 

@@ -138,7 +138,7 @@ const PropView = (() => {
     get("pv-quote").innerHTML =
       `<button type="button" data-edit-line aria-label="Edit comparison line">${
         market
-          ? `<b>${esc(market.book)}</b> ${line} ${short[stat]} <span>O ${odds(market.over_odds)} · U ${odds(market.under_odds)}</span>${stale ? " · saved" : ""}`
+          ? `<b>${esc(bookLabel(market))}</b> ${line} ${short[stat]} <span>O ${odds(market.over_odds)} · U ${odds(market.under_odds)}</span>${stale ? " · saved" : ""}`
           : line != null
             ? `Reference · ${side === "under" ? "U" : "O"} ${line} ${short[stat]}`
             : "No book line · Set line"
@@ -505,7 +505,7 @@ const PropView = (() => {
     const s = selection(),
       options = offers(player);
     get("pv-source").replaceChildren(
-      ...options.map((m) => new Option(m.book + " · " + m.line + " " + short[stat], m.id)),
+      ...options.map((m) => new Option(bookLabel(m) + " · " + m.line + " " + short[stat], m.id)),
       new Option("My reference line", "custom"),
     );
     get("pv-source").value = s.market?.id || "custom";

@@ -4,6 +4,7 @@ from dataclasses import asdict
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
+from .bookfeeds import SOURCE as FANLINE_SOURCE
 from .domain import Leg, Market, Scenario, utc
 from .model import MODEL_VERSION, project
 from .pricing import correlation_grid, market_reference, single_summary
@@ -30,7 +31,7 @@ class Application:
         for m in latest.values():
             key = (
                 (m.game_id, m.book, m.player_id, m.stat)
-                if m.source in ("The Odds API", "Observed by user")
+                if m.source in ("The Odds API", "Observed by user", FANLINE_SOURCE)
                 else (m.id,)
             )
             if key not in standard or utc(m.observed_at) > utc(standard[key].observed_at):
