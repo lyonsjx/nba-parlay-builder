@@ -68,6 +68,7 @@ const Tracker = (() => {
   const numberInput = (name, extra = "") => `<input name="${name}" type="number" required ${extra}>`;
   let data,
     mode = "actual",
+    visibleTickets = [],
     month = "",
     limit = 100,
     editing,
@@ -143,12 +144,13 @@ const Tracker = (() => {
       (rows.length > limit ? `Most recent ${limit} of ` : "") +
       count +
       (!paper && filter === "settled" ? (month ? " · " + monthLabel(month) : " · Settled only") : "");
+    visibleTickets = rows.slice(0, limit);
     el("list").innerHTML = rows.length
       ? `<table class="track-table" aria-labelledby="track-list-title">
       <thead><tr><th class="track-date-col" scope="col">Date</th><th scope="col">Play</th>
       <th class="track-odds-col" scope="col" title="Decimal odds">Odds</th><th class="track-stake-col" scope="col">Stake</th>
       <th class="track-result-col" scope="col">Result</th><th class="track-pl-col" scope="col">${paper ? "CLV" : "P/L"}</th></tr></thead>
-      <tbody>${rows.slice(0, limit).map(ticketView).join("")}</tbody></table>`
+      <tbody>${visibleTickets.map(ticketView).join("")}</tbody></table>`
       : `<p class="track-empty">${paper ? "No saved paper picks yet." : "No tickets in this view."}</p>`;
     el("more").hidden = rows.length <= limit;
     el("status").textContent = data.monitor.running
@@ -176,63 +178,158 @@ const Tracker = (() => {
         })
         .join("") || '<p class="track-empty">Monthly totals appear after the first graded ticket.</p>';
   }
-  function ticketView(t, index) {
-    const receipt = t.receipt,
-      doubles = receipt?.doubles;
-    const single = t.legs.length === 1,
-      value = single ? t.clv : t.raw_clv;
-    const clvText = single ? "Fair CLV" : "Raw ticket CLV";
-    const title = playSummary(t);
-    const kind = doubles
-      ? `Round robin · ${doubles.length} doubles`
-      : single
-        ? "Single"
-        : `${t.legs.length}-leg parlay`;
-    function legDetail(l) {
-      const c = l.close;
-      const line = c
-        ? `Close ${c.line} (O ${odds(c.over)} / U ${odds(c.under)}) · line move ${sign(c.movement)}${c.movement} · ${safe(c.source)}${c.at ? " · " + stamp(c.at) : ""}`
-        : !t.started
-          ? "Awaiting tipoff"
-          : "No qualifying close";
-      return `<p><b>${safe(legText(l))}</b> · ${l.actual == null ? "" : "Result " + l.actual + " · "}${safe(statusNames[l.result])}<small class="track-muted">${line}</small></p>`;
+  function ticketOdds(t) {
+    if (t.price == null) return t.receipt?.doubles ? "By double" : "Odds unlisted";
+    return t.receipt?.boost_pct && t.price >= 2
+      ? "+" + Number(((t.price - 1) * 100).toFixed(2))
+      : odds(t.price);
+  }
+
+  function slipLeg(leg) {
+    const side = leg.side === "over" ? "Over" : "Under";
+    const close = leg.close;
+    const closeNote = close
+      ? `<small class="slip-close-line">Close ${safe(close.line)} · O ${odds(close.over)} / U ${odds(close.under)} · Move ${sign(close.movement)}${safe(close.movement)} · ${safe(close.source)}${close.at ? " · " + safe(stamp(close.at)) : ""}</small>`
+      : "";
+    return `<li class="slip-leg" data-result="${safe(leg.result)}">
+      <span class="slip-contract">${side} <b>${safe(leg.line)}</b> ${safe(statNames[leg.stat])}</span>
+      <span class="slip-actual"><span class="slip-sr">Box score </span>${safe(leg.actual ?? "—")}</span>
+      <span class="slip-grade">${safe(statusNames[leg.result])}</span>${closeNote}</li>`;
+  }
+
+  function slipPlayers(legs) {
+    // Keep receipt order and give consecutive props for the same player one portrait.
+    const players = [];
+    for (const leg of legs) {
+      const last = players.at(-1);
+      if (last && last[0].player_id === leg.player_id && last[0].game_id === leg.game_id) last.push(leg);
+      else players.push([leg]);
     }
-    const detail = receipt
+    return players
+      .map((props) => {
+        const first = props[0];
+        const words = first.name.trim().split(/\s+/);
+        const initials = words[0].charAt(0) + (words.length > 1 ? words.at(-1).charAt(0) : "");
+        const photo = /^\d{1,10}$/.test(first.player_id)
+          ? `<img alt="" src="/nba-media/headshots/${first.player_id}" decoding="async">`
+          : "";
+        return `<div class="slip-player"><div class="slip-identity">
+        <span class="slip-portrait" aria-hidden="true"><span>${safe(initials)}</span>${photo}</span>
+        <strong>${safe(first.name)}</strong></div>
+        <ul class="slip-props" aria-label="${safe(first.name)} props">${props.map(slipLeg).join("")}</ul></div>`;
+      })
+      .join("");
+  }
+
+  function expandedTicket(t) {
+    const receipt = t.receipt,
+      doubles = receipt?.doubles,
+      single = t.legs.length === 1;
+    const kind = doubles ? "Round robin" : single ? "Single" : t.legs.length + "-leg parlay";
+    const date = receipt?.game_date ? receipt.game_date + " · game date" : stamp(t.placed);
+    const fd = ["fanduel", "fanduel ontario"].includes(t.book);
+    const won = t.legs.filter((l) => l.result === "won").length;
+    const pending = t.legs.filter((l) => l.result === "open").length;
+    const progress =
+      pending === t.legs.length
+        ? pending + (single ? " leg open" : " legs open")
+        : `${won} of ${t.legs.length} ${single ? "leg" : "legs"} won`;
+    const track = t.legs.map((l) => `<i data-result="${safe(l.result)}"></i>`).join("");
+    const selections = receipt?.groups
       ? receipt.groups
-          .map(
-            (g, i) =>
-              `<div><strong>Selection ${i + 1}${g.american == null ? "" : " · " + sign(g.american) + safe(g.american)}</strong>${g.legs.map((j) => legDetail(t.legs[j])).join("")}</div>`,
-          )
+          .map((g, i) => {
+            const label = doubles || receipt.groups.length > 1 ? "Selection " + (i + 1) : "";
+            const heading =
+              label || g.american != null
+                ? `<div class="slip-group-head"><span>${label || "Selection odds"}</span>${g.american != null ? `<b>${sign(g.american)}${safe(g.american)}</b>` : ""}</div>`
+                : "";
+            return heading + slipPlayers(g.legs.map((j) => t.legs[j]));
+          })
           .join("")
-      : t.legs.map(legDetail).join("");
-    const structure = doubles
-      ? doubles
+      : slipPlayers(t.legs);
+    const pairs = doubles
+      ? `<ul class="slip-doubles">${doubles
           .map(
             (d) =>
-              `<p>Double ${d.map((i) => i + 1).join(" + ")} · ${units(t.stake / doubles.length)} staked</p>`,
+              `<li>Double ${d.map((i) => i + 1).join(" + ")}<b>${units(t.stake / doubles.length)}</b></li>`,
           )
-          .join("")
+          .join("")}</ul>`
       : "";
-    const boost = receipt?.boost_pct
-      ? `<p>${safe(receipt.boost_pct)}% profit boost on ${sign(receipt.base_american)}${safe(receipt.base_american)}</p>`
-      : "";
-    const payout = receipt?.full_return != null ? `<p>${units(receipt.full_return)} pays if all win</p>` : "";
-    const priceText =
-      t.price == null
-        ? doubles
-          ? "By double"
-          : "Odds unlisted"
-        : receipt?.boost_pct && t.price >= 2
-          ? "+" + Number(((t.price - 1) * 100).toFixed(2))
-          : odds(t.price);
-    const date = receipt?.game_date ? safe(receipt.game_date) + " · game date" : stamp(t.placed);
-    const raw =
-      t.raw_clv == null
-        ? ""
-        : `<p>Raw price CLV ${pct(t.raw_clv)}${t.combined_close ? " · combined close " + odds(t.combined_close) + " · " + safe(t.combined_source) : ""}</p>`;
+    return `<div class="track-detail"><div class="slip-main"><header class="slip-head">
+      <div><div class="slip-book">${fd ? '<img src="/fanduel.png" width="17" height="17" alt="">' : ""}${safe(bookName(t.book))}</div>
+      <h3>${kind}</h3><small>${safe(date)}</small></div>
+      <div class="slip-progress"><strong>${progress}</strong><span aria-hidden="true">${track}</span></div></header>
+      <div class="slip-columns" aria-hidden="true"><span>Player / prop</span><span>Box score</span><span>Result</span></div>
+      ${selections}${pairs}</div>
+      ${slipSummary(t)}</div>`;
+  }
+
+  function slipSummary(t) {
+    const receipt = t.receipt,
+      single = t.legs.length === 1;
+    const net = cashNet(t);
+    const value = single ? t.clv : t.raw_clv;
+    const metric = (name, text) => `<div><dt>${name}</dt><dd>${safe(text)}</dd></div>`;
+    let terms = "";
+    const bonus = receipt?.bonus_stake || 0;
+    if (t.id && (!bonus || t.cash_stake > 0))
+      terms += metric(bonus ? "Cash stake" : "Stake", units(t.cash_stake ?? t.stake));
+    if (bonus) terms += metric("Bonus stake", units(bonus));
+    if (t.returned != null) terms += metric("Returned", units(t.returned));
+    if (receipt?.boost_pct)
+      terms += metric(
+        "Profit boost",
+        `${receipt.boost_pct}% on ${sign(receipt.base_american)}${receipt.base_american}`,
+      );
+    if (t.id) terms += metric(single ? "Fair CLV" : "Raw ticket CLV", pct(value));
+    if (single && t.raw_clv != null) terms += metric("Raw price CLV", pct(t.raw_clv));
+    if (t.combined_close)
+      terms += metric(
+        "Combined close",
+        odds(t.combined_close) + (t.combined_source ? " · " + t.combined_source : ""),
+      );
+    const knownReturn = receipt?.full_return;
+    const potential =
+      knownReturn != null && t.status === "open" && t.legs.every((l) => ["won", "open"].includes(l.result));
+    let heroLabel = "Ticket odds",
+      heroValue = ticketOdds(t);
+    if (net != null) {
+      heroLabel = "Net result";
+      heroValue = sign(net) + units(net);
+    } else if (potential) {
+      heroLabel = "Return if all win";
+      heroValue = units(knownReturn);
+    } else if (!t.id && value != null) {
+      heroLabel = single ? "Fair CLV" : "Raw ticket CLV";
+      heroValue = pct(value);
+    }
+    if (heroLabel !== "Ticket odds") terms += metric("Ticket odds", ticketOdds(t));
+    if (!t.id && value == null) terms += metric(single ? "Fair CLV" : "Raw ticket CLV", "—");
+    if (!potential && knownReturn != null) terms += metric("Original all-win return", units(knownReturn));
+    const available = t.legs.filter((l) => l.close).length;
+    const coverage = available
+      ? `Closing lines on ${available} of ${t.legs.length} legs`
+      : t.started
+        ? "No qualifying leg closes"
+        : "Awaiting tipoff";
     const actions = t.id
       ? `<div class="track-actions"><button data-settle="${safe(t.id)}">Update result</button>${t.started && t.price != null && !receipt?.bonus_stake ? `<button data-close="${safe(t.id)}">Enter book close</button>` : ""}</div>`
       : "";
+    return `<aside class="slip-summary" aria-label="Ticket summary"><div class="slip-summary-head">
+      <span class="slip-caption">${heroLabel}</span><span class="track-pill track-pill-${safe(t.status || "paper")}">${safe(statusNames[t.status] || "Research")}</span></div>
+      <strong class="slip-net ${tone(net ?? (!t.id ? value : null))}">${safe(heroValue)}</strong>
+      <dl class="slip-terms">${terms}</dl>
+      <div class="slip-notes">${t.returned != null ? `<span>${t.book_settled ? "Book result entered" : "Final box score"}</span>` : ""}<span>${coverage}</span></div>
+      ${actions}</aside>`;
+  }
+
+  function ticketView(t, index) {
+    const receipt = t.receipt,
+      single = t.legs.length === 1;
+    const value = single ? t.clv : t.raw_clv;
+    const clvText = single ? "Fair CLV" : "Raw ticket CLV";
+    const title = playSummary(t);
+    const priceText = ticketOdds(t);
     const day = dayOf(t),
       net = cashNet(t),
       paper = !t.id;
@@ -248,16 +345,13 @@ const Tracker = (() => {
       .filter(Boolean)
       .join(" · ");
     return `<tr class="track-row"><td class="track-date-col">${safe(day)}</td>
-      <td class="track-play"><button type="button" data-expand aria-expanded="false" aria-controls="${detailId}" title="${safe(title)}">
+      <td class="track-play"><button type="button" data-expand="${index}" aria-expanded="false" aria-controls="${detailId}">
       <span class="track-play-name">${safe(title)}</span><small class="track-mobile-terms">${safe(mobileTerms)}</small></button></td>
       <td class="track-odds-col" title="${safe(priceText)}">${decimal}</td>
       <td class="track-stake-col">${stake}${receipt?.bonus_stake ? '<small class="track-bonus">Bonus</small>' : ""}</td>
       <td class="track-result-col"><span class="track-pill track-pill-${safe(t.status || "paper")}">${safe(result)}</span></td>
       <td class="track-pl-col ${tone(paper ? value : net)}" title="${paper ? clvText : net == null ? "Pending" : units(net)}">${paper ? pct(value) : netText(net)}</td></tr>
-      <tr class="track-expanded" id="${detailId}" hidden><td colspan="6"><div class="track-detail">
-      <p class="track-receipt-meta"><b>${safe(bookName(t.book))}</b> · ${kind} · ${date} · ${priceText} · ${clvText} ${pct(value)}</p>
-      ${detail}${structure}${boost}${payout}${raw}
-      ${t.returned != null ? `<p>${units(t.returned)} returned · ${t.book_settled ? "Book result entered" : "Final box score"}</p>` : ""}${actions}</div></td></tr>`;
+      <tr class="track-expanded" id="${detailId}" hidden><td colspan="6"></td></tr>`;
   }
   async function open() {
     el("new").disabled = state.data_kind !== "observed";
@@ -552,12 +646,22 @@ const Tracker = (() => {
     mode = "paper";
     render();
   };
+  el("list").addEventListener(
+    "error",
+    (e) => {
+      if (e.target.matches?.(".slip-portrait img")) e.target.hidden = true;
+    },
+    true,
+  );
   el("list").onclick = (e) => {
     const s = e.target.closest("[data-settle],[data-close]");
     if (s) return modify(s.dataset.settle || s.dataset.close, s.dataset.settle ? "settlement" : "close");
     const toggle = e.target.closest(".track-row")?.querySelector("[data-expand]");
     if (toggle) {
       const detail = document.getElementById(toggle.getAttribute("aria-controls"));
+      const cell = detail.cells[0];
+      if (!cell.firstElementChild)
+        cell.innerHTML = expandedTicket(visibleTickets[Number(toggle.dataset.expand)]);
       detail.hidden = !detail.hidden;
       toggle.setAttribute("aria-expanded", String(!detail.hidden));
     }

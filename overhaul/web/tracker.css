@@ -169,9 +169,113 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
 .track-pill-review { color: #f1d497; background: #4b4031; }
 .track-table .track-expanded td { padding: 0; }
 .track-expanded, .track-table .track-expanded:hover { background: #1a1d25; }
-.track-detail { padding: 14px 20px; white-space: normal; overflow-wrap: anywhere; }
-.track-detail p { margin: 0 0 9px; }
-.track-detail .track-receipt-meta { color: #c1c7d6; margin-bottom: 14px; }
+.track-detail {
+  --slip-rule: #353b48;
+  --slip-score: 72px;
+  --slip-grade: 74px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, .36fr);
+  align-items: start;
+  gap: clamp(16px, 2.5vw, 36px);
+  padding: 22px 24px;
+  background: #181c24;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.slip-main { min-width: 0; }
+.slip-head, .slip-summary-head, .slip-book, .slip-identity, .slip-grade, .slip-group-head {
+  display: flex;
+  align-items: center;
+}
+.slip-head, .slip-summary-head { justify-content: space-between; gap: 12px; }
+.slip-head { margin: 0 0 14px; }
+.slip-head h3 { margin: 4px 0 1px; font-size: 22px; line-height: 1.2; letter-spacing: -.035em; }
+.slip-book { gap: 6px; color: #d0d7e4; font-size: 12px; font-weight: 600; }
+.slip-book img { border-radius: 4px; }
+.slip-head small, .slip-notes, .slip-close-line { color: #a7b0c1; font-size: 12px; }
+.slip-progress { min-width: 96px; max-width: 40%; text-align: right; }
+.slip-progress strong { font-size: 12px; font-weight: 600; color: #d7deea; }
+.slip-progress > span { display: flex; gap: 3px; margin-top: 6px; }
+.slip-progress i { flex: 1; height: 5px; border-radius: 2px; background: #555f71; }
+.slip-progress i[data-result="won"] { background: #63cbb0; }
+.slip-progress i[data-result="lost"] { background: #f18597; }
+.slip-progress i[data-result="review"] { background: #d3b378; }
+.slip-columns, .slip-leg {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) var(--slip-score) var(--slip-grade);
+  align-items: center;
+  column-gap: 8px;
+}
+.slip-columns, .slip-caption, .slip-group-head {
+  color: #aeb7c7;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.slip-columns { padding: 8px 10px; border-block: 1px solid var(--slip-rule); }
+.slip-columns span { white-space: nowrap; }
+.slip-columns span:nth-child(2), .slip-actual { text-align: right; }
+.slip-columns span:last-child, .slip-grade { justify-self: end; }
+.slip-player {
+  display: grid;
+  grid-template-columns: minmax(146px, .76fr) minmax(0, 1.5fr);
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--slip-rule);
+}
+.slip-identity { gap: 10px; min-width: 0; padding: 4px 8px; }
+.slip-identity strong { font-size: 14px; font-weight: 650; line-height: 1.25; }
+.slip-portrait {
+  position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+  padding-top: 2px; overflow: hidden; border-radius: 50%; border: 1px solid #4a5464;
+  color: #bac6d8; background: #29303e; font: 600 13px var(--track-mono);
+}
+.slip-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #29303e; }
+.slip-props, .slip-doubles { list-style: none; padding: 0; margin: 0; }
+.slip-leg { min-height: 36px; padding: 6px 10px; border-radius: 5px; }
+.slip-leg[data-result="lost"] { background: #38272f; box-shadow: inset 2px 0 #e78092; }
+.slip-contract { font-size: 13px; color: #e0e4ec; }
+.slip-actual { font: 650 15px var(--track-mono); color: #e5ebf2; }
+.slip-grade { gap: 4px; font-size: 11px; font-weight: 600; color: #c1c7d6; }
+.slip-grade::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.slip-leg[data-result="won"] .slip-grade { color: #7edbc0; }
+.slip-leg[data-result="lost"] :is(.slip-actual,.slip-grade) { color: #ffa1b0; }
+.slip-leg[data-result="review"] .slip-grade { color: #ead19b; }
+.slip-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.slip-close-line { grid-column: 1/-1; margin-top: 4px; color: #b2c1d2; line-height: 1.45; }
+.slip-group-head { gap: 8px; padding: 11px 8px 0; }
+.slip-group-head b { color: #d5ddea; font-family: var(--track-mono); }
+.slip-doubles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.slip-doubles li { display: grid; gap: 3px; border-left: 2px solid #647087; padding: 2px 10px; color: #b9c3d4; font-size: 12px; }
+.slip-doubles b { color: #e7eaf1; font-family: var(--track-mono); }
+.slip-summary {
+  min-width: 0; padding: 15px; border: 1px solid #414856; border-radius: 9px;
+  background: linear-gradient(135deg,#2a303c,#222731 85%);
+}
+.slip-net { display: block; margin-top: 4px; font: 650 clamp(22px,2.4vw,30px)/1.15 var(--track-mono); letter-spacing: -.055em; }
+.slip-terms { display: grid; gap: 8px; margin: 14px 0 0; border-top: 1px dashed #535b6b; padding-top: 12px; }
+.slip-terms > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.slip-terms dt { color: #b9c1ce; font-size: 12px; }
+.slip-terms dd { margin: 0; text-align: right; font: 600 13px var(--track-mono); }
+.slip-notes { border-top: 1px solid #3c4451; margin-top: 12px; padding-top: 10px; display: grid; gap: 3px; font-size: 11px; }
+.slip-summary .track-actions { margin-top: 12px; gap: 6px; }
+#tracker .slip-summary button { font-size: 12px; padding: 6px 8px; }
+#tracker .slip-summary button:hover { background: #383f4d; }
+@media (max-width: 960px) {
+  .slip-player { grid-template-columns: 1fr; }
+  .slip-identity { padding: 3px 8px; }
+  .slip-portrait { width: 33px; height: 33px; }
+}
+@media (max-width: 700px) {
+  .track-detail { grid-template-columns: 1fr; --slip-grade: 56px; --slip-score: 60px; }
+  .slip-head { padding: 2px 0; margin-bottom: 10px; }
+  .slip-head h3 { font-size: 19px; }
+  .slip-progress { min-width: 78px; }
+  .slip-summary { padding: 12px; }
+  .slip-portrait { width: 34px; height: 34px; }
+  .slip-summary .track-actions { flex-wrap: wrap; }
+}
 .track-muted { display: block; margin-top: 3px; }
 .track-info { margin-top: 12px; padding: 12px 16px; background: #1a1d24; }
 .track-info summary { cursor: pointer; }
