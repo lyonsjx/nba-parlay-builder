@@ -126,6 +126,16 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
 #tracker .track-tabs button { background: transparent; border: 0; padding: 6px 11px; color: #b0b4c1; font-size: 12px; }
 #tracker .track-tabs button[aria-pressed="true"] { color: #f2f3f5; background: #383b47; }
 .track-ledger { overflow: hidden; }
+#track-balances { padding: 14px 18px; margin-bottom: 14px; background: #1b1e26; }
+#track-balance-total { margin-left: auto; color: #c5d1da; font-variant-numeric: tabular-nums; }
+#track-balance-books { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,255px),1fr)); gap: 12px; margin-top: 10px; }
+#track-balance-books article { padding: 12px 14px; background: #242832; border: 1px solid #393e4a; border-radius: 7px; }
+.track-book-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.track-book-line h3 { font-size: 15px; margin: 0; }
+.track-book-line strong { font: 650 20px/1.2 var(--track-mono); }
+#track-balance-books small, #track-balance-books dt { font-size: 12px; color: var(--track-muted); }
+#track-balance-books dl { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin: 10px 0 0; }
+#track-balance-books dd { margin: 3px 0 0; font: 600 13px var(--track-mono); }
 .track-toolbar { padding: 12px 18px; flex-wrap: wrap; gap: 8px; background: #282a34; }
 .track-toolbar select { width: auto; margin-left: auto; }
 #tracker .track-toolbar :is(button,select) { font-size: 12px; padding: 5px 8px; }

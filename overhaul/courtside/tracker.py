@@ -408,6 +408,14 @@ def report(store, as_of):
     pairs = exact_pair_closes(store, now)
     with closing(store.connect()) as db:
         db.execute("BEGIN")
+        balance_rows = db.execute(
+            """SELECT s.* FROM book_balance_snapshots s JOIN
+               (SELECT book, max(reported_at) reported_at FROM book_balance_snapshots
+                WHERE reported_at<=? GROUP BY book) USING (book, reported_at)
+               ORDER BY s.book""", (now.isoformat(),)
+        )
+        columns = [column[0] for column in balance_rows.description]
+        balances = [dict(zip(columns, row)) for row in balance_rows]
         updates = defaultdict(dict)
         for tid, version, kind, raw in db.execute(
             "SELECT ticket,version,kind,payload FROM ticket_updates WHERE recorded<=? ORDER BY version",
@@ -521,6 +529,7 @@ def report(store, as_of):
     return {
         "tickets": tickets,
         "paper": paper,
+        "balance_snapshots": balances,
         "summary": {
             "count": len(included),
             "won": sum(t["status"] == "won" for t in settled),

@@ -117,6 +117,9 @@ const Tracker = (() => {
     el("paper").setAttribute("aria-pressed", String(paper));
     el("filter").hidden = paper;
     el("monthly").hidden = paper;
+    const balances = data.balance_snapshots ?? [];
+    el("balances").hidden = paper || !balances.length;
+    if (!el("balances").hidden) renderBalances(balances);
     const included = data.tickets.filter((t) => t.status !== "excluded");
     const settled = included.filter((t) => t.returned != null);
     if (!paper) renderMonths(settled);
@@ -158,6 +161,24 @@ const Tracker = (() => {
       : data.monitor.capture === "Waiting for tracked games"
         ? "Automatic capture is offline."
         : data.monitor.capture;
+  }
+  const money = (cents) => "$" + (cents / 100).toLocaleString("en-CA", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+  const balanceTime = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto", year: "numeric", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+  function renderBalances(rows) {
+    el("balance-total").textContent =
+      money(rows.reduce((sum, row) => sum + row.available_cents, 0)) + " available across books";
+    el("balance-books").innerHTML = rows.map((row) => `<article>
+      <div class="track-book-line"><h3>${safe(bookName(row.book))}</h3><strong>${money(row.available_cents)}</strong></div>
+      <small>As of ${safe(balanceTime.format(new Date(row.reported_at)))}</small>
+      <dl><div><dt>Initial deposit</dt><dd>${money(row.initial_deposit_cents)}</dd></div>
+      <div><dt>Pending cash</dt><dd>${money(row.pending_cash_cents)}</dd></div>
+      <div><dt>Pending bonus</dt><dd>${money(row.pending_bonus_cents)}</dd></div></dl>
+    </article>`).join("");
   }
   function renderMonths(settled) {
     const totals = new Map();

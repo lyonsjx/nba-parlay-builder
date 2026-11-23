@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -47,6 +48,23 @@ class TrackerTests(unittest.TestCase):
         self.store.save_board(
             "game-A", "fanduel", stamp, [asdict(self.prop)] if rows is None else rows
         )
+
+    def test_balance_snapshot_is_per_book_as_reported_and_independent_of_results(self):
+        with closing(self.store.connect()) as db, db:
+            db.executemany("INSERT INTO book_balance_snapshots VALUES (?,?,?,?,?,?)", [
+                ("alpha", utc(CLOSE).isoformat(), 1200, 2300, 700, 300),
+                ("bravo", utc(CLOSE).isoformat(), 800, 1900, 0, 0),
+                ("alpha", utc(FINAL).isoformat(), 1200, 2700, 0, 0),
+            ])
+        self.assertEqual(report(self.store, NOW)["balance_snapshots"], [])
+        before = report(self.store, LATER)
+        a, b = before["balance_snapshots"]
+        self.assertEqual((a["available_cents"], a["pending_cash_cents"], a["pending_bonus_cents"]), (2300, 700, 300))
+        after = report(self.store, FINAL)
+        self.assertEqual(after["balance_snapshots"][0]["available_cents"], 2700)
+        self.assertEqual(after["balance_snapshots"][1], b)
+        self.assertEqual(after["summary"]["net"], 0)
+        self.assertEqual(after["summary"]["open_stake"], 0)
 
     def final(self):
         row = log(1, game_id="game-A", played_at=START, available_at=FINAL)
