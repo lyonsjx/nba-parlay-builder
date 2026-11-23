@@ -45,13 +45,35 @@ const Tracker = (() => {
     const s = data.summary;
     const metric = (title, value, caption) =>
       `<article><span>${title}</span><strong>${value}</strong><small>${caption}</small></article>`;
-    el("metrics").innerHTML =
-      metric("Net units", units(s.net), s.count + " tickets · " + s.won + "W / " + s.lost + "L") +
-      metric("Settled ROI", pct(s.roi), units(s.risked) + " settled risk") +
-      metric("Open stake", units(s.open_stake), "Open or under review") +
-      metric("Average fair CLV", pct(s.avg_clv), s.covered + " / " + s.eligible + " started singles");
     const paper = mode === "paper",
       filter = el("filter").value;
+    if (paper) {
+      const singles = data.paper.filter((t) => t.legs.length === 1);
+      const pairs = data.paper.filter((t) => t.legs.length > 1);
+      const covered = singles.filter((t) => t.clv != null);
+      const priced = pairs.filter((t) => t.raw_clv != null);
+      const mean = (rows, key) =>
+        rows.length ? rows.reduce((sum, t) => sum + t[key], 0) / rows.length : null;
+      el("metrics").innerHTML =
+        metric("Saved singles", singles.length, "Paper selections") +
+        metric("Saved pairs", pairs.length, "Quoted paper slices") +
+        metric(
+          "Average fair CLV",
+          pct(mean(covered, "clv")),
+          covered.length + " / " + singles.filter((t) => t.started).length + " started singles",
+        ) +
+        metric(
+          "Average raw pair CLV",
+          pct(mean(priced, "raw_clv")),
+          priced.length + " / " + pairs.filter((t) => t.started).length + " started pairs",
+        );
+    } else {
+      el("metrics").innerHTML =
+        metric("Net units", units(s.net), s.count + " tickets · " + s.won + "W / " + s.lost + "L") +
+        metric("Settled ROI", pct(s.roi), units(s.risked) + " settled risk") +
+        metric("Open stake", units(s.open_stake), "Open or under review") +
+        metric("Average fair CLV", pct(s.avg_clv), s.covered + " / " + s.eligible + " started singles");
+    }
     el("actual").setAttribute("aria-pressed", String(!paper));
     el("paper").setAttribute("aria-pressed", String(paper));
     el("filter").hidden = paper;
