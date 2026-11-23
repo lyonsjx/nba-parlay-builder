@@ -1,0 +1,211 @@
+body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
+  display: none;
+}
+#tracker,
+#track-dialog {
+  color: #ebedee;
+  font-size: 14px;
+}
+.track-head,
+.track-toolbar,
+.track-tabs,
+.track-shortcuts,
+.track-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.track-head {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.track-head h1,
+.track-head h2 {
+  margin: 0;
+}
+#track-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.track-panel,
+#track-metrics article,
+.track-info,
+#track-dialog {
+  background: #101214;
+  border: 1px solid #30363a;
+  border-radius: 9px;
+  padding: 14px;
+}
+#track-metrics span,
+#track-metrics small,
+.track-muted,
+#track-status,
+.track-info p {
+  display: block;
+  color: #abb6ba;
+  font-size: 12px;
+}
+#track-metrics strong {
+  display: block;
+  font-size: 21px;
+  margin: 6px 0;
+}
+.track-toolbar {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.track-toolbar select {
+  width: auto;
+  margin-left: auto;
+}
+#tracker button,
+#track-dialog button,
+#tracker select,
+#track-dialog input,
+#track-dialog select {
+  background: #202428;
+  color: #e8ebee;
+  border: 1px solid #3b4246;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: inherit;
+}
+#tracker .track-primary,
+#track-dialog .track-primary {
+  background: #a8ebca;
+  color: #0e2219;
+  font-weight: 650;
+  border-color: #a8ebca;
+}
+.track-tabs button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px #91dfb7;
+}
+.track-ticket {
+  border-top: 1px solid #30363a;
+}
+.track-ticket summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 2.8fr) 1fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 2px;
+}
+.track-ticket summary strong,
+.track-ticket summary small {
+  display: block;
+}
+.track-ticket small,
+.track-info p {
+  color: #b3bcbf;
+}
+.track-detail {
+  padding: 4px 8px 12px;
+}
+.track-detail p {
+  margin: 5px 0 9px;
+}
+.track-info {
+  margin-top: 14px;
+}
+.track-info summary {
+  cursor: pointer;
+}
+.track-positive {
+  color: #86dcab;
+}
+.track-negative {
+  color: #f3979a;
+}
+#track-dialog {
+  width: min(96vw, 570px);
+  max-height: 92dvh;
+  background: #171a1c;
+  margin: auto;
+  color-scheme: dark;
+}
+#track-dialog::backdrop {
+  background: #000a;
+}
+#track-form {
+  display: block;
+}
+#track-dialog label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: #c7ced1;
+  min-width: 0;
+}
+#track-dialog input,
+#track-dialog select {
+  width: 100%;
+  min-width: 0;
+}
+.track-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.track-leg {
+  border: 1px solid #363c40;
+  padding: 10px;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+.track-leg legend {
+  color: #b9c3c7;
+}
+.track-leg label {
+  margin-bottom: 5px;
+}
+.track-actions,
+.track-shortcuts {
+  flex-wrap: wrap;
+}
+#track-error {
+  color: #ffb8a1;
+}
+.track-empty {
+  padding: 15px 2px;
+  color: #b8c2c8;
+}
+#screener .track-shortcuts button,
+#screener .track-plus {
+  border: 1px solid #364741;
+  background: #1c2724;
+  color: #bde9d3;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+@media (max-width: 700px) {
+  .shell > nav {
+    overflow-x: auto;
+    gap: 12px;
+  }
+  .shell > nav button {
+    flex: none;
+    white-space: nowrap;
+  }
+  #track-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .track-ticket summary {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .track-panel {
+    padding: 9px;
+  }
+  .track-toolbar {
+    gap: 4px;
+  }
+  .track-toolbar select {
+    max-width: 120px;
+  }
+  .track-actions button {
+    min-height: 32px;
+  }
+}

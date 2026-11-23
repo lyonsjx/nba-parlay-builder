@@ -11,13 +11,19 @@ def american_to_decimal(value: float) -> float:
     return 1 + (value / 100 if value > 0 else 100 / -value)
 
 
-def market_reference(market: Market) -> dict:
-    over, under = 1 / market.over_odds, 1 / market.under_odds
+def two_sided_reference(over_odds: float, under_odds: float) -> dict:
+    over, under = 1 / over_odds, 1 / under_odds
     total = over + under
     return {
         "overround": total - 1,
         "over": over / total,
         "under": under / total,
+    }
+
+
+def market_reference(market: Market) -> dict:
+    return {
+        **two_sided_reference(market.over_odds, market.under_odds),
         "method": "proportional normalization; an estimate, not a true probability",
         "conditional_on_no_push": market.line.is_integer() if isinstance(market.line, float) else True,
     }

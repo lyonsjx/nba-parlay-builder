@@ -10,6 +10,14 @@ from pathlib import Path
 from .domain import GameLog, Market, PairQuote, utc
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS tracked_tickets (
+ id TEXT PRIMARY KEY, recorded TEXT NOT NULL, placed TEXT NOT NULL, book TEXT NOT NULL,
+ stake REAL NOT NULL CHECK(stake>0), price REAL NOT NULL CHECK(price>1), legs TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ticket_updates (
+ ticket TEXT NOT NULL REFERENCES tracked_tickets(id), version INTEGER NOT NULL,
+ kind TEXT NOT NULL, recorded TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(ticket,version)
+);
 CREATE TABLE IF NOT EXISTS archived_fanduel_lines (
  game_id TEXT NOT NULL, team_id TEXT NOT NULL, player_id TEXT NOT NULL, stat TEXT NOT NULL,
  captured TEXT NOT NULL, starts_at TEXT NOT NULL, line REAL NOT NULL, over_american INTEGER NOT NULL,

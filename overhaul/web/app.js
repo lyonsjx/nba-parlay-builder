@@ -109,6 +109,7 @@ async function loadEvidence() {
   }
 }
 function showView(name) {
+  if (name === "tracker" && state) Tracker.open();
   if (name === "validation") loadEvidence();
   document.querySelectorAll(".view").forEach((view) => {
     view.hidden = view.id !== name;
@@ -122,6 +123,10 @@ function showView(name) {
   document.body.classList.toggle("examining-player", name === "research");
   if (name === "research" && state) PropView.open();
   else PropView.leave();
+  const url = new URL(location.href);
+  if (name === "tracker") url.searchParams.set("view","tracker");
+  else if (url.searchParams.get("view")==="tracker") url.searchParams.delete("view");
+  if (url.href!==location.href) history.replaceState(null,"",url);
   if (name === "screener" && state) Screener.open(state);
 }
 document

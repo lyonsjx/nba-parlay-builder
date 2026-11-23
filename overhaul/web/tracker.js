@@ -1,0 +1,381 @@
+"use strict";
+const Tracker = (() => {
+  const el = (id) => document.getElementById("track-" + id);
+  const statNames = {
+    points: "Points",
+    rebounds: "Rebounds",
+    assists: "Assists",
+    threes: "Threes",
+    points_rebounds: "Pts + Reb",
+    points_assists: "Pts + Ast",
+    rebounds_assists: "Reb + Ast",
+    points_rebounds_assists: "Pts + Reb + Ast",
+  };
+  const statusNames = {
+    open: "Open",
+    won: "Won",
+    lost: "Lost",
+    void: "Void",
+    push: "Push",
+    cashout: "Cashed out",
+    review: "Needs review",
+    excluded: "Excluded",
+  };
+  const bookName = (book) => (book === "fanduel" ? "FanDuel NJ" : book === "bet365" ? "bet365" : book);
+  const safe = (v) => escapeHtml(String(v ?? ""));
+  const sign = (v) => (v > 0 ? "+" : "");
+  const pct = (v) => (v == null ? "—" : sign(v) + (v * 100).toFixed(1) + "%");
+  const units = (v) => (v == null ? "—" : Number(v.toFixed(4)) + "u");
+  const odds = (v) => (v >= 2 ? "+" + Math.round((v - 1) * 100) : String(Math.round(-100 / (v - 1))));
+  const stamp = (v) =>
+    new Date(v).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const localInput = (d) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const legText = (l) => `${l.name} ${l.side} ${l.line} ${statNames[l.stat]}`;
+  const choice = (value, label) => `<option value="${safe(value)}">${safe(label)}</option>`;
+  const label = (name, html) => `<label>${name}${html}</label>`;
+  const numberInput = (name, extra = "") => `<input name="${name}" type="number" required ${extra}>`;
+  let data,
+    mode = "actual",
+    editing,
+    options = [],
+    loadNumber = 0,
+    optionNumber = 0;
+  function render() {
+    if (!data) return;
+    const s = data.summary;
+    const metric = (title, value, caption) =>
+      `<article><span>${title}</span><strong>${value}</strong><small>${caption}</small></article>`;
+    el("metrics").innerHTML =
+      metric("Net units", units(s.net), s.count + " tickets · " + s.won + "W / " + s.lost + "L") +
+      metric("Settled ROI", pct(s.roi), units(s.risked) + " settled risk") +
+      metric("Open stake", units(s.open_stake), "Open or under review") +
+      metric("Average fair CLV", pct(s.avg_clv), s.covered + " / " + s.eligible + " started singles");
+    const paper = mode === "paper",
+      filter = el("filter").value;
+    el("actual").setAttribute("aria-pressed", String(!paper));
+    el("paper").setAttribute("aria-pressed", String(paper));
+    el("filter").hidden = paper;
+    const rows = paper
+      ? data.paper.slice().reverse()
+      : data.tickets.filter((t) =>
+          filter === "settled" ? t.returned != null : filter ? t.status === filter : t.status !== "excluded",
+        );
+    el("list").innerHTML =
+      rows.map(ticketView).join("") ||
+      '<p class="track-empty">' +
+        (paper
+          ? "Saved paper picks will appear here."
+          : filter
+            ? "No tickets with this status."
+            : "Log your first ticket with the line, odds and stake from your receipt.") +
+        "</p>";
+    el("status").textContent = data.monitor.running
+      ? data.monitor.capture + " · " + data.monitor.finals
+      : data.monitor.capture === "Waiting for tracked games"
+        ? "Automatic capture is offline."
+        : data.monitor.capture;
+  }
+  function ticketView(t) {
+    const single = t.legs.length === 1,
+      value = single ? t.clv : t.raw_clv;
+    const clvText = single ? "Fair CLV" : "Raw ticket CLV";
+    const title = single
+      ? legText(t.legs[0])
+      : t.legs.length + "-leg parlay · " + [...new Set(t.legs.map((l) => l.name))].join(", ");
+    const detail = t.legs
+      .map((l) => {
+        const c = l.close;
+        const line = c
+          ? `Close ${c.line} (O ${odds(c.over)} / U ${odds(c.under)}) · line move ${sign(c.movement)}${c.movement} · ${safe(c.source)}${c.at ? " · " + stamp(c.at) : ""}`
+          : !t.started
+            ? "Awaiting tipoff"
+            : "No qualifying close";
+        return `<p><b>${safe(legText(l))}</b> · ${l.actual == null ? "" : "Result " + l.actual + " · "}${safe(statusNames[l.result])}<small class="track-muted">${line}</small></p>`;
+      })
+      .join("");
+    const raw =
+      t.raw_clv == null
+        ? ""
+        : `<p>Raw price CLV ${pct(t.raw_clv)}${t.combined_close ? " · combined close " + odds(t.combined_close) + " · " + safe(t.combined_source) : ""}</p>`;
+    const actions = t.id
+      ? `<div class="track-actions"><button data-settle="${safe(t.id)}">Update result</button>${t.started ? `<button data-close="${safe(t.id)}">Enter book close</button>` : ""}</div>`
+      : "";
+    return `<details class="track-ticket"><summary><span><strong>${safe(title)}</strong><small>${safe(bookName(t.book))} · ${stamp(t.placed)}</small></span>
+      <span>${odds(t.price)}<small>${t.id ? units(t.stake) + " staked" : "Paper pick"}</small></span><span>${t.id ? statusNames[t.status] : "Research"}<small>${t.returned != null ? units(t.returned - t.stake) + " net" : ""}</small></span>
+      <span>${pct(value)}<small>${clvText}</small></span></summary><div class="track-detail">${detail}${raw}
+      ${t.returned != null ? `<p>${units(t.returned)} returned · ${t.book_settled ? "Book result entered" : "Final box score"}</p>` : ""}${actions}</div></details>`;
+  }
+  async function open() {
+    el("new").disabled = state.data_kind !== "observed";
+    const token = ++loadNumber;
+    try {
+      const next = await request("/api/tracker");
+      if (token === loadNumber) {
+        data = next;
+        render();
+      }
+    } catch (e) {
+      if (token === loadNumber) el("status").textContent = e.message;
+    }
+  }
+  function show(title, button, html) {
+    el("dialog-title").textContent = title;
+    el("submit").textContent = button;
+    el("submit").disabled = false;
+    el("error").textContent = "";
+    el("fields").innerHTML = html;
+    el("dialog").showModal();
+  }
+  function addLeg(seed = {}) {
+    const block = document.createElement("fieldset");
+    block.className = "track-leg";
+    block.innerHTML =
+      "<legend>Prop</legend>" +
+      label("Player and game", '<select name="player" required></select>') +
+      '<div class="track-grid">' +
+      label(
+        "Market",
+        '<select name="stat">' +
+          Object.entries(statNames)
+            .map(([k, v]) => choice(k, v))
+            .join("") +
+          "</select>",
+      ) +
+      label(
+        "Side",
+        '<select name="side"><option value="over">Over</option><option value="under">Under</option></select>',
+      ) +
+      "</div>" +
+      '<div class="track-grid">' +
+      label("Line taken", numberInput("line", 'min="0" step="0.5"')) +
+      '<button type="button" data-remove>Remove leg</button></div>';
+    const player = block.querySelector("[name=player]");
+    player.replaceChildren(
+      new Option("Choose a player", ""),
+      ...options.map((p, i) => new Option(p.name + " · " + p.team + " · " + p.matchup, i)),
+    );
+    const market = seed.market;
+    if (market) {
+      const idx = options.findIndex(
+        (p) =>
+          p.game_id === market.game_id && p.team_id === market.team_id && p.player_id === market.player_id,
+      );
+      if (idx >= 0) player.value = String(idx);
+      block.querySelector("[name=stat]").value = market.stat;
+      block.querySelector("[name=line]").value = market.line;
+      block.querySelector("[name=side]").value = seed.side;
+    }
+    el("legs").append(block);
+    adjustLegButtons();
+  }
+  function adjustLegButtons() {
+    const rows = el("legs").children;
+    for (const b of el("legs").querySelectorAll("[data-remove]")) b.hidden = rows.length < 2;
+    el("add").disabled = !options.length || rows.length >= 25;
+    el("price-label").firstChild.textContent =
+      rows.length > 1 ? "Combined odds taken (American)" : "Odds taken (American)";
+  }
+  async function loadOptions(seeds = []) {
+    const token = ++optionNumber;
+    el("legs").replaceChildren();
+    el("submit").disabled = true;
+    el("add").disabled = true;
+    options = [];
+    try {
+      const result = await request("/api/tracker-options?day=" + encodeURIComponent(el("day").value));
+      if (token !== optionNumber || !el("dialog").open) return;
+      options = result;
+      for (const seed of seeds.length ? seeds : [{}]) addLeg(seed);
+      el("submit").disabled = !options.length;
+      el("error").textContent = options.length ? "" : "No NBA rosters saved for that slate date.";
+    } catch (e) {
+      if (token === optionNumber) el("error").textContent = e.message;
+    }
+  }
+  async function draft(seeds = [], price) {
+    if (state.data_kind !== "observed") return;
+    editing = { kind: "ticket", id: crypto.randomUUID() };
+    const now = new Date();
+    show(
+      "Log ticket",
+      "Save ticket",
+      '<div class="track-grid">' +
+        label("Slate date (ET)", '<input id="track-day" type="date" required>') +
+        label(
+          "Book",
+          '<select name="book"><option value="fanduel">FanDuel NJ</option><option value="bet365">bet365</option><option value="other">Other book / region</option></select>',
+        ) +
+        "</div>" +
+        '<label id="track-custom-book" hidden>Sportsbook and region<input name="customBook" maxlength="60" disabled required></label><div id="track-legs"></div><button type="button" id="track-add">Add leg</button><div class="track-grid">' +
+        '<label id="track-price-label">Odds taken (American)' +
+        numberInput("american", "step=1") +
+        "</label>" +
+        label("Stake (units)", numberInput("stake", 'min="0.0001" step="any"')) +
+        "</div>" +
+        label("Time taken (device local time)", '<input type="datetime-local" name="placed" required>'),
+    );
+    const form = el("form").elements;
+    el("day").value = state.slate_date;
+    form.book.value = seeds[0]?.market.book || "fanduel";
+    form.placed.value = localInput(now);
+    const decimal = seeds.length === 1 ? seeds[0].market[seeds[0].side + "_odds"] : price;
+    if (decimal) form.american.value = Number(odds(decimal));
+    if (seeds.length > 1) form.stake.value = "0.25";
+    const clearPrice = () => {
+      form.american.value = "";
+    };
+    form.book.onchange = () => {
+      clearPrice();
+      el("custom-book").hidden = form.customBook.disabled = form.book.value !== "other";
+    };
+    el("day").onchange = () => {
+      clearPrice();
+      loadOptions();
+    };
+    el("legs").onchange = clearPrice;
+    el("add").onclick = () => {
+      clearPrice();
+      addLeg();
+      if (el("legs").children.length === 2 && !form.stake.value) form.stake.value = "0.25";
+    };
+    el("legs").onclick = (e) => {
+      if (e.target.closest("[data-remove]")) {
+        clearPrice();
+        e.target.closest("fieldset").remove();
+        adjustLegButtons();
+      }
+    };
+    await loadOptions(seeds);
+  }
+  function modify(id, kind) {
+    const t = data.tickets.find((t) => t.id === id);
+    editing = { id, kind, version: t.version };
+    if (kind === "settlement") {
+      show(
+        "Update book result",
+        "Save result",
+        label(
+          "Book result",
+          '<select name="status">' +
+            Object.entries({
+              auto: "Use final box score",
+              won: "Won",
+              lost: "Lost",
+              push: "Push",
+              void: "Void / refunded",
+              cashout: "Cashed out",
+              excluded: "Exclude mistaken entry",
+            })
+              .map(([k, v]) => choice(k, v))
+              .join("") +
+            "</select>",
+        ) +
+          '<div id="track-return">' +
+          label("Total returned, including stake (units)", numberInput("returned", "min=0 step=any")) +
+          "</div>",
+      );
+      const f = el("form").elements;
+      f.status.value = t.book_settled ? t.status : "auto";
+      const adjust = () => {
+        const show = ["won", "cashout"].includes(f.status.value);
+        el("return").hidden = !show;
+        f.returned.disabled = !show;
+      };
+      if (t.returned != null) f.returned.value = t.returned;
+      f.status.onchange = adjust;
+      adjust();
+    } else {
+      const single = t.legs.length === 1;
+      show(
+        "Enter book close",
+        "Save closing quote",
+        "<p>" +
+          safe(single ? legText(t.legs[0]) : t.legs.map(legText).join(" + ")) +
+          "</p>" +
+          (single
+            ? label("Closing line", numberInput("line", "min=0 step=0.5")) +
+              '<div class="track-grid">' +
+              label("Closing over (American)", numberInput("over", "step=1")) +
+              label("Closing under (American)", numberInput("under", "step=1")) +
+              "</div>"
+            : label(
+                "Exact combined closing odds for these legs (American)",
+                numberInput("american", "step=1"),
+              )) +
+          (t.manual_close ? '<button type="button" id="track-clear">Remove entered close</button>' : ""),
+      );
+      const form = el("form").elements;
+      if (single) {
+        const c = t.legs[0].close;
+        form.line.value = c?.line ?? t.legs[0].line;
+        if (c) {
+          form.over.value = Number(odds(c.over));
+          form.under.value = Number(odds(c.under));
+        }
+      } else if (t.combined_close) form.american.value = Number(odds(t.combined_close));
+      if (el("clear")) el("clear").onclick = () => save({ clear: true });
+    }
+  }
+  async function save(fields) {
+    el("submit").disabled = true;
+    try {
+      await post(editing.kind === "ticket" ? "/api/tracker" : "/api/tracker-update", {
+        ...editing,
+        ...fields,
+      });
+      el("dialog").close();
+      mode = "actual";
+      el("filter").value = "";
+      if (document.getElementById("tracker").hidden) showView("tracker");
+      else await open();
+    } catch (e) {
+      el("error").textContent = e.message;
+      el("submit").disabled = false;
+    }
+  }
+  el("form").onsubmit = (e) => {
+    e.preventDefault();
+    const form = el("form").elements;
+    if (editing.kind === "ticket") {
+      const legs = [...el("legs").children].map((block) => {
+        const val = (name) => block.querySelector('[name="' + name + '"]').value,
+          p = options[Number(val("player"))];
+        return {
+          game_id: p.game_id,
+          team_id: p.team_id,
+          player_id: p.player_id,
+          stat: val("stat"),
+          side: val("side"),
+          line: Number(val("line")),
+        };
+      });
+      save({
+        book: form.book.value === "other" ? form.customBook.value : form.book.value,
+        stake: Number(form.stake.value),
+        american: Number(form.american.value),
+        placed: new Date(form.placed.value).toISOString(),
+        legs,
+      });
+    } else save(Object.fromEntries(new FormData(el("form"))));
+  };
+  el("dialog").addEventListener("close", () => {
+    optionNumber++;
+  });
+  el("cancel").onclick = () => el("dialog").close();
+  el("new").onclick = () => draft();
+  el("reload").onclick = open;
+  el("filter").onchange = render;
+  el("actual").onclick = () => {
+    mode = "actual";
+    render();
+  };
+  el("paper").onclick = () => {
+    mode = "paper";
+    render();
+  };
+  el("list").onclick = (e) => {
+    const s = e.target.closest("[data-settle],[data-close]");
+    if (s) modify(s.dataset.settle || s.dataset.close, s.dataset.settle ? "settlement" : "close");
+  };
+  return { open, draft };
+})();

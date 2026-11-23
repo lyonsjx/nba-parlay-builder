@@ -889,7 +889,7 @@ const PropView = (() => {
       prefs.set(playerKey(p) + "/" + stat, valid ? { source: "custom", line: ref, side } : { side });
     }
     if (p) choose(p, stat, {browseSlate:true});
-    else showView("screener");
+    else showView(params.get("view")==="tracker" ? "tracker" : "screener");
   }
   function editLine() {
     if (!player) return;
@@ -902,11 +902,21 @@ const PropView = (() => {
     get("pv-source").value = s.market?.id || "custom";
     get("pv-side").value = s.side;
     get("pv-custom").value = preference().line ?? "";
-    get("pv-custom").disabled = get("pv-custom-label").hidden = get("pv-source").value !== "custom";
+    updateLineFields();
     get("pv-line-dialog").showModal();
   }
-  get("pv-source").onchange = () => {
+  function updateLineFields() {
+    const market = offers(player).find(m => m.id === get("pv-source").value);
     get("pv-custom").disabled = get("pv-custom-label").hidden = get("pv-source").value !== "custom";
+    get("pv-log-ticket").hidden = state.data_kind !== "observed" || player.pregame_closed || !market || !["fanduel","bet365"].includes(market.book);
+  }
+  get("pv-source").onchange = updateLineFields;
+  get("pv-log-ticket").onclick = () => {
+    const market = offers(player).find(m => m.id===get("pv-source").value);
+    if (market) {
+      get("pv-line-dialog").close();
+      Tracker.draft([{market,side:get("pv-side").value}]);
+    }
   };
   get("pv-cancel").onclick = () => get("pv-line-dialog").close();
   get("pv-line-form").onsubmit = (e) => {

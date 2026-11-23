@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 from time import monotonic
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
@@ -71,7 +71,30 @@ def handler_for(store: Store, book=None, *, served_origin=None):
     screen_locks = {path: Lock() for path in ("/api/screener", "/api/screener-model")}
     screen_cache = {}
 
+    def capture(*, manual=False):
+        nonlocal next_feed_request
+        if not feed_lock.acquire(blocking=False):
+            if manual:
+                raise ValueError("FanDuel refresh is already running")
+            return None
+        try:
+            if monotonic() < next_feed_request:
+                if manual:
+                    raise ValueError("FanDuel was just checked. Try again in a minute.")
+                return None
+            if not fanline_key() or store.status()["data_kind"] != "observed":
+                raise ValueError("FanDuel refresh requires a configured observed workspace")
+            next_feed_request = monotonic() + 60
+            return sync_fanline(store)
+        finally:
+            feed_lock.release()
+
+    from .ticket_watch import TicketWatch
+    watcher = TicketWatch(store,capture)
+
     class Handler(BaseHTTPRequestHandler):
+        ticket_watch = watcher
+
         def application(self):
             return Application(store, datetime.now(UTC).isoformat())
 
@@ -96,6 +119,18 @@ def handler_for(store: Store, book=None, *, served_origin=None):
 
         def do_GET(self):
             path = urlsplit(self.path).path
+            if path in ("/api/tracker", "/api/tracker-options"):
+                from . import tracker
+                try:
+                    now = datetime.now(UTC)
+                    if path == "/api/tracker":
+                        self.respond(dict(tracker.report(store,now), monitor=watcher.status()),compress=True)
+                    else:
+                        day = parse_qs(urlsplit(self.path).query).get("day", [""])[0]
+                        self.respond(tracker.options(store,day,now),compress=True)
+                except (TypeError,ValueError) as error:
+                    self.respond({"error":str(error)},400)
+                return
             if path in ("/api/screener", "/api/screener-model"):
                 from .screener import slate_history
 
@@ -142,6 +177,8 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 return
             paths = {
                 "/": ("index.html", "text/html"),
+                "/tracker.js": ("tracker.js", "text/javascript"),
+                "/tracker.css": ("tracker.css", "text/css"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/player.js": ("player.js", "text/javascript"),
                 "/screener.js": ("screener.js", "text/javascript"),
@@ -170,9 +207,8 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             self.wfile.write(data)
 
         def do_POST(self):
-            nonlocal next_feed_request
             path = urlsplit(self.path).path
-            if path not in ("/api/research", "/api/price", "/api/paper-card", "/api/refresh", "/api/refresh-fanduel"):
+            if path not in ("/api/research", "/api/price", "/api/paper-card", "/api/refresh", "/api/refresh-fanduel", "/api/tracker", "/api/tracker-update"):
                 self.respond({"error": "Not found"}, 404)
                 return
             origin = self.headers.get("Origin")
@@ -197,20 +233,17 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 if path == "/api/refresh":
                     self.respond(refresh.start(), 202)
                 elif path == "/api/refresh-fanduel":
-                    if not feed_lock.acquire(blocking=False):
-                        self.respond({"error": "FanDuel refresh is already running"}, 409)
-                        return
                     try:
-                        if not fanline_key() or store.status()["data_kind"] != "observed":
-                            raise ValueError("FanDuel refresh requires a configured observed workspace")
-                        if monotonic() < next_feed_request:
-                            self.respond({"error": "FanDuel was just checked. Try again in a minute."}, 429)
-                            return
-                        next_feed_request = monotonic() + 60
-                        result = sync_fanline(store)
-                    finally:
-                        feed_lock.release()
-                    self.respond(result)
+                        self.respond(capture(manual=True))
+                    except ValueError as error:
+                        msg = str(error)
+                        self.respond({"error": msg}, 429 if "just checked" in msg else 409 if "already running" in msg else 400)
+                elif path in ("/api/tracker", "/api/tracker-update"):
+                    from . import tracker
+                    if store.status()["data_kind"] != "observed":
+                        raise ValueError("Log tickets in an observed workspace")
+                    action = tracker.record if path == "/api/tracker" else tracker.update
+                    self.respond(action(store,payload,app.as_of))
                 elif path == "/api/price":
                     from .entry import record
 
@@ -388,11 +421,15 @@ def main():
             handler_for(store, args.odds_book, served_origin=args.tailscale_origin),
         )
         print(f"Local preview: http://127.0.0.1:{args.port}", flush=True)
+        watcher = server.RequestHandlerClass.ticket_watch
+        if not args.demo:
+            watcher.start()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            watcher.stop()
             server.server_close()
     finally:
         if temporary:

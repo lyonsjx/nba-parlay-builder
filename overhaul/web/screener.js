@@ -174,7 +174,7 @@ const Screener = (() => {
     const ranked = (value, rank) => (value == null ? "—" : `${metric(value)} <small>#${rank}</small>`);
     return `<tr>
       <td><button class="screen-player" data-index="${index}">${avatar}<span>${safe(p.name)}<small>${safe(details)}</small></span></button></td>
-      <td><b>${safe(m?.line ?? "—")}</b> ${stats[r.stat]}</td><td>${odds}</td>
+      <td><b>${safe(m?.line ?? "—")}</b> ${stats[r.stat]}</td><td>${odds} ${m ? `<button class="track-plus" data-log="${index}" aria-label="Log ${safe(p.name)} ${side} ${stats[r.stat]}">+</button>` : ""}</td>
       <td>${chart}</td><td>${result(r.hits)}</td><td>${metric(r.avg)}</td><td>${sideLabel}</td>
       <td>${percent(price?.p)}</td><td class="${r.ev > 0 ? "screen-plus" : ""}">${percent(r.ev)}</td>
       <td><span class="screen-fit screen-fit-${r.matchup.toLowerCase()}">${safe(r.matchup)}</span></td><td>${result(r.h2h)}</td>
@@ -213,7 +213,8 @@ const Screener = (() => {
             <b>${leg(p)} · ${american(p.decimal_odds)}</b>
             <span>${percent(p.win_probability)} model win · ${percent(p.expected_return_per_unit)} EV · ${p.evidence.games} games</span>
             <span>Projected ${metric(p.evidence.mean?.[p.market.stat])} ${stats[p.market.stat]} in ${metric(p.evidence.projected_minutes, 0)} minutes</span>
-            <small>${text}</small></article>`;
+            <small>${text}</small><div class="track-shortcuts"><button data-single="${safe(p.market.id)}">Log single</button>
+            ${second && currentScore(second.m) ? `<button data-pair="${safe(p.market.id)}">Log pair</button>` : ""}</div></article>`;
         })
         .join("") ||
       (Object.keys(model.scores).length
@@ -334,6 +335,12 @@ const Screener = (() => {
     render();
   };
   el("rows").onclick = (e) => {
+    const log = e.target.closest("[data-log]");
+    if (log) {
+      const row = filtered[Number(log.dataset.log)];
+      Tracker.draft([{market: row.m, side:row.side}]);
+      return;
+    }
     const b = e.target.closest("[data-index]");
     if (b) {
       const r = filtered[Number(b.dataset.index)];
@@ -341,6 +348,17 @@ const Screener = (() => {
     }
   };
   el("picks").onclick = (e) => {
+    const log = e.target.closest("[data-single],[data-pair]");
+    if (log) {
+      const pick = model.singles.find(p => p.market.id === (log.dataset.single || log.dataset.pair));
+      if (log.dataset.single) Tracker.draft([pick]);
+      else {
+        const slice = model.slices.find(s=>s.anchor.key===pick.key && Date.parse(s.quote.expires_at)>Date.now());
+        const partner = slice || pick.research_partner;
+        if (partner) Tracker.draft([pick,partner.secondary],slice?.decimal_odds);
+      }
+      return;
+    }
     const b = e.target.closest("[data-pick]");
     if (b) {
       const r = records.find((r) => r.m?.id === b.dataset.pick);

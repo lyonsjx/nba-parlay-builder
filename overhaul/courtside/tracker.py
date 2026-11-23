@@ -1,0 +1,480 @@
+"""Personal unit ledger and same-contract closing benchmarks for logged and paper tickets."""
+
+import json
+from collections import defaultdict
+from contextlib import closing
+from datetime import date, timedelta
+from uuid import UUID
+
+from .bookfeeds import SOURCE as FANLINE_SOURCE
+from .domain import COMBOS, STATS, finite, utc
+from .entry import american
+from .odds import TORONTO
+from .pricing import two_sided_reference
+
+CLOSE_WINDOW = timedelta(minutes=5)
+FIELDS = ("game_id", "team_id", "player_id", "stat", "line", "side")
+
+
+def options(store, day, now):
+    selected = date.fromisoformat(day)
+    result = []
+    for _, _, game in store.nba_snapshots(now):
+        if utc(game["startsAt"]).astimezone(TORONTO).date() != selected:
+            continue
+        for side in ("away", "home"):
+            team = game[side]
+            for pid, name in game["rosters"].get(team["id"], {}).items():
+                result.append(
+                    {
+                        "game_id": game["id"],
+                        "team_id": team["id"],
+                        "player_id": pid,
+                        "name": name,
+                        "team": team["abbreviation"],
+                        "starts_at": game["startsAt"],
+                        "matchup": game["away"]["abbreviation"]
+                        + " @ "
+                        + game["home"]["abbreviation"],
+                    }
+                )
+    return sorted(result, key=lambda p: (p["starts_at"], p["name"]))
+
+
+def line_value(raw):
+    value = finite(raw, "prop line")
+    if isinstance(raw, bool) or not (2 * value).is_integer():
+        raise ValueError("Enter a whole or half-unit prop line")
+    return value
+
+
+def record(store, payload, now):
+    ticket_id = str(UUID(str(payload["id"])))
+    placed = utc(str(payload["placed"]))
+    if placed > utc(now):
+        raise ValueError("The time taken cannot be in the future")
+    book = (
+        payload["book"].strip().casefold() if isinstance(payload["book"], str) else ""
+    )
+    if not (1 <= len(book) <= 60) or not book.isprintable():
+        raise ValueError("Enter the sportsbook name and region")
+    stake = finite(payload["stake"], "stake")
+    if stake <= 0 or isinstance(payload["stake"], bool):
+        raise ValueError("Stake must be positive")
+    price = american(payload["american"])
+    finite(stake * price, "total units returned")
+    submitted = payload["legs"]
+    if not isinstance(submitted, list) or not 1 <= len(submitted) <= 25:
+        raise ValueError("Choose 1–25 ticket legs")
+    legs, seen = [], set()
+    for item in submitted:
+        leg = {k: item[k] for k in FIELDS}
+        leg["line"] = line_value(leg["line"])
+        if leg["side"] not in ("over", "under") or leg["stat"] not in (*STATS, *COMBOS):
+            raise ValueError("Choose a supported stat and side")
+        game, _, _, _ = store.latest_nba_game(leg["game_id"])
+        name = game["rosters"].get(leg["team_id"], {}).get(leg["player_id"])
+        if not name or placed >= utc(game["startsAt"]):
+            raise ValueError(
+                "Check the player and enter the pregame time on your ticket"
+            )
+        key = (game["id"], leg["player_id"], leg["stat"])
+        if key in seen:
+            raise ValueError("A ticket cannot repeat the same player market")
+        seen.add(key)
+        legs.append(dict(leg, name=name, starts_at=game["startsAt"]))
+    with closing(store.connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        old = db.execute(
+            "SELECT placed,book,stake,price,legs FROM tracked_tickets WHERE id=?",
+            (ticket_id,),
+        ).fetchone()
+        if old:
+            original = json.loads(old[4])
+            if old[:4] != (placed.isoformat(), book, stake, price) or [
+                {k: l[k] for k in FIELDS} for l in original
+            ] != [{k: l[k] for k in FIELDS} for l in legs]:
+                raise ValueError("This entry was already saved with different terms")
+        else:
+            db.execute(
+                "INSERT INTO tracked_tickets VALUES (?,?,?,?,?,?,?)",
+                (
+                    ticket_id,
+                    utc(now).isoformat(),
+                    placed.isoformat(),
+                    book,
+                    stake,
+                    price,
+                    json.dumps(legs),
+                ),
+            )
+    return {"id": ticket_id}
+
+
+def update(store, data, now):
+    with closing(store.connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            "SELECT stake,legs FROM tracked_tickets WHERE id=?", (data["id"],)
+        ).fetchone()
+        if not row:
+            raise ValueError("Unknown ticket")
+        version = db.execute(
+            "SELECT coalesce(max(version),0) FROM ticket_updates WHERE ticket=?",
+            (data["id"],),
+        ).fetchone()[0]
+        if type(data.get("version")) is not int or data["version"] < 0:
+            raise ValueError("Invalid ticket version")
+        kind = data["kind"]
+        if kind == "settlement":
+            outcome = data["status"]
+            if outcome not in (
+                "auto",
+                "won",
+                "lost",
+                "push",
+                "void",
+                "cashout",
+                "excluded",
+            ):
+                raise ValueError("Unknown settlement")
+            returned = None
+            if outcome in ("push", "void"):
+                returned = row[0]
+            elif outcome == "lost":
+                returned = 0
+            elif outcome in ("won", "cashout"):
+                returned = finite(data["returned"], "total units returned")
+                if outcome == "won" and returned <= row[0]:
+                    raise ValueError(
+                        "A winning return must include the stake and winnings"
+                    )
+            value = {"status": outcome, "returned": returned}
+        elif kind == "close":
+            legs = json.loads(row[1])
+            tips = [
+                utc(
+                    json.loads(
+                        db.execute(
+                            "SELECT context FROM nba_games WHERE id=? ORDER BY received DESC LIMIT 1",
+                            (l["game_id"],),
+                        ).fetchone()[0]
+                    )["startsAt"]
+                )
+                for l in legs
+            ]
+            if utc(now) < min(tips):
+                raise ValueError(
+                    "Enter the book’s closing price after the ticket starts"
+                )
+            if data.get("clear") is True:
+                value = None
+            elif len(legs) == 1:
+                value = {
+                    "line": line_value(data["line"]),
+                    "over": american(data["over"]),
+                    "under": american(data["under"]),
+                }
+            else:
+                value = {"combined": american(data["american"])}
+        else:
+            raise ValueError("Unknown ticket update")
+        raw = json.dumps(value, sort_keys=True)
+        if data["version"] != version:
+            previous = db.execute(
+                "SELECT kind,payload FROM ticket_updates WHERE ticket=? AND version=?",
+                (data["id"], version),
+            ).fetchone()
+            if data["version"] + 1 == version and previous == (kind, raw):
+                return {"version": version}
+            raise ValueError(
+                "Ticket changed on another device. Reload the tracker and try again"
+            )
+        db.execute(
+            "INSERT INTO ticket_updates VALUES (?,?,?,?,?)",
+            (data["id"], version + 1, kind, utc(now).isoformat(), raw),
+        )
+        return {"version": version + 1}
+
+
+def paper_tickets(store, now):
+    for card in store.paper_forecasts(now):
+        for pick in [*card["singles"], *card["slices"]]:
+            entries = (
+                [pick["anchor"], pick["secondary"]] if "secondary" in pick else [pick]
+            )
+            legs = [
+                dict(e["market"], name=e["market"]["player_name"], side=e["side"])
+                for e in entries
+            ]
+            yield {
+                "placed": card["as_of"],
+                "book": legs[0]["book"],
+                "price": pick["decimal_odds"],
+                "legs": legs,
+            }
+
+
+def watched_games(store, now):
+    """Only games belonging to logged tickets or explicitly saved paper cards trigger captures."""
+    with closing(store.connect()) as db:
+        rows = db.execute("""SELECT book,legs FROM tracked_tickets t WHERE 1=1
+            AND coalesce((SELECT json_extract(payload,'$.status') FROM ticket_updates
+            WHERE ticket=t.id AND kind='settlement' ORDER BY version DESC LIMIT 1),'auto') != 'excluded'""")
+        books = defaultdict(set)
+        for book, raw in rows:
+            for leg in json.loads(raw):
+                books[leg["game_id"]].add(book)
+        for ticket in paper_tickets(store, now):
+            for leg in ticket["legs"]:
+                books[leg["game_id"]].add(ticket["book"])
+        result = []
+        for gid in books:
+            row = db.execute(
+                "SELECT context,received FROM nba_games WHERE id=? ORDER BY received DESC LIMIT 1",
+                (gid,),
+            ).fetchone()
+            if row:
+                game = json.loads(row[0])
+                if game["status"] != 3:
+                    result.append((game, row[1], books[gid]))
+        return result
+
+
+def benchmark(leg, entry, closing):
+    movement = (closing["line"] - leg["line"]) * (1 if leg["side"] == "over" else -1)
+    result = {**closing, "movement": movement}
+    if movement == 0 and entry is not None:
+        side = leg["side"]
+        fair = two_sided_reference(closing["over"], closing["under"])[side]
+        result.update(raw=entry / closing[side] - 1, fair=entry * fair - 1)
+    return result
+
+
+class GameEvidence:
+    def __init__(self, db, gid, now):
+        row = db.execute(
+            "SELECT context,logs FROM nba_games WHERE id=? AND received<=? ORDER BY received DESC LIMIT 1",
+            (gid, now.isoformat()),
+        ).fetchone()
+        self.game, logs = (json.loads(v) for v in row) if row else ({}, [])
+        self.logs = {(r["team_id"], r["player_id"]): r for r in logs}
+        self.tip = utc(self.game["startsAt"]) if row else None
+        self.boards = {}
+        if not self.tip or now < self.tip:
+            return
+        # A later empty board withdraws all earlier prices, including same-line offers.
+        latest = db.execute(
+            """SELECT b.book,b.received,b.payload FROM boards b JOIN (
+            SELECT game_id,book,max(received) received FROM boards WHERE game_id=?
+            AND received>=? AND received<? GROUP BY game_id,book) USING(game_id,book,received)""",
+            (gid, (self.tip - CLOSE_WINDOW).isoformat(), self.tip.isoformat()),
+        )
+        for book, received, raw in latest:
+            self.boards[book] = (
+                received,
+                {
+                    (m["team_id"], m["player_id"], m["stat"]): m
+                    for m in json.loads(raw)
+                    if (book != "fanduel" or m["source"] == FANLINE_SOURCE)
+                    and m["book"] == book
+                    and m["game_id"] == gid
+                    and utc(m["starts_at"]) == self.tip
+                    and utc(m["observed_at"]) <= utc(received)
+                    and utc(received) - utc(m["observed_at"]) <= timedelta(minutes=15)
+                },
+            )
+
+    def closing(self, leg, book, placed):
+        received, offers = self.boards.get(book, (None, {}))
+        m = offers.get((leg["team_id"], leg["player_id"], leg["stat"]))
+        if m and utc(received) >= utc(placed):
+            return {
+                "line": m["line"],
+                "over": m["over_odds"],
+                "under": m["under_odds"],
+                "at": received,
+                "updated": m["observed_at"],
+                "source": m["source"],
+            }
+
+    def grade(self, leg):
+        if self.game.get("status") != 3:
+            return "open", None
+        pid = leg["player_id"]
+        row = self.logs.get((leg["team_id"], pid))
+        if not row:
+            confirmed_out = pid in self.game["inactive"] or any(
+                r.get("teammate_status", {}).get(pid) in ("out", "dnp")
+                for r in self.logs.values()
+            )
+            return ("void" if confirmed_out else "review"), None
+        values = dict(
+            row,
+            points=2 * row["two_made"] + 3 * row["three_made"] + row["ft_made"],
+            threes=row["three_made"],
+        )
+        actual = sum(values[stat] for stat in COMBOS.get(leg["stat"], (leg["stat"],)))
+        if pid in row.get("early_exit_ids", []):
+            return "review", actual
+        if actual == leg["line"]:
+            return "push", actual
+        return (
+            "won" if (actual > leg["line"]) == (leg["side"] == "over") else "lost"
+        ), actual
+
+
+def exact_pair_closes(store, now):
+    """Only saved quotes on the identical book, contracts and sides can price the whole ticket."""
+    quotes = defaultdict(list)
+    for quote in store.load("quotes", now):
+        try:
+            keys = [json.loads(key) for key in quote.leg_keys]
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if len(keys) != 2 or any(
+            not isinstance(key, list)
+            or len(key) != 7
+            or key[3] != quote.book
+            or not all(isinstance(key[i], str) for i in (0, 1, 2, 3, 4, 6))
+            or not isinstance(key[5], (int, float))
+            for key in keys
+        ):
+            continue
+        contracts = tuple(
+            sorted(
+                (game, pid, stat, line, side)
+                for _, game, pid, _, stat, line, side in keys
+            )
+        )
+        quotes[quote.book, contracts].append(quote)
+    return quotes
+
+
+def auto_result(results, stake, price):
+    if "review" in results:
+        return "review", None
+    if "lost" in results:
+        return "lost", 0
+    if "open" in results:
+        return "open", None
+    if all(r == "won" for r in results):
+        return "won", stake * price
+    if "won" in results:
+        return "review", None  # remaining-leg payout depends on the book
+    return ("void" if all(r == "void" for r in results) else "push"), stake
+
+
+def report(store, as_of):
+    now = utc(as_of)
+    paper = list(paper_tickets(store, now))
+    pairs = exact_pair_closes(store, now)
+    with closing(store.connect()) as db:
+        db.execute("BEGIN")
+        updates = defaultdict(dict)
+        for tid, version, kind, raw in db.execute(
+            "SELECT ticket,version,kind,payload FROM ticket_updates WHERE recorded<=? ORDER BY version",
+            (now.isoformat(),),
+        ):
+            updates[tid].update({kind: json.loads(raw), "version": version})
+        tickets = [
+            {
+                "id": i,
+                "placed": p,
+                "book": b,
+                "stake": s,
+                "price": o,
+                "legs": json.loads(l),
+                "version": updates[i].get("version", 0),
+            }
+            for i, p, b, s, o, l in db.execute(
+                "SELECT id,placed,book,stake,price,legs FROM tracked_tickets WHERE recorded<=? ORDER BY placed DESC, id",
+                (now.isoformat(),),
+            )
+        ]
+        games = {}
+        for ticket in [*tickets, *paper]:
+            legs = ticket["legs"]
+            settings = updates.get(ticket.get("id"), {})
+            manual = settings.get("close")
+            for leg in legs:
+                gid = leg["game_id"]
+                if gid not in games:
+                    games[gid] = GameEvidence(db, gid, now)
+                game = games[gid]
+                leg["result"], leg["actual"] = game.grade(leg)
+                snapshot = game.closing(leg, ticket["book"], ticket["placed"])
+                if len(legs) == 1 and manual and game.tip and now >= game.tip:
+                    snapshot = dict(manual, source="Book close entered by user")
+                leg["close"] = (
+                    benchmark(
+                        leg, ticket["price"] if len(legs) == 1 else None, snapshot
+                    )
+                    if snapshot
+                    else None
+                )
+            tip = min(games[l["game_id"]].tip or utc(l["starts_at"]) for l in legs)
+            ticket["started"] = now >= tip
+            ticket["clv"] = (
+                (legs[0]["close"] or {}).get("fair") if len(legs) == 1 else None
+            )
+            ticket["raw_clv"] = (
+                (legs[0]["close"] or {}).get("raw") if len(legs) == 1 else None
+            )
+            if len(legs) > 1 and ticket["started"]:
+                contracts = tuple(
+                    sorted(
+                        (l["game_id"], l["player_id"], l["stat"], l["line"], l["side"])
+                        for l in legs
+                    )
+                )
+                matches = [
+                    q
+                    for q in pairs.get((ticket["book"], contracts), [])
+                    if max(utc(ticket["placed"]), tip - CLOSE_WINDOW)
+                    <= utc(q.observed_at)
+                    < tip
+                    <= utc(q.expires_at)
+                ]
+                close = max(matches, key=lambda q: utc(q.observed_at), default=None)
+                if manual or close:
+                    combined = manual["combined"] if manual else close.decimal_odds
+                    ticket.update(
+                        raw_clv=ticket["price"] / combined - 1,
+                        combined_close=combined,
+                        combined_source="Book close entered by user"
+                        if manual
+                        else close.source,
+                    )
+            ticket["manual_close"] = bool(manual)
+            if "stake" in ticket:
+                s = settings.get("settlement", {})
+                if s and s["status"] != "auto":
+                    ticket["status"], ticket["returned"] = s["status"], s["returned"]
+                    ticket["book_settled"] = True
+                else:
+                    ticket["status"], ticket["returned"] = auto_result(
+                        [l["result"] for l in legs], ticket["stake"], ticket["price"]
+                    )
+    included = [t for t in tickets if t["status"] != "excluded"]
+    settled = [t for t in included if t["returned"] is not None]
+    risked = sum(t["stake"] for t in settled if t["status"] != "void")
+    net = sum(t["returned"] - t["stake"] for t in settled)
+    eligible = [t for t in included if t["started"] and len(t["legs"]) == 1]
+    covered = [t["clv"] for t in eligible if t["clv"] is not None]
+    return {
+        "tickets": tickets,
+        "paper": paper,
+        "summary": {
+            "count": len(included),
+            "won": sum(t["status"] == "won" for t in settled),
+            "lost": sum(t["status"] == "lost" for t in settled),
+            "net": net,
+            "risked": risked,
+            "open_stake": sum(t["stake"] for t in included if t["returned"] is None),
+            "roi": net / risked if risked else None,
+            "avg_clv": sum(covered) / len(covered) if covered else None,
+            "covered": len(covered),
+            "eligible": len(eligible),
+        },
+    }
