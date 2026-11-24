@@ -915,7 +915,7 @@ const PropView = (() => {
     const market = offers(player).find(m => m.id===get("pv-source").value);
     if (market) {
       get("pv-line-dialog").close();
-      Tracker.draft([{market,side:get("pv-side").value}]);
+      Tracker.draft([{market,side:get("pv-side").value,entry:"player",scenarioOut:[...outs]}]);
     }
   };
   get("pv-cancel").onclick = () => get("pv-line-dialog").close();

@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS tracked_tickets (
  id TEXT PRIMARY KEY, recorded TEXT NOT NULL, placed TEXT NOT NULL, book TEXT NOT NULL,
  stake REAL NOT NULL CHECK(stake>0), price REAL NOT NULL CHECK(price>1), legs TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ticket_reads (
+ ticket TEXT PRIMARY KEY REFERENCES tracked_tickets(id), payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ticket_updates (
  ticket TEXT NOT NULL REFERENCES tracked_tickets(id), version INTEGER NOT NULL,
  kind TEXT NOT NULL, recorded TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(ticket,version)

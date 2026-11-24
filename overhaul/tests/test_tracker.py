@@ -89,6 +89,57 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(out["summary"]["covered"], 1)
         self.assertFalse(out["paper"])
 
+    def test_ticket_freezes_exact_combo_and_pair_reads_without_notes(self):
+        history = [log(i) for i in (1, 2, 3)]
+        history.append(log(4, available_at=FINAL, minutes=1, assists=40))
+        self.store.import_bundle({"schema_version": 1, "logs": [asdict(row) for row in history]})
+        legs = [dict(self.leg, stat="points_rebounds", line=30.5, tag="matchup"),
+                dict(self.leg, stat="threes", line=1.5, side="under")]
+        ticket = dict(self.ticket, legs=legs)
+        record(self.store, ticket, NOW)
+        t = report(self.store, NOW)["tickets"][0]
+        first, second = t["decision"]["legs"]
+        self.assertEqual((first["source"], first["games"], first["minutes"]), ("model", 3, 30))
+        self.assertGreater(first["mean"], second["mean"])
+        self.assertEqual(t["legs"][0]["tag"], "matchup")
+        self.assertNotIn("tag", t["legs"][1])
+        self.assertAlmostEqual(t["decision"]["pair"]["independent"], first["win"] * second["win"])
+        self.assertAlmostEqual(t["decision"]["pair"]["break_even"], 1 / 2.1)
+        record(self.store, ticket, FINAL)
+        self.assertEqual(t["decision"], report(self.store, FINAL)["tickets"][0]["decision"])
+        with self.assertRaises(ValueError):
+            record(self.store, dict(ticket, legs=[dict(legs[0], tag="price"), legs[1]]), FINAL)
+
+    def test_late_log_uses_only_matching_forecast_known_at_placement(self):
+        market_at_bet = asdict(market(book="fanduel"))
+        paper = dict(as_of=NOW, model_version="fixture", slices=[], singles=[dict(
+            market=market_at_bet, side="over", decimal_odds=2, win_probability=.55, push_probability=0,
+        )])
+        self.store.record_forecast("paper:before", NOW, paper)
+        self.store.record_forecast("paper:later", CLOSE, dict(paper, as_of=CLOSE))
+        self.final()
+        for book, side, line, expected in [
+            ("fanduel","over",20.5,"saved_paper"), ("bet365","over",20.5,"unavailable"),
+            ("fanduel","under",20.5,"unavailable"), ("fanduel","over",21.5,"unavailable"),
+        ]:
+            ticket = dict(self.ticket, id=str(uuid4()), book=book, legs=[dict(self.leg, side=side, line=line)])
+            record(self.store, ticket, FINAL)
+            t = next(t for t in report(self.store, FINAL)["tickets"] if t["id"] == ticket["id"])
+            read = t["decision"]["legs"][0]
+            self.assertEqual(read["source"], expected)
+            if expected == "saved_paper":
+                self.assertEqual(read["as_of"], NOW)
+                self.assertAlmostEqual(read["expected_net_per_unit"], .55 * 2.1 - 1)
+
+    def test_optional_evidence_gap_keeps_ticket_and_personal_tag(self):
+        ticket = dict(self.ticket, legs=[dict(self.leg, tag="personal")])
+        with patch("courtside.tracker.ticket_read", side_effect=ValueError("incomplete archived data")):
+            with self.assertLogs("courtside.tracker", level="WARNING"):
+                record(self.store, ticket, NOW)
+        t = report(self.store, NOW)["tickets"][0]
+        self.assertEqual(t["decision"]["legs"][0]["source"], "unavailable")
+        self.assertEqual(t["legs"][0]["tag"], "personal")
+
     def test_moved_line_signs_wrong_side_and_last_withdrawal(self):
         a = dict(self.ticket, legs=[dict(self.leg, line=19.5)])
         record(self.store, a, NOW)

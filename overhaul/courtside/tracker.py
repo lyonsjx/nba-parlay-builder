@@ -1,12 +1,14 @@
 """Personal unit ledger and same-contract closing benchmarks for logged and paper tickets."""
 
 import json
+import logging
 from collections import defaultdict
 from contextlib import closing
 from datetime import date, timedelta
 from uuid import UUID
 
 from .bookfeeds import SOURCE as FANLINE_SOURCE
+from .decision import ticket_read
 from .domain import COMBOS, STATS, finite, utc
 from .entry import american
 from .odds import TORONTO
@@ -14,6 +16,7 @@ from .pricing import two_sided_reference
 
 CLOSE_WINDOW = timedelta(minutes=5)
 FIELDS = ("game_id", "team_id", "player_id", "stat", "line", "side")
+READ_TAGS = ("matchup", "minutes", "absence", "price", "personal")
 
 
 def options(store, day, now):
@@ -82,8 +85,29 @@ def record(store, payload, now):
         if key in seen:
             raise ValueError("A ticket cannot repeat the same player market")
         seen.add(key)
+        if item.get("tag"):
+            if item["tag"] not in READ_TAGS:
+                raise ValueError("Choose a listed reason tag")
+            leg["tag"] = item["tag"]
+        if item.get("entry") in ("shortlist", "screener", "player"):
+            leg["entry"] = item["entry"]
+        if "scenario_out" in item:
+            outs = item["scenario_out"]
+            if (not isinstance(outs, list) or not all(isinstance(p,str) and p != leg["player_id"]
+                and p in game["rosters"][leg["team_id"]] for p in outs)):
+                raise ValueError("Choose teammates from the selected player's roster")
+            leg["scenario_out"] = sorted(set(outs))
         legs.append(dict(leg, name=name, starts_at=game["startsAt"]))
     with closing(store.connect()) as db, db:
+        exists = db.execute("SELECT 1 FROM tracked_tickets WHERE id=?", (ticket_id,)).fetchone()
+        if not exists:
+            try:
+                read = ticket_read(store, legs, book, price, placed, utc(now))
+            except (ValueError, KeyError) as error:
+                logging.getLogger(__name__).warning("Ticket evidence unavailable (%s)", type(error).__name__)
+                read = {"recorded_at": utc(now).isoformat(), "legs": [
+                    {"source": "unavailable", "detail": "Incomplete pregame evidence."} for _ in legs
+                ]}
         db.execute("BEGIN IMMEDIATE")
         old = db.execute(
             "SELECT placed,book,stake,price,legs FROM tracked_tickets WHERE id=?",
@@ -91,9 +115,10 @@ def record(store, payload, now):
         ).fetchone()
         if old:
             original = json.loads(old[4])
+            fields = (*FIELDS, "tag", "entry", "scenario_out")
             if old[:4] != (placed.isoformat(), book, stake, price) or [
-                {k: l[k] for k in FIELDS} for l in original
-            ] != [{k: l[k] for k in FIELDS} for l in legs]:
+                [l.get(k) for k in fields] for l in original
+            ] != [[l.get(k) for k in fields] for l in legs]:
                 raise ValueError("This entry was already saved with different terms")
         else:
             db.execute(
@@ -108,6 +133,7 @@ def record(store, payload, now):
                     json.dumps(legs),
                 ),
             )
+            db.execute("INSERT INTO ticket_reads VALUES (?,?)", (ticket_id, json.dumps(read)))
     return {"id": ticket_id}
 
 
@@ -430,10 +456,12 @@ def report(store, as_of):
                 "stake": s,
                 "price": o,
                 "legs": json.loads(l),
+                "decision": json.loads(read) if read else None,
                 "version": updates[i].get("version", 0),
             }
-            for i, p, b, s, o, l in db.execute(
-                "SELECT id,placed,book,stake,price,legs FROM tracked_tickets WHERE recorded<=? ORDER BY placed DESC, id",
+            for i, p, b, s, o, l, read in db.execute(
+                """SELECT t.id,placed,book,stake,price,legs,r.payload FROM tracked_tickets t
+                   LEFT JOIN ticket_reads r ON r.ticket=t.id WHERE recorded<=? ORDER BY placed DESC, t.id""",
                 (now.isoformat(),),
             )
         ]

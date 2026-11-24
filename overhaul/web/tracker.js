@@ -21,6 +21,14 @@ const Tracker = (() => {
     review: "Needs review",
     excluded: "Excluded",
   };
+  const angles = {
+    matchup: "Matchup",
+    minutes: "Minutes / role",
+    absence: "Teammate out",
+    price: "Price / boost",
+    personal: "Personal read",
+  };
+  const share = (v) => (v * 100).toFixed(1) + "%";
   const bookName = (book) =>
     book === "fanduel" ? "FanDuel NJ" : book === "fanduel ontario" ? "FanDuel Ontario" : book;
   const safe = (v) => escapeHtml(String(v ?? ""));
@@ -206,6 +214,49 @@ const Tracker = (() => {
       : odds(t.price);
   }
 
+  function decisionText(read, leg) {
+    if (read.source === "unavailable") return read.detail;
+    const label = read.source === "saved_paper" ? "Paper forecast saved " + stamp(read.as_of) : "Pregame estimate";
+    const details = [];
+    if (read.mean != null) details.push(read.mean.toFixed(1) + " " + statNames[leg.stat].toLowerCase());
+    if (read.minutes != null) details.push(read.minutes.toFixed(1) + " minutes");
+    const projection = details.length ? details.join(" in ") + ". " : "";
+    let text = label + " · " + projection + share(read.win) + " to go " + leg.side + " " + leg.line + ".";
+    if (read.absence_games > 0 && read.absent?.length) {
+      text +=
+        " Includes " +
+        read.absence_games +
+        (read.absence_games === 1 ? " game" : " games") +
+        " with " +
+        (read.absent.length <= 2 ? read.absent.join(" and ") : "all " + read.absent.length + " selected teammates") +
+        " out.";
+    } else {
+      const factors = Object.entries(read.matchup_volume || {}).sort(
+        (a, b) => Math.abs(b[1] - 1) - Math.abs(a[1] - 1),
+      );
+      const [field, factor] = factors[0] || [];
+      if (field && Math.abs(factor - 1) >= 0.01) {
+        const names = {
+          two_attempts: "two-point attempts",
+          three_attempts: "three-point attempts",
+          ft_attempts: "free-throw attempts",
+          rebounds: "rebounds",
+          assists: "assists",
+        };
+        text +=
+          " The " +
+          read.opponent +
+          " matchup adjusts projected " +
+          names[field] +
+          " by " +
+          pct(factor - 1) +
+          ".";
+      }
+    }
+    if (read.expected_net_per_unit != null)
+      text += " Estimated net return " + pct(read.expected_net_per_unit) + " at your price.";
+    return text;
+  }
   function slipLeg(leg) {
     const side = leg.side === "over" ? "Over" : "Under";
     const close = leg.close;
@@ -215,7 +266,9 @@ const Tracker = (() => {
     return `<li class="slip-leg" data-result="${safe(leg.result)}">
       <span class="slip-contract">${side} <b>${safe(leg.line)}</b> ${safe(statNames[leg.stat])}</span>
       <span class="slip-actual"><span class="slip-sr">Box score </span>${safe(leg.actual ?? "—")}</span>
-      <span class="slip-grade">${safe(statusNames[leg.result])}</span>${closeNote}</li>`;
+      <span class="slip-grade">${safe(statusNames[leg.result])}</span>
+      ${leg.read ? `<small class="slip-close-line">${safe(decisionText(leg.read, leg))}</small>` : ""}
+      ${leg.tag ? `<small class="slip-close-line">Your angle · ${safe(angles[leg.tag])}</small>` : ""}${closeNote}</li>`;
   }
 
   function slipPlayers(legs) {
@@ -256,6 +309,14 @@ const Tracker = (() => {
         ? pending + (single ? " leg open" : " legs open")
         : `${won} of ${t.legs.length} ${single ? "leg" : "legs"} won`;
     const track = t.legs.map((l) => `<i data-result="${safe(l.result)}"></i>`).join("");
+    const legs = t.legs.map((leg, i) => ({ ...leg, read: t.decision?.legs[i] }));
+    const pair = t.decision?.pair;
+    const pairReason = pair
+      ? `<p class="slip-pair-read"><b>Pairing</b> · Both hit in ${share(pair.joint)} of simulations.
+      Independent estimate ${share(pair.independent)}.${pair.break_even == null ? "" : " Your price needs " + share(pair.break_even) + " to break even."}</p>`
+      : t.decision && legs.length === 2 && legs[0].player_id === legs[1].player_id && legs[0].game_id === legs[1].game_id
+        ? '<p class="slip-pair-read">No matching joint forecast was available for these two legs.</p>'
+        : "";
     const selections = receipt?.groups
       ? receipt.groups
           .map((g, i) => {
@@ -264,10 +325,10 @@ const Tracker = (() => {
               label || g.american != null
                 ? `<div class="slip-group-head"><span>${label || "Selection odds"}</span>${g.american != null ? `<b>${sign(g.american)}${safe(g.american)}</b>` : ""}</div>`
                 : "";
-            return heading + slipPlayers(g.legs.map((j) => t.legs[j]));
+            return heading + slipPlayers(g.legs.map((j) => legs[j]));
           })
           .join("")
-      : slipPlayers(t.legs);
+      : slipPlayers(legs);
     const pairs = doubles
       ? `<ul class="slip-doubles">${doubles
           .map(
@@ -281,7 +342,7 @@ const Tracker = (() => {
       <h3>${kind}</h3><small>${safe(date)}</small></div>
       <div class="slip-progress"><strong>${progress}</strong><span aria-hidden="true">${track}</span></div></header>
       <div class="slip-columns" aria-hidden="true"><span>Player / prop</span><span>Box score</span><span>Result</span></div>
-      ${selections}${pairs}</div>
+      ${selections}${pairReason}${pairs}</div>
       ${slipSummary(t)}</div>`;
   }
 
@@ -397,6 +458,7 @@ const Tracker = (() => {
   }
   function addLeg(seed = {}) {
     const block = document.createElement("fieldset");
+    block.seed = seed;
     block.className = "track-leg";
     block.innerHTML =
       "<legend>Prop</legend>" +
@@ -417,7 +479,16 @@ const Tracker = (() => {
       "</div>" +
       '<div class="track-grid">' +
       label("Line taken", numberInput("line", 'min="0" step="0.5"')) +
-      '<button type="button" data-remove>Remove leg</button></div>';
+      '<button type="button" data-remove>Remove leg</button></div>' +
+      label(
+        "My angle (optional)",
+        '<select name="angle">' +
+          choice("", "Automatic only") +
+          Object.entries(angles)
+            .map(([key, title]) => choice(key, title))
+            .join("") +
+          "</select>",
+      );
     const player = block.querySelector("[name=player]");
     player.replaceChildren(
       new Option("Choose a player", ""),
@@ -463,8 +534,8 @@ const Tracker = (() => {
   }
   async function draft(seeds = [], price) {
     if (state.data_kind !== "observed") return;
-    editing = { kind: "ticket", id: crypto.randomUUID() };
     const now = new Date();
+    editing = { kind: "ticket", id: crypto.randomUUID() };
     show(
       "Log ticket",
       "Save ticket",
@@ -475,7 +546,7 @@ const Tracker = (() => {
           '<select name="book"><option value="fanduel">FanDuel NJ</option><option value="bet365">bet365</option><option value="other">Other book / region</option></select>',
         ) +
         "</div>" +
-        '<label id="track-custom-book" hidden>Sportsbook and region<input name="customBook" maxlength="60" disabled required></label><div id="track-legs"></div><button type="button" id="track-add">Add leg</button><div class="track-grid">' +
+        '<label id="track-custom-book" hidden>Sportsbook and region<input name="customBook" maxlength="60" disabled required></label><p class="track-muted">Pregame evidence is attached automatically when available.</p><div id="track-legs"></div><button type="button" id="track-add">Add leg</button><div class="track-grid">' +
         '<label id="track-price-label">Odds taken (American)' +
         numberInput("american", "step=1") +
         "</label>" +
@@ -487,6 +558,7 @@ const Tracker = (() => {
     el("day").value = state.slate_date;
     form.book.value = seeds[0]?.market.book || "fanduel";
     form.placed.value = localInput(now);
+    form.placed.dataset.opened = now.toISOString();
     const decimal = seeds.length === 1 ? seeds[0].market[seeds[0].side + "_odds"] : price;
     if (decimal) form.american.value = Number(odds(decimal));
     if (seeds.length > 1) form.stake.value = "0.25";
@@ -501,7 +573,9 @@ const Tracker = (() => {
       clearPrice();
       loadOptions();
     };
-    el("legs").onchange = clearPrice;
+    el("legs").onchange = (event) => {
+      if (event.target.name !== "angle") clearPrice();
+    };
     el("add").onclick = () => {
       clearPrice();
       addLeg();
@@ -611,7 +685,7 @@ const Tracker = (() => {
       const legs = [...el("legs").children].map((block) => {
         const val = (name) => block.querySelector('[name="' + name + '"]').value,
           p = options[Number(val("player"))];
-        return {
+        const leg = {
           game_id: p.game_id,
           team_id: p.team_id,
           player_id: p.player_id,
@@ -619,12 +693,29 @@ const Tracker = (() => {
           side: val("side"),
           line: Number(val("line")),
         };
+        if (val("angle")) leg.tag = val("angle");
+        const seed = block.seed;
+        const samePlayer =
+          seed.market && ["game_id", "player_id", "team_id"].every((k) => leg[k] === seed.market[k]);
+        if (samePlayer && seed.scenarioOut?.length) leg.scenario_out = seed.scenarioOut;
+        if (
+          samePlayer &&
+          seed.market.stat === leg.stat &&
+          seed.market.line === leg.line &&
+          seed.side === leg.side &&
+          seed.market.book === form.book.value
+        )
+          leg.entry = seed.entry;
+        return leg;
       });
       save({
         book: form.book.value === "other" ? form.customBook.value : form.book.value,
         stake: Number(form.stake.value),
         american: Number(form.american.value),
-        placed: new Date(form.placed.value).toISOString(),
+        placed:
+          form.placed.value === localInput(new Date(form.placed.dataset.opened))
+            ? form.placed.dataset.opened
+            : new Date(form.placed.value).toISOString(),
         legs,
       });
     } else save(Object.fromEntries(new FormData(el("form"))));

@@ -338,7 +338,7 @@ const Screener = (() => {
     const log = e.target.closest("[data-log]");
     if (log) {
       const row = filtered[Number(log.dataset.log)];
-      Tracker.draft([{market: row.m, side:row.side}]);
+      Tracker.draft([{market: row.m, side:row.side,entry:"screener"}]);
       return;
     }
     const b = e.target.closest("[data-index]");
@@ -351,11 +351,11 @@ const Screener = (() => {
     const log = e.target.closest("[data-single],[data-pair]");
     if (log) {
       const pick = model.singles.find(p => p.market.id === (log.dataset.single || log.dataset.pair));
-      if (log.dataset.single) Tracker.draft([pick]);
+      if (log.dataset.single) Tracker.draft([{...pick,entry:"shortlist"}]);
       else {
         const slice = model.slices.find(s=>s.anchor.key===pick.key && Date.parse(s.quote.expires_at)>Date.now());
         const partner = slice || pick.research_partner;
-        if (partner) Tracker.draft([pick,partner.secondary],slice?.decimal_odds);
+        if (partner) Tracker.draft([{...pick,entry:"shortlist"},{...partner.secondary,entry:"shortlist"}],slice?.decimal_odds);
       }
       return;
     }

@@ -254,6 +254,7 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
 .slip-leg[data-result="review"] .slip-grade { color: #ead19b; }
 .slip-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .slip-close-line { grid-column: 1/-1; margin-top: 4px; color: #b2c1d2; line-height: 1.45; }
+.slip-pair-read { border-top: 1px solid var(--track-line); margin: 8px 0 0; padding: 10px 8px 0; color: #c5ced9; font-size: 13px; line-height: 1.5; }
 .slip-group-head { gap: 8px; padding: 11px 8px 0; }
 .slip-group-head b { color: #d5ddea; font-family: var(--track-mono); }
 .slip-doubles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
