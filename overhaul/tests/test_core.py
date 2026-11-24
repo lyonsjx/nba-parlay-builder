@@ -403,6 +403,11 @@ class BoundaryTests(unittest.TestCase):
         result = nba_game_log(row, available_at=NOW, team_id="t", player_id="p")
         self.assertEqual(result.minutes, 30.5)
         self.assertEqual(result.teammate_status, {})
+        for duration, expected in (("PT27M27.00S", 27.45), ("PT08M", 8), ("PT30S", 0.5)):
+            result = nba_game_log({**row, "MIN": duration}, available_at=NOW, team_id="t", player_id="p")
+            self.assertAlmostEqual(result.minutes, expected)
+        with self.assertRaises(ValueError):
+            nba_game_log({**row, "MIN": "PT"}, available_at=NOW, team_id="t", player_id="p")
         with self.assertRaises(ValueError):
             nba_game_log({**row, "PTS": 23}, available_at=NOW, team_id="t", player_id="p")
 

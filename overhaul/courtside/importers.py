@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from .domain import GameLog, Market, utc
 from .pricing import american_to_decimal
 
@@ -17,7 +19,12 @@ def nba_game_log(
 ) -> GameLog:
     """Normalize an NBA traditional player-game row. Missing rows never mean 'out'."""
     minutes = row["MIN"]
-    if isinstance(minutes, str) and ":" in minutes:
+    if isinstance(minutes, str) and minutes.startswith("PT"):
+        duration = re.fullmatch(r"PT(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?", minutes)
+        if not duration or not any(duration.groups()):
+            raise ValueError("Invalid NBA minutes duration")
+        minutes = float(duration[1] or 0) + float(duration[2] or 0) / 60
+    elif isinstance(minutes, str) and ":" in minutes:
         minutes, seconds = minutes.split(":", 1)
         minutes = float(minutes) + float(seconds) / 60
     else:
