@@ -113,6 +113,32 @@ const PropView = (() => {
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.pane === pane));
     get("pv-name").textContent = player?.name || "Player research";
     get("pv-position").textContent = player?.position || report?.position || "";
+    const rotation = report ? report.rotation : player?.pregame;
+    const role = rotation?.role && rotation.certainty + " " + rotation.role;
+    const status = rotation ? [rotation.status || "Availability unreported", role || "lineup unconfirmed"] : [];
+    const availability = get("pv-availability");
+    availability.textContent = status.join(" · ");
+    availability.hidden = !status.length;
+    const stamp = rotation?.lineup_checked || rotation?.injury_received;
+    availability.title = stamp ? "NBA checked " + new Date(stamp).toLocaleTimeString() : "";
+    const history = rotation?.minutes_by_role;
+    const samples = history ? Object.entries(history).filter(([, v]) => v.games).map(([r, v]) => {
+      const unit = r === "starter" ? "start" : "bench game";
+      return v.mean.toFixed(1) + " min in last " + v.games + " " + unit + (v.games === 1 ? "" : "s");
+    }) : [];
+    const missed = rotation?.prior_inactive_games;
+    if (missed) samples.push("Inactive for previous " + missed + " team game" + (missed === 1 ? "" : "s"));
+    if (role && rotation.last_known_role && rotation.role !== rotation.last_known_role) samples.push("Previously " + rotation.last_known_role);
+    get("role-history").textContent = samples.join(" · ");
+    get("teammate-status").textContent = (rotation?.teammate_availability || [])
+      .map(p => p.name + " (" + p.status.toLowerCase() + ")").join(" · ");
+    const roleMinutes = history?.[rotation?.role]?.mean;
+    const useRole = get("role-minutes");
+    useRole.hidden = !Number.isFinite(roleMinutes) || roleMinutes <= 0 || roleMinutes > 48;
+    if (!useRole.hidden) {
+      useRole.textContent = "Try " + roleMinutes.toFixed(1) + " " + rotation.role + " minutes";
+      useRole.dataset.minutes = roleMinutes.toFixed(1);
+    }
     get("pv-name").title = [player?.team, report?.opponent && "vs " + report.opponent.abbr].filter(Boolean).join(" ");
     get("pv-quote-note").textContent = "";
     if (!player) {
@@ -775,7 +801,7 @@ const PropView = (() => {
   }
   function load() {
     if (!visible() || !player) return;
-    const key = JSON.stringify([playerKey(player), get("pv-phase").value, seasonChoice, Array.from(outs).sort()]);
+    const key = JSON.stringify([playerKey(player), get("pv-phase").value, seasonChoice, player.pregame?.lineup_checked, player.pregame?.injury_received, player.pregame_closed, Array.from(outs).sort()]);
     if (activeKey === key && !failed) return;
     clearTimeout(timer);
     controller?.abort();

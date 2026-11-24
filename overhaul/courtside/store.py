@@ -5,6 +5,7 @@ import json
 import sqlite3
 from contextlib import closing
 from dataclasses import asdict
+from datetime import timedelta
 from pathlib import Path
 
 from .domain import GameLog, Market, PairQuote, utc
@@ -39,6 +40,11 @@ CREATE TABLE IF NOT EXISTS player_dashboards (
  season TEXT NOT NULL, phase TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(season,phase,received)
 );
+CREATE TABLE IF NOT EXISTS pregame_lineups (
+ game_id TEXT NOT NULL, team_id TEXT NOT NULL, started TEXT NOT NULL, received TEXT NOT NULL,
+ payload TEXT NOT NULL, PRIMARY KEY(game_id,team_id,started)
+);
+CREATE INDEX IF NOT EXISTS lineup_receipts ON pregame_lineups(received);
 CREATE TABLE IF NOT EXISTS injury_reports (
  published TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(published,received)
 );
@@ -394,6 +400,46 @@ class Store:
         with closing(self.connect()) as db:
             return [(gid, stamp, json.loads(data)) for gid, stamp, data in db.execute(query, (cutoff,))]
 
+    def save_lineups(self, teams, started, received):
+        start, seen = utc(started), utc(received)
+        if seen < start:
+            raise ValueError("Invalid lineup observation time")
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if teams and db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone() != ("observed",):
+                raise ValueError("NBA lineups require an observed database")
+            for gid, tid, payload in teams:
+                if seen >= utc(payload["starts_at"]):
+                    raise ValueError("Post-tip lineup cannot be used for pregame reads")
+                raw = json.dumps(payload, sort_keys=True, allow_nan=False)
+                key = (gid, tid, start.isoformat())
+                prev = db.execute("SELECT payload FROM pregame_lineups WHERE game_id=? AND team_id=? AND started=?", key).fetchone()
+                if prev:
+                    if prev[0] != raw:
+                        raise ValueError("Conflicting lineup observation")
+                    continue
+                # Source timestamps are timezone-unspecified. Only compare editions for
+                # the same game, team and scheduled tip, never to our receipt clock.
+                previous = db.execute(
+                    "SELECT payload FROM pregame_lineups WHERE game_id=? AND team_id=? AND started<? ORDER BY started DESC LIMIT 1",
+                    key,
+                ).fetchone()
+                if previous:
+                    prior = json.loads(previous[0])
+                    old, new = prior.get("source_revision"), payload.get("source_revision")
+                    if old and new and prior["starts_at"] == payload["starts_at"] and new < old:
+                        continue
+                db.execute("INSERT INTO pregame_lineups VALUES (?,?,?,?,?)", (*key, seen.isoformat(), raw))
+
+    def lineup_snapshots(self, as_of):
+        now = utc(as_of)
+        with closing(self.connect()) as db:
+            rows = db.execute("""SELECT game_id,team_id,received,payload FROM pregame_lineups
+                JOIN (SELECT game_id,team_id,max(started) started FROM pregame_lineups
+                      WHERE received BETWEEN ? AND ? GROUP BY game_id,team_id)
+                USING(game_id,team_id,started)""", ((now - timedelta(days=1)).isoformat(), now.isoformat()))
+            return {(g, t): dict(json.loads(raw), received=stamp) for g, t, stamp, raw in rows}
+
     def save_report(self, published, received, report):
         if utc(received) < utc(published):
             raise ValueError("Report has a future publication time")
@@ -409,10 +455,10 @@ class Store:
     def latest_report(self, as_of):
         with closing(self.connect()) as db:
             row = db.execute(
-                "SELECT published,payload FROM injury_reports WHERE received<=? ORDER BY published DESC,received DESC LIMIT 1",
+                "SELECT published,payload,received FROM injury_reports WHERE received<=? ORDER BY published DESC,received DESC LIMIT 1",
                 (utc(as_of).isoformat(),),
             ).fetchone()
-        return dict(json.loads(row[1]), published=row[0]) if row else None
+        return dict(json.loads(row[1]), published=row[0], received=row[2]) if row else None
 
     def save_dashboard(self, season, phase, snapshot, received, started):
         with closing(self.connect()) as db, db:

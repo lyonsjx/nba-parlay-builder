@@ -715,6 +715,11 @@ $("#minutes").addEventListener("input", (event) => {
   $("#minutes-label").textContent = `${selectedMinutes} minutes`;
   scenarioChanged();
 });
+$("#role-minutes").addEventListener("click", (event) => {
+  const minutes = $("#minutes");
+  minutes.value = event.currentTarget.dataset.minutes;
+  minutes.dispatchEvent(new Event("input"));
+});
 $("#reset-minutes").addEventListener("click", () => {
   selectedMinutes = null;
   $("#minutes-label").textContent = "Use historical role";

@@ -248,6 +248,12 @@
   color: #bfc5c5;
   font-size: 1.06rem;
 }
+#pv-availability:not([hidden]), #role-history:not(:empty), #teammate-status:not(:empty) {
+  display: block;
+  margin: 0.3rem 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
 #pv-quote-note:not(:empty) {
   display: block;
   margin-top: 4px;

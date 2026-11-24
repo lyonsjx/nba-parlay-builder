@@ -164,7 +164,7 @@ const Screener = (() => {
       .replace(/^center$/i, "C");
     const avatar = /^\d+$/.test(p.id) ? `<img loading="lazy" alt="" src="/nba-media/headshots/${p.id}">` : "";
     const location = r.g.home_id === p.team_id ? "vs" : "@";
-    const details = [`${p.team} ${location} ${r.opp?.abbreviation || "—"}`, posLabel, p.status]
+    const details = [`${p.team} ${location} ${r.opp?.abbreviation || "—"}`, posLabel, p.status, p.pregame?.role && p.pregame.certainty + " " + p.pregame.role]
       .filter(Boolean)
       .join(" · ");
     const odds = m

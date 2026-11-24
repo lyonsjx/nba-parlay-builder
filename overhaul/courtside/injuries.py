@@ -83,6 +83,7 @@ def parse_report(text, games):
 def sync_report(store):
     try:
         from pypdf import PdfReader
+        from pypdf.errors import PyPdfError
     except ImportError:
         raise ValueError("Install overhaul/requirements.txt to read NBA injury PDFs") from None
     now = datetime.now(timezone.utc)
@@ -107,7 +108,10 @@ def sync_report(store):
             raise
         if not content.startswith(b"%PDF-") or len(content) > 5_000_000:
             raise ValueError("Invalid injury report document")
-        text = " ".join(page.extract_text() for page in PdfReader(BytesIO(content)).pages)
+        try:
+            text = " ".join(page.extract_text() for page in PdfReader(BytesIO(content)).pages)
+        except PyPdfError as error:
+            raise ValueError("Unable to read the official injury report") from error
         published, players = parse_report(text, games)
         if datetime.fromisoformat(published) != timestamp:
             raise ValueError("NBA report timestamp differs from the requested edition")

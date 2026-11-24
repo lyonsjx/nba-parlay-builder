@@ -4,6 +4,7 @@ from dataclasses import asdict
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
+from .availability import UNCERTAIN, RotationHistory, attach_availability
 from .bookfeeds import SOURCE as FANLINE_SOURCE
 from .defense import current_defense
 from .domain import STATS, Leg, Market, Scenario, utc
@@ -41,14 +42,11 @@ class Application:
 
     def game_contexts(self):
         report = self.store.latest_report(self.as_of)
-        fresh = report and utc(self.as_of) - utc(report["published"]) < timedelta(hours=2)
+        now = utc(self.as_of)
+        lineups = self.store.lineup_snapshots(now)
         contexts = []
-        for _, _, game in self.store.nba_snapshots(self.as_of):
-            status = report["players"].get(game["id"], {}) if fresh and game["status"] == 1 else {}
-            game["availability"] = status
-            game["inactive"] = sorted(
-                set(game["inactive"]) | {pid for pid, v in status.items() if v == "Out"}
-            )
+        for _, _, game in self.store.nba_snapshots(now):
+            attach_availability(game, lineups, report, now)
             contexts.append(game)
         return contexts, report
 
@@ -92,6 +90,7 @@ class Application:
                         or g.get("positions", {}).get(tid, {}).get(pid),
                         teammates=teammates,
                         status=g["availability"].get(pid),
+                        pregame=g["pregame"].get(pid),
                         teammate_names=roster,
                         inactive=[i for i in teammates if (g["id"], i) in inactive],
                     )
@@ -149,8 +148,9 @@ class Application:
         ]
         combo_markets = [asdict(m) for m in markets if m.stat not in STATS]
         markets = [m for m in markets if m.stat in STATS]
+        eligible = [m for m in markets if players[m.game_id, m.player_id].get("status") not in UNCERTAIN]
         card = daily_card(
-            markets,
+            eligible,
             self.projections,
             self.store.load("quotes", self.as_of),
             as_of=self.as_of,
@@ -208,15 +208,18 @@ class Application:
         games = {g["id"]: g for g in contexts}
         defense = current_defense(self.store, contexts, boxes, self.as_of) if candidates else None
         players = {(p["game_id"], p["id"]): p for p in state["players"]}
+        rotations = RotationHistory(contexts, boxes, self.as_of) if candidates else None
         projections = []
         for gid, pid, tid in sorted(candidates):
             player = players[gid, pid]
-            if player.get("status") in ("Doubtful", "Questionable"):
+            if player.get("status") in UNCERTAIN:
                 continue
             scenario = Scenario(pid, tid, tuple(player.get("inactive", [])))
             try:
                 matchup = defense.estimate(games.get(gid), tid, pid)
-                projections.append(project(logs, scenario, gid, self.as_of, defense=matchup, samples=12000))
+                forecast = project(logs, scenario, gid, self.as_of, defense=matchup, samples=12000)
+                forecast.evidence["rotation"] = rotations.read(games.get(gid), tid, pid)
+                projections.append(forecast)
             except ValueError as error:
                 if "At least three" not in str(error):
                     raise
@@ -274,12 +277,15 @@ class Application:
         elif not markets or min(utc(m.starts_at) for m in markets) <= utc(self.as_of):
             raise ValueError("No upcoming game for this player")
         logs, boxes = self.store.log_history(self.as_of)
+        rotation = RotationHistory(contexts, boxes, self.as_of).read(game, scenario.team_id, scenario.player_id) if game and not pregame_closed else None
         groups = split_history(logs, scenario, self.as_of)
         if payload.get("view") == "prop":
             from .player_view import player_view
 
-            return player_view(self.store, contexts, game, scenario, groups, boxes,
+            view = player_view(self.store, contexts, game, scenario, groups, boxes,
                                payload.get("phase", "All games"), self.as_of, payload.get("season"))
+            view["rotation"] = rotation
+            return view
         summary = summarize_scenario(groups, scenario, self.as_of)
         if game or payload["game_id"].startswith("history:"):
             matchup = profile(
@@ -307,6 +313,8 @@ class Application:
             and summary["groups"]["all"]["games"] >= 3
             else None
         )
+        if forecast:
+            forecast.evidence["rotation"] = rotation
         singles = []
         for market in markets if forecast else []:
             singles.append(

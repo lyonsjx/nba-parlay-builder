@@ -5,7 +5,7 @@ from threading import Lock, Thread
 from zoneinfo import ZoneInfo
 
 from .domain import utc
-from .injuries import sync_report
+from .availability import refresh_availability
 from .nba import sync
 from .odds import sync_odds
 from .passing import EASTERN, SEASON_TYPES
@@ -72,16 +72,13 @@ class Refresh:
                         sync_dashboard(self.store, season, phase)
                 except (OSError, ValueError, KeyError, RuntimeError) as error:
                     result["warnings"].append(f"Player dashboard ({phase}): {error}")
-            for name, call in [
-                ("Injury report", lambda: sync_report(self.store)),
-                ("Sportsbook", lambda: sync_odds(self.store, today, self.book)),
-            ]:
-                if name == "Sportsbook" and not self.book:
-                    continue
+            result["availability"] = refresh_availability(self.store)
+            result["warnings"].extend(result["availability"]["warnings"])
+            if self.book:
                 try:
-                    call()
+                    sync_odds(self.store, today, self.book)
                 except (OSError, ValueError, KeyError, RuntimeError) as error:
-                    result["warnings"].append(f"{name}: {error}")
+                    result["warnings"].append(f"Sportsbook: {error}")
         except Exception as error:
             result.update(status="failed", warnings=[str(error)])
         finally:

@@ -290,6 +290,7 @@ def main():
         action="store_true",
         help="Backfill or recheck NBA potential assists for all loaded final games",
     )
+    parser.add_argument("--availability", action="store_true", help="Capture official NBA injury and lineup information for today’s upcoming games")
     parser.add_argument(
         "--injuries",
         action="store_true",
@@ -325,7 +326,7 @@ def main():
     args = parser.parse_args()
     if args.sync_player_dashboard and (args.demo or not re.fullmatch(r"[0-9]{4}-[0-9]{2}", args.sync_player_dashboard)):
         parser.error("Use an observed NBA season such as 2026-27")
-    if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries
+    if args.demo and (args.import_bundle or args.sync_nba or args.sync_passing or args.sync_threes or args.injuries or args.availability
                       or args.import_fanduel_history or args.import_published_fanduel):
         parser.error("Demo and observed imports must be separate")
     if args.capture_prices and (args.demo or args.sync_nba or not args.odds_book):
@@ -393,6 +394,10 @@ def main():
             print(json.dumps(shooting, indent=2), flush=True)
             if shooting["warnings"] and not args.serve:
                 raise SystemExit(1)
+        if args.availability:
+            from .availability import refresh_availability
+
+            print(json.dumps(refresh_availability(store, discover=True), indent=2))
         if args.injuries:
             from .injuries import sync_report
 

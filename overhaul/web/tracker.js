@@ -164,8 +164,9 @@ const Tracker = (() => {
       <tbody>${visibleTickets.map(ticketView).join("")}</tbody></table>`
       : `<p class="track-empty">${paper ? "No saved paper picks yet." : "No tickets in this view."}</p>`;
     el("more").hidden = rows.length <= limit;
+    const availability = data.monitor.availability;
     el("status").textContent = data.monitor.running
-      ? data.monitor.capture + " · " + data.monitor.finals
+      ? [data.monitor.capture, data.monitor.finals, availability?.checked && ("NBA availability checked " + stamp(availability.checked) + (availability.warnings?.length ? " · partial coverage" : ""))].filter(Boolean).join(" · ")
       : data.monitor.capture === "Waiting for tracked games"
         ? "Automatic capture is offline."
         : data.monitor.capture;
@@ -222,6 +223,11 @@ const Tracker = (() => {
     if (read.minutes != null) details.push(read.minutes.toFixed(1) + " minutes");
     const projection = details.length ? details.join(" in ") + ". " : "";
     let text = label + " · " + projection + share(read.win) + " to go " + leg.side + " " + leg.line + ".";
+    const rotation = read.rotation;
+    if (rotation) {
+      const context = [rotation.status, rotation.role && rotation.certainty + " " + rotation.role].filter(Boolean);
+      if (context.length) text += " " + context.join(" · ") + ".";
+    }
     if (read.absence_games > 0 && read.absent?.length) {
       text +=
         " Includes " +

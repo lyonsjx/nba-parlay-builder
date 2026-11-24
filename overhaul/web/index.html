@@ -174,6 +174,7 @@
                 <div class="pv-person">
                   <div class="pv-byline"><h1 id="pv-name">Player research</h1><span id="pv-position"></span></div>
                   <div id="pv-quote"></div>
+                  <small id="pv-availability" hidden></small>
                   <small id="pv-quote-note"></small>
                 </div>
               </div>
@@ -205,11 +206,14 @@
           <form id="research-form" class="research-controls">
             <fieldset>
               <legend>Teammates out for the full game</legend>
+              <small id="teammate-status"></small>
               <div id="teammates" class="checks"></div>
             </fieldset>
+            <div><small id="role-history"></small>
+            <button type="button" id="role-minutes" class="text-button" hidden></button></div>
             <label class="minutes-label"
               >Projected minutes <output id="minutes-label" for="minutes">Use historical role</output
-              ><input id="minutes" type="range" min="8" max="44" value="30" /><button
+              ><input id="minutes" type="range" min="0.1" max="48" step="0.1" value="30" /><button
                 id="reset-minutes"
                 class="text-button"
                 type="button"

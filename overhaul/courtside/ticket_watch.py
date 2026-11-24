@@ -1,4 +1,4 @@
-"""Monitor only saved tickets and paper picks while this preview serves its private database."""
+"""One monitor per private database for slate availability and tracked bets."""
 
 import fcntl
 import logging
@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from http.client import HTTPException
 from threading import Event, Thread
 
+from .availability import refresh_availability
 from .bookfeeds import fanline_key
 from .domain import utc
 from .nba import ingest_game, schedule
@@ -23,6 +24,8 @@ class TicketWatch:
         self.last_capture = None
         self.capture_status = "Waiting for tracked games"
         self.final_status = "Waiting for final boxes"
+        self.availability_status = {}
+        self.next_discovery = None
 
     def start(self):
         self.guard = self.store.path.with_suffix(".ticket-watch.lock").open("a")
@@ -37,6 +40,7 @@ class TicketWatch:
         self.threads = [
             Thread(target=self.loop, args=(self.close_pass, 20), daemon=True),
             Thread(target=self.loop, args=(self.final_pass, 600), daemon=True),
+            Thread(target=self.loop, args=(self.availability_pass, 300), daemon=True),
         ]
         for thread in self.threads:
             thread.start()
@@ -69,9 +73,18 @@ class TicketWatch:
                     self.capture_status = (
                         "Capture unavailable; retrying during the pregame window"
                     )
+                elif action == self.availability_pass:
+                    self.availability_status = {"warnings": ["NBA availability check failed"], "checked": datetime.now(UTC).isoformat()}
                 else:
                     self.final_status = "Final box unavailable; retrying"
             self.stop_event.wait(interval)
+
+    def availability_pass(self, now):
+        discover = self.next_discovery is None or now >= self.next_discovery
+        result = refresh_availability(self.store, now, discover=discover)
+        if discover and not any(w.startswith(("Schedule:", "Roster ")) for w in result["warnings"]):
+            self.next_discovery = now + timedelta(hours=1)
+        self.availability_status = {**result, "checked": now.isoformat()}
 
     def close_pass(self, now):
         if not fanline_key():
@@ -114,4 +127,5 @@ class TicketWatch:
             "capture": self.capture_status,
             "last_check": self.last_capture,
             "finals": self.final_status,
+            "availability": self.availability_status,
         }

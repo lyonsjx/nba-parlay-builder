@@ -1,6 +1,7 @@
 """Freeze a research read for the exact selections entered on a personal ticket."""
 
 from .application import Application
+from .availability import UNCERTAIN, RotationHistory
 from .defense import current_defense
 from .domain import COMBOS, Scenario, utc
 from .model import project
@@ -54,6 +55,7 @@ def saved_read(cards, leg, book, placed):
                         "model": card.get("model_version"),
                         "mean": evidence.get("mean", {}).get(leg["stat"]),
                         "minutes": evidence.get("projected_minutes"),
+                        "rotation": evidence.get("rotation"),
                         "win": selection["win_probability"],
                         "push": selection["push_probability"],
                     }
@@ -68,7 +70,7 @@ def ticket_read(store, legs, book, price, placed, logged):
     app = Application(store, cutoff)
     contexts, _ = app.game_contexts()
     games = {g["id"]: g for g in contexts}
-    history = defense = cards = None
+    history = defense = cards = rotations = None
     projections = {}
     reads, hits = [], []
     for leg in legs:
@@ -86,11 +88,12 @@ def ticket_read(store, legs, book, price, placed, logged):
             or placed >= utc(g["startsAt"])
             or pid not in roster
             or pid in g["inactive"]
-            or g["availability"].get(pid) in ("Doubtful", "Questionable")
+            or g["availability"].get(pid) in UNCERTAIN
         ):
             reads.append(
                 {
                     "source": "unavailable",
+                    "rotation": g["pregame"].get(pid) if g else None,
                     "detail": "Roster or availability data did not support a forecast at bet time.",
                 }
             )
@@ -110,6 +113,7 @@ def ticket_read(store, legs, book, price, placed, logged):
         if key not in projections:
             if history is None:
                 history, boxes = store.log_history(cutoff)
+                rotations = RotationHistory(contexts, boxes, cutoff)
             scenario = Scenario(pid, tid, absent)
             if len(eligible_history(history, scenario, cutoff)) < 3:
                 projections[key] = None
@@ -154,6 +158,7 @@ def ticket_read(store, legs, book, price, placed, logged):
                 "model": forecast.model_version,
                 "mean": sum(values) / len(values),
                 "minutes": ev["projected_minutes"],
+                "rotation": rotations.read(g, tid, pid),
                 "games": ev["games"],
                 "win": sum(wins) / len(wins),
                 "push": values.count(leg["line"]) / len(values),
