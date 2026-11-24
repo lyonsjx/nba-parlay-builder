@@ -76,6 +76,20 @@ Each observed game update is atomic and identical successive content is deduplic
 
 The three-point attempts replay compares the player's last ten appearances (or all available from the first prior appearance) with an opponent adjustment. It weights corner and above-the-break rates allowed per possession by the player's prior shot mix. Each defense is shrunk toward the other teams' rate using 300 possessions. Only reconciled shot charts contribute. Missing matchup coverage falls back to the player's average and stays in the score. The adjustment weight minimizes absolute error on earlier dates and is held fixed through the evaluation window. This replay uses reconstructed finals and conditions on playing.
 
+### Test the daily singles reads
+
+Run the archived-line replay from this directory against a snapshot of the observed database:
+
+```sh
+python -m courtside.read_trial --db /path/to/snapshot.sqlite --start 2026-10-24 --holdout 2026-11-13 --end 2026-11-22 --snapshot 2026-11-24T03:52:46Z
+```
+
+The replay takes one FanDuel board per Toronto slate, the first 15-minute window from noon with archived half-point offers still pregame at its end. It uses the last price recorded for each contract in that window. A public archive timestamp can reflect publication time. Available coverage can differ from a live book in another jurisdiction.
+
+The test compares the current opponent-adjusted simulator, a seven-day recency half-life, and the two-sided market probability after removing the vig. For each stat, the training dates determine the recency setting and how much weight the experimental forecast receives relative to the market. The later dates measure probability error (Brier score, lower is better), expected versus actual wins, and flat-unit returns at the recorded prices for up to three singles per slate. The replay ranks players before looking up their results for settlement. Unresolved picks retain their slots and appear in the selected count.
+
+Historical features use reconstructed boxes and tracking data from earlier slate dates. The target game's actual minutes, starter assignments and final injury list are excluded. Earlier injury-report coverage and exact offer availability cannot be reconstructed throughout this archive. The report covers singles and leaves live rankings and frozen forecasts in place.
+
 ## Optional data imports
 
 Use `--import-bundle PATH` for schema version 1 JSON containing `synthetic` and arrays of `logs`, `markets`, `quotes`, or `shot_classifications`. The first three match the types in `courtside/domain.py`. A classification row contains string NBA `game_id`, play `event_id` (actionNumber), `team`, `shooter`, measured `shot_type` (`catch_and_shoot`, `pull_up`, `other`, `unknown`), timestamp `available_at`, and `source`. Only an exact event/team/shooter match contributes. The display reports classification coverage. Separate databases hold synthetic and observed data.
