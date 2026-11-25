@@ -459,12 +459,13 @@ const Tracker = (() => {
         ? pending + (single ? " leg open" : " legs open")
         : `${won} of ${t.legs.length} ${single ? "leg" : "legs"} won`;
     const track = t.legs.map((l) => `<i data-result="${safe(l.result)}"></i>`).join("");
-    const legs = t.legs.map((leg, i) => ({ ...leg, index: i, read: t.decision?.legs[i] }));
-    const pair = t.decision?.pair;
+    const decision = hasOpen(t) ? null : t.decision;
+    const legs = t.legs.map((leg, i) => ({ ...leg, index: i, read: decision?.legs?.[i] }));
+    const pair = decision?.pair;
     const pairReason = pair
       ? `<p class="slip-pair-read"><b>Pairing</b> · Both hit in ${share(pair.joint)} of simulations.
       Independent estimate ${share(pair.independent)}.${pair.break_even == null ? "" : " Your price needs " + share(pair.break_even) + " to break even."}</p>`
-      : t.decision && legs.length === 2 && legs[0].player_id === legs[1].player_id && legs[0].game_id === legs[1].game_id
+      : decision && legs.length === 2 && legs[0].player_id === legs[1].player_id && legs[0].game_id === legs[1].game_id
         ? '<p class="slip-pair-read">No matching joint forecast was available for these two legs.</p>'
         : "";
     const selections = receipt?.groups
