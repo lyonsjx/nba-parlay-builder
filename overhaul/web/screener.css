@@ -266,3 +266,80 @@ body:has(#screener:not([hidden])) main {
     padding: 11px 0;
   }
 }
+
+.screen-table .screen-compact-only,
+#screen-columns {
+  display: none;
+}
+@media (max-width: 720px) {
+  .screen-results-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  #screen-status {
+    margin: 0;
+    line-height: 1.5;
+  }
+  #screen-columns {
+    display: block;
+    flex-shrink: 0;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  #screen-columns[aria-pressed="true"] {
+    color: #b9ead4;
+    border-color: #62947e;
+  }
+  .screen-table:not(.all-columns) table {
+    table-layout: fixed;
+    min-width: 0;
+  }
+  .screen-table:not(.all-columns) :is(th, td) {
+    display: none;
+    padding: 7px 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .screen-table:not(.all-columns) :is(th, td):nth-child(-n + 2),
+  .screen-table:not(.all-columns) .screen-sort-column {
+    display: table-cell;
+  }
+  .screen-table:not(.all-columns) :is(th, td):first-child {
+    position: static;
+    background: inherit;
+  }
+  .screen-table:not(.all-columns) th:first-child { width: 47%; }
+  .screen-table:not(.all-columns) th:nth-child(2) { width: 33%; }
+  .screen-table:not(.all-columns) :is(td, th):nth-child(2) { text-align: left; }
+  .screen-table:not(.all-columns) .screen-sort-column {
+    text-align: right;
+    padding-right: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .screen-table:not(.all-columns) .screen-wide-only { display: none; }
+  .screen-table:not(.all-columns) .screen-compact-only { display: block; }
+  #screener .screen-player {
+    min-height: 40px;
+    line-height: 1.3;
+  }
+  .screen-player img { flex-shrink: 0; }
+  .screen-table.all-columns .screen-player {
+    max-width: min(36vw, 180px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .screen-selected-price {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  #screener .screen-selected-price .track-plus {
+    min-width: 26px;
+    min-height: 26px;
+  }
+}

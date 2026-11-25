@@ -47,10 +47,11 @@
               <label><input id="screen-offers" type="checkbox" checked> Offers only</label>
               <button type="button" id="screen-save">Save filters</button><button type="button" id="screen-reset">Reset</button>
             </div>
-            <p id="screen-status" role="status"></p>
-            <div class="screen-table" tabindex="0" aria-label="Scrollable prop comparison"><table><thead><tr>
-              <th>Player</th><th>FanDuel line</th><th>Over / Under</th><th>Recent games</th><th>Hit rate</th><th>Avg</th>
-              <th>Side</th><th>Model win</th><th>Model EV</th><th>Matchup</th><th>Season H2H</th><th>Def vs pos</th><th>Opp def rating</th><th>Opp pace</th>
+            <div class="screen-results-head"><p id="screen-status" role="status"></p>
+              <button type="button" id="screen-columns" aria-pressed="false" aria-controls="screen-comparison">Full table</button></div>
+            <div class="screen-table" id="screen-comparison" tabindex="0" aria-label="Prop comparison"><table><thead><tr>
+              <th>Player</th><th>FanDuel line</th><th>Over / Under</th><th>Recent games</th><th data-sort-key="hit">Hit rate</th><th>Avg</th>
+              <th>Side</th><th>Model win</th><th data-sort-key="ev">Model EV</th><th>Matchup</th><th data-sort-key="h2h">Season H2H</th><th data-sort-key="fit">Def vs pos</th><th>Opp def rating</th><th data-sort-key="pace">Opp pace</th>
             </tr></thead><tbody id="screen-rows"></tbody></table></div>
             <div class="screen-pages"><button id="screen-prev">Previous</button><span id="screen-page"></span><button id="screen-next">Next</button></div>
           </div>

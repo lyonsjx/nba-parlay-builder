@@ -129,20 +129,24 @@ const Screener = (() => {
     );
     const pages = Math.max(1, Math.ceil(filtered.length / size));
     page = Math.min(page, pages - 1);
+    el("comparison").querySelectorAll("th[data-sort-key]").forEach(th => {
+      th.classList.toggle("screen-sort-column", th.dataset.sortKey === sort);
+    });
     el("rows").innerHTML =
       filtered
         .slice(page * size, (page + 1) * size)
-        .map((row, index) => renderRow(row, page * size + index, sideChoice))
+        .map((row, index) => renderRow(row, page * size + index, sideChoice, sort))
         .join("") || '<tr><td colspan="14">No props match these filters.</td></tr>';
     el("prev").disabled = page === 0;
     el("next").disabled = page + 1 >= pages;
     el("page").textContent = page + 1 + " / " + pages;
-    el("status").textContent = [filtered.length + " props", historyStatus, modelStatus, refreshMessage]
+    const coverage = model ? filtered.filter(r => r.ev != null).length + " with model EV" : "";
+    el("status").textContent = [filtered.length + " props", coverage, historyStatus, modelStatus, refreshMessage]
       .filter(Boolean)
       .join(" · ");
     renderPicks();
   }
-  function renderRow(r, index, sideChoice) {
+  function renderRow(r, index, sideChoice, sort) {
     const { p, m, pos, team, price, side } = r;
     const max = Math.max(1, ...r.recent, m?.line || 0);
     const bars = r.recent
@@ -164,22 +168,30 @@ const Screener = (() => {
       .replace(/^center$/i, "C");
     const avatar = /^\d+$/.test(p.id) ? `<img loading="lazy" alt="" src="/nba-media/headshots/${p.id}">` : "";
     const location = r.g.home_id === p.team_id ? "vs" : "@";
-    const details = [`${p.team} ${location} ${r.opp?.abbreviation || "—"}`, posLabel, p.status, p.pregame?.role && p.pregame.certainty + " " + p.pregame.role]
-      .filter(Boolean)
-      .join(" · ");
+    const matchup = [`${p.team} ${location} ${r.opp?.abbreviation || "—"}`, posLabel].filter(Boolean).join(" · ");
+    const availability = [p.status, p.pregame?.role && p.pregame.certainty + " " + p.pregame.role].filter(Boolean).join(" · ");
+    const statusFlag = p.status && p.status.toLowerCase() !== "available" ? p.status : "";
     const odds = m
       ? `${american(m.over_odds)} / ${american(m.under_odds)}${stale ? "<small>Recheck price</small>" : ""}`
       : "—";
     const sideLabel = sideChoice === "best" && !price ? "Over ref." : side === "over" ? "Over" : "Under";
     const ranked = (value, rank) => (value == null ? "—" : `${metric(value)} <small>#${rank}</small>`);
+    const sorted = key => sort === key ? "screen-sort-column" : "";
+    const log = m ? `<button class="track-plus" data-log="${index}" aria-label="Log ${safe(p.name)} ${side} ${safe(m.line)} ${stats[r.stat]}">+</button>` : "";
+    const compactLine = m
+      ? `<b>${sideLabel} ${safe(m.line)} ${stats[r.stat]}</b>
+        <span class="screen-selected-price">${american(m[side + "_odds"])} ${log}</span>${stale ? "<small>Recheck price</small>" : ""}`
+      : `${stats[r.stat]}<small>No line</small>`;
     return `<tr>
-      <td><button class="screen-player" data-index="${index}">${avatar}<span>${safe(p.name)}<small>${safe(details)}</small></span></button></td>
-      <td><b>${safe(m?.line ?? "—")}</b> ${stats[r.stat]}</td><td>${odds} ${m ? `<button class="track-plus" data-log="${index}" aria-label="Log ${safe(p.name)} ${side} ${stats[r.stat]}">+</button>` : ""}</td>
-      <td>${chart}</td><td>${result(r.hits)}</td><td>${metric(r.avg)}</td><td>${sideLabel}</td>
-      <td>${percent(price?.p)}</td><td class="${r.ev > 0 ? "screen-plus" : ""}">${percent(r.ev)}</td>
-      <td><span class="screen-fit screen-fit-${r.matchup.toLowerCase()}">${safe(r.matchup)}</span></td><td>${result(r.h2h)}</td>
-      <td title="Measured team games: ${pos?.games ?? 0}">${pos ? "#" + pos.rank : "—"}</td>
-      <td>${ranked(team?.def_rating, team?.def_rank)}</td><td>${ranked(team?.pace, team?.pace_rank)}</td></tr>`;
+      <td><button class="screen-player" data-index="${index}">${avatar}<span>${safe(p.name)}<small>${safe(matchup)}<span class="screen-wide-only">${availability ? " · " + safe(availability) : ""}</span></small>${statusFlag ? `<small class="screen-compact-only">${safe(statusFlag)}</small>` : ""}</span></button></td>
+      <td><span class="screen-wide-only"><b>${safe(m?.line ?? "—")}</b> ${stats[r.stat]}</span>
+        <span class="screen-compact-only">${compactLine}</span></td>
+      <td>${odds} ${log}</td>
+      <td>${chart}</td><td class="${sorted("hit")}">${result(r.hits)}</td><td>${metric(r.avg)}</td><td>${sideLabel}</td>
+      <td>${percent(price?.p)}</td><td class="${sorted("ev")} ${r.ev > 0 ? "screen-plus" : ""}">${r.ev > 0 ? "+" : ""}${percent(r.ev)}</td>
+      <td><span class="screen-fit screen-fit-${r.matchup.toLowerCase()}">${safe(r.matchup)}</span></td><td class="${sorted("h2h")}">${result(r.h2h)}</td>
+      <td class="${sorted("fit")}" title="Measured team games: ${pos?.games ?? 0}">${pos ? "#" + pos.rank : "—"}</td>
+      <td>${ranked(team?.def_rating, team?.def_rank)}</td><td class="${sorted("pace")}">${ranked(team?.pace, team?.pace_rank)}</td></tr>`;
   }
   function renderPicks() {
     const target = el("picks");
@@ -255,8 +267,6 @@ const Screener = (() => {
           if (isModel) {
             model = data;
             modelStatus =
-              Object.keys(data.scores).length +
-              " markets modeled · " +
               new Date(data.as_of).toLocaleTimeString("en-US", {
                 hour: "numeric",
                 minute: "2-digit",
@@ -326,6 +336,11 @@ const Screener = (() => {
       page = 0;
       render();
     });
+  el("columns").onclick = () => {
+    const full = el("comparison").classList.toggle("all-columns");
+    el("columns").setAttribute("aria-pressed", String(full));
+    el("comparison").scrollLeft = 0;
+  };
   el("prev").onclick = () => {
     page--;
     render();
