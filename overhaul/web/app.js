@@ -1056,7 +1056,7 @@ $("#refresh-fanduel").addEventListener("click", async () => {
   try {
     const result = await post("/api/refresh-fanduel", {});
     message.textContent = result.upcoming
-      ? `FanDuel NJ · ${result.markets} two-sided lines across ${result.games} of ${result.upcoming} upcoming games.`
+      ? `FanDuel NJ · ${result.markets} two-sided lines and ${result.milestones || 0} milestones across ${result.games} of ${result.upcoming} upcoming games.`
       : "No upcoming NBA games on the loaded slate.";
     state = await request("/api/state");
     renderState();

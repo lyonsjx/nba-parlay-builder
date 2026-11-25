@@ -57,6 +57,10 @@ CREATE TABLE IF NOT EXISTS nba_shooting (
  received TEXT NOT NULL, source TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(day,season,phase,series,received)
 );
+CREATE TABLE IF NOT EXISTS fanduel_milestones (
+ game_id TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(game_id, received)
+);
 CREATE TABLE IF NOT EXISTS boards (
  game_id TEXT NOT NULL, book TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(game_id, book, received)
@@ -266,7 +270,7 @@ class Store:
     def save_board(self, game_id, book, received, markets):
         self.save_boards(book, received, {game_id: markets})
 
-    def save_boards(self, book, received, boards, *, started=None):
+    def save_boards(self, book, received, boards, *, started=None, milestones=None):
         received = utc(received).isoformat()
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -283,6 +287,28 @@ class Store:
                     db, "boards", ("game_id", "book", "received"),
                     (game_id, book, received, json.dumps(markets, sort_keys=True)), {"boards": 0},
                 )
+
+                if milestones and game_id in milestones:
+                    self._insert_immutable(
+                        db, "fanduel_milestones", ("game_id", "received"),
+                        (game_id, received, json.dumps(milestones[game_id], sort_keys=True)),
+                        {"fanduel_milestones": 0},
+                    )
+
+    def fanduel_milestones(self, games, as_of):
+        """Read only the alternatives attached to the latest eligible FanDuel snapshot."""
+        rows = []
+        cutoff = utc(as_of).isoformat()
+        with closing(self.connect()) as db:
+            for game in games:
+                row = db.execute("""
+                    SELECT m.payload FROM fanduel_milestones m WHERE m.game_id=? AND m.received=(
+                        SELECT max(received) FROM boards WHERE game_id=? AND book='fanduel'
+                        AND received<=? AND received<?)
+                    """, (game["id"], game["id"], cutoff, utc(game["startsAt"]).isoformat())).fetchone()
+                if row:
+                    rows.extend(r for r in json.loads(row[0]) if utc(r["starts_at"]) == utc(game["startsAt"]))
+        return rows
 
     def board_markets(self, as_of):
         query = """SELECT payload FROM boards JOIN

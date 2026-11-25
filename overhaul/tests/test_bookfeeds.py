@@ -58,6 +58,34 @@ class FanLineTests(unittest.TestCase):
         self.assertEqual(row["over_odds"], 2)
         self.assertAlmostEqual(row["under_odds"], 1 + 100 / 128)
 
+    def milestone(self, name="2+ Assists", kind="TO_RECORD_2+_ASSISTS"):
+        return {**self.market, "market_name": name, "market_type": kind,
+                "selections": [{"name": "Player Alpha", "status": "ACTIVE", "selection_id": 21,
+                                "american": -136}]}
+
+    def test_milestone_is_the_offered_over_only(self):
+        for name, kind, stat, threshold in [("2+ Assists", "TO_RECORD_2+_ASSISTS", "assists", 2),
+                                            ("10+ Points", "TO_SCORE_10+_POINTS", "points", 10),
+                                            ("4+ Rebounds", "TO_RECORD_4+_REBOUNDS", "rebounds", 4),
+                                            ("1+ Threes", "1+_MADE_THREES", "threes", 1)]:
+            with self.subTest(name=name):
+                row, = self.parse(self.milestone(name, kind))["game-A"]
+                self.assertEqual((row["stat"], row["threshold"], row["line"]), (stat, threshold, threshold - 0.5))
+                self.assertAlmostEqual(row["over_odds"], 1 + 100 / 136)
+                self.assertNotIn("under_odds", row)
+                self.assertEqual(row["selection_id"], "21")
+
+    def test_milestone_rejects_wrong_contract_and_unavailable_selections(self):
+        market = self.milestone()
+        invalid = [{"market_name": "3+ Assists"}, {"period": "half"},
+                   {"market_type": "PLAYER_A_ASSISTS"}, {"updated_at": START}]
+        for field, value in [("american", 0), ("name", "Unknown"), ("status", "SUSPENDED")]:
+            invalid.append({"selections": [{**market["selections"][0], field: value}]})
+        for change in invalid:
+            with self.subTest(change=change):
+                self.assertEqual(self.parse({**market, **change})["game-A"], [])
+        self.assertEqual(self.parse(market, market)["game-A"], [])
+
     def test_combination_requires_the_exact_two_sided_contract(self):
         name = self.market["market_name"].rpartition(" - ")[0]
         combined = {**self.market, "market_type": "PLAYER_A_TOTAL_POINTS_+_REBOUNDS",
@@ -104,7 +132,7 @@ class FanLineTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             store = Store(Path(directory) / "test.sqlite")
             store.save_nba_game(game(), [], [], first - timedelta(seconds=1))
-            data = {"ok": True, "state": "nj", "sequence": 10, "markets": [self.market]}
+            data = {"ok": True, "state": "nj", "sequence": 10, "markets": [self.market, self.milestone()]}
             with (
                 patch(
                     "courtside.bookfeeds.read_board",
@@ -113,8 +141,12 @@ class FanLineTests(unittest.TestCase):
                 patch("courtside.bookfeeds.datetime") as clock,
             ):
                 clock.now.side_effect = [first, first, later, later]
-                self.assertEqual(sync_fanline(store)["markets"], 1)
+                capture = sync_fanline(store)
+                self.assertEqual((capture["markets"], capture["milestones"]), (1, 1))
                 self.assertEqual(sync_fanline(store)["markets"], 0)
+            alt, = store.fanduel_milestones([game()], first)
+            self.assertEqual(alt["threshold"], 2)
+            self.assertEqual(store.fanduel_milestones([game()], later), [])
             self.assertEqual(len(store.board_markets(first)), 1)
             self.assertEqual(store.board_markets(later), [])
 

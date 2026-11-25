@@ -182,6 +182,11 @@ class Application:
                 bool(p.get("historical")), bool(p.get("pregame_closed")), p["name"]
             )),
             "saved_pregame_markets": research_markets,
+            "milestone_quotes": [
+                r for r in self.store.fanduel_milestones(games, now)
+                if (r["game_id"], r["player_id"]) in players
+                and players[r["game_id"], r["player_id"]]["team_id"] == r["team_id"]
+            ],
             "combo_markets": combo_markets,
             "markets": [
                 {**asdict(m), "leg_keys": {s: Leg(m, s).key for s in ("over", "under")}} for m in markets

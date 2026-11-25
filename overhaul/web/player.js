@@ -58,12 +58,7 @@ const PropView = (() => {
   const playerKey = (p) => (p ? p.game_id + "/" + p.id : "");
   const preference = () => prefs.get(playerKey(player) + "/" + stat) || {};
   const offers = (p, marketStat = stat) =>
-    (p.pregame_closed ? state.saved_pregame_markets : [...state.markets, ...(state.combo_markets || [])])
-      .filter(
-        (m) =>
-          m.player_id === p.id && m.team_id === p.team_id && m.game_id === p.game_id && m.stat === marketStat,
-      )
-      .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
+    roster().priced.get([p.game_id, p.team_id, p.id, marketStat].join("/")) || [];
   function selection(p = player) {
     const options = offers(p);
     const pref = prefs.get(playerKey(p) + "/" + stat) || {};
@@ -72,7 +67,7 @@ const PropView = (() => {
     return {
       line: market?.line ?? (pref.source === "custom" ? pref.line : null),
       market,
-      side: pref.side || "over",
+      side: market?.threshold ? "over" : pref.side || "over",
     };
   }
   function logo(id, cls = "") {
@@ -166,13 +161,15 @@ const PropView = (() => {
     const { market, line, side } = selection();
     let content, description;
     if (market) {
-      const book = bookLabel(market), over = odds(market.over_odds), under = odds(market.under_odds);
+      const book = bookLabel(market), over = odds(market.over_odds);
+      const under = market.under_odds == null ? null : odds(market.under_odds);
       const bookMark = market.book.toLowerCase() === "fanduel"
         ? '<img class="pv-book-icon" src="/fanduel.png" width="16" height="16" alt="">'
         : `<span class="pv-book-text">${esc(book)}</span>`;
       content = `${bookMark}<span class="pv-line">${line} <span>${short[stat]}</span></span>
-        <span class="pv-prices"><span>O <b class="pv-over">${over}</b></span><span>U <b class="pv-under">${under}</b></span></span>`;
-      description = `${book}, ${line} ${props[stat]}, Over ${over}, Under ${under}`;
+        <span class="pv-prices"><span>O <b class="pv-over">${over}</b></span>${under ? `<span>U <b class="pv-under">${under}</b></span>` : `<span>${market.threshold}+ milestone</span>`}</span>`;
+      description = `${book}, ${line} ${props[stat]}, Over ${over}` +
+        (under ? `, Under ${under}` : ` (${market.threshold}+ ${props[stat]})`);
       const saved = player.pregame_closed || Date.now() - Date.parse(market.observed_at) > 900000;
       if (saved) {
         const time = new Date(market.observed_at).toLocaleTimeString("en-US", {
@@ -447,9 +444,20 @@ const PropView = (() => {
     if (state === indexedState) return rosterIndex;
     const games = new Map(state.games.map(g => [g.id, {...g, teams: new Map()}]));
     const archive = new Map(), priced = new Map();
-    for (const m of [...state.saved_pregame_markets, ...state.markets, ...(state.combo_markets || [])]) {
+    for (const m of [...state.saved_pregame_markets, ...state.markets, ...(state.combo_markets || []), ...(state.milestone_quotes || [])]) {
       const key = [m.game_id, m.team_id, m.player_id, m.stat].join("/");
-      if (!priced.has(key) || Date.parse(m.observed_at) > Date.parse(priced.get(key).observed_at)) priced.set(key, m);
+      if (!priced.has(key)) priced.set(key, []);
+      priced.get(key).push(m);
+    }
+    for (const quotes of priced.values()) {
+      quotes.sort((a, b) => {
+        if (!!a.threshold !== !!b.threshold) return a.threshold ? 1 : -1;
+        if (a.threshold && b.threshold) {
+          const distance = Math.abs(1 / a.over_odds - 0.5) - Math.abs(1 / b.over_odds - 0.5);
+          if (distance) return distance;
+        }
+        return Date.parse(b.observed_at) - Date.parse(a.observed_at) || a.line - b.line;
+      });
     }
     state.players.forEach((p, index) => {
       let teams = archive;
@@ -464,7 +472,7 @@ const PropView = (() => {
     return rosterIndex = {games, archive, priced};
   }
   function rosterPrice(p) {
-    return roster().priced.get([p.game_id, p.team_id, p.id, stat].join("/"));
+    return offers(p)[0];
   }
   function defaultPlayer(gameId) {
     const schedule = [...roster().games.values()];
@@ -483,7 +491,8 @@ const PropView = (() => {
       const m = rosterPrice(p);
       const book = m?.book.toLowerCase() === "fanduel"
         ? '<img src="/fanduel.png" width="15" height="15" alt="FanDuel">' : esc(m ? bookLabel(m) : "");
-      const quote = m ? book + " " + esc(m.line) + '<span class="desk-price">O <b>' + odds(m.over_odds) + '</b> U <b>' + odds(m.under_odds) + '</b></span>'
+      const quote = m ? book + " " + esc(m.threshold ? m.threshold + "+" : m.line) + '<span class="desk-price">O <b>' + odds(m.over_odds) + '</b>' +
+        (m.under_odds == null ? "" : ' U <b>' + odds(m.under_odds) + '</b>') + '</span>'
         : '<span class="desk-no-line">' + (p.historical ? "Player history" : "No posted line") + '</span>';
       return '<button type="button" data-person="' + index + '" class="desk-player" aria-pressed="' + (playerKey(p) === playerKey(player)) + '">' + face(p.id) +
         '<span class="desk-roster-name">' + esc(p.name) + ' <small>' + esc(shortPosition(p.position)) + '</small></span><span class="desk-roster-line">' + quote + '</span></button>';
@@ -601,7 +610,7 @@ const PropView = (() => {
     const keys = ["points","assists","rebounds","threes"];
     if (!keys.includes(stat)) keys.splice(0, 4, stat, "points", "assists", "rebounds");
     stats.innerHTML = '<div class="desk-hit"><small>Hit rate</small><strong class="' + (hit.rate == null ? "" : hit.rate >= 0.5 ? "desk-up" : "desk-down") + '">' + hitLabel +
-      '</strong><span>' + (market ? "Odds imply " + (100 / market[side + "_odds"]).toFixed(1) + "% " + side : line == null ? "No book line" : "Reference line") + '</span></div>' +
+      '</strong><span>' + (market ? (market.threshold ? "Break-even " : "Odds imply ") + (100 / market[side + "_odds"]).toFixed(1) + "% " + side : line == null ? "No book line" : "Reference line") + '</span></div>' +
       keys.map(k => '<div><small>' + short[k] + '</small><strong>' + fmt(avg(rows.map(g => g.values[k]).filter(Number.isFinite))) + '</strong></div>').join("");
     const peers = '<article class="desk-box desk-peers">' + similar() + "</article>";
     const court = '<article class="desk-box desk-court">' + shooting() + "</article>";
@@ -766,7 +775,7 @@ const PropView = (() => {
         i = state.players.indexOf(p);
       return `<button type="button" data-person="${i}" aria-pressed="${playerKey(p) === playerKey(player)}">
         <b>${esc(p.name)}</b> <small>${esc(p.team || "")}</small>
-        <span>${m.line == null ? short[stat] + " · No line" : esc((m.market ? (p.pregame_closed ? "Pregame · " : "") + bookLabel(m.market) : "Ref") + " · " + m.line + " " + short[stat])}</span></button>`;
+        <span>${m.line == null ? short[stat] + " · No line" : esc((m.market ? (p.pregame_closed ? "Pregame · " : "") + bookLabel(m.market) : "Ref") + " · " + (m.market?.threshold ? m.market.threshold + "+" : m.line) + " " + short[stat])}</span></button>`;
     };
     rail.innerHTML = `<button id="pv-match" type="button" aria-label="Choose player or matchup"><span>${esc(game ? game.away + " @ " + game.home : player.team || "Players")}</span><small>Change player ⌄</small></button><div id="pv-track">${others.map(makeCard).join("")}</div>`;
     const track = get("pv-track"),
@@ -794,7 +803,10 @@ const PropView = (() => {
       const pref = preference();
       if (pref.source === "custom" && Number.isFinite(pref.line)) url.searchParams.set("ref", pref.line);
       else url.searchParams.delete("ref");
-      if (pref.side === "under") url.searchParams.set("side", "under");
+      const selected = selection();
+      if (selected.market?.threshold) url.searchParams.set("milestone", selected.market.threshold);
+      else url.searchParams.delete("milestone");
+      if (selected.side === "under") url.searchParams.set("side", "under");
       else url.searchParams.delete("side");
       history.replaceState(null, "", url);
     }
@@ -895,7 +907,7 @@ const PropView = (() => {
     if (!state) return;
     const url = new URL(location.href);
     if (url.searchParams.has("player")) {
-      for (const k of ["player", "team", "stat", "view", "ref", "side"]) url.searchParams.delete(k);
+      for (const k of ["player", "team", "stat", "view", "ref", "side", "milestone"]) url.searchParams.delete(k);
       history.replaceState(null, "", url);
     }
   }
@@ -912,7 +924,13 @@ const PropView = (() => {
         ref = Number(raw),
         side = params.get("side") === "under" ? "under" : "over";
       const valid = raw != null && raw.trim() !== "" && Number.isSafeInteger(ref * 2) && ref >= 0;
-      prefs.set(playerKey(p) + "/" + stat, valid ? { source: "custom", line: ref, side } : { side });
+      let pref = valid ? {source: "custom", line: ref, side} : {side};
+      const threshold = Number(params.get("milestone"));
+      if (!valid && Number.isInteger(threshold) && threshold >= 1 && threshold <= 999) {
+        const quote = offers(p).find(m => m.threshold === threshold);
+        pref = quote ? {source: quote.id, side: "over"} : {source: "custom", line: threshold - 0.5, side: "over"};
+      }
+      prefs.set(playerKey(p) + "/" + stat, pref);
     }
     if (p) choose(p, stat, {browseSlate:true});
     else showView(params.get("view")==="tracker" ? "tracker" : "screener");
@@ -922,7 +940,8 @@ const PropView = (() => {
     const s = selection(),
       options = offers(player);
     get("pv-source").replaceChildren(
-      ...options.map((m) => new Option((player.pregame_closed ? "Pregame · " : "") + bookLabel(m) + " · " + m.line + " " + short[stat], m.id)),
+      ...options.map((m) => new Option((player.pregame_closed ? "Pregame · " : "") + bookLabel(m) + " · " +
+        (m.threshold ? `${m.threshold}+ ${short[stat]} (O${m.line}) · ${odds(m.over_odds)}` : m.line + " " + short[stat]), m.id)),
       new Option("My reference line", "custom"),
     );
     get("pv-source").value = s.market?.id || "custom";
@@ -933,6 +952,9 @@ const PropView = (() => {
   }
   function updateLineFields() {
     const market = offers(player).find(m => m.id === get("pv-source").value);
+    const side = get("pv-side");
+    side.querySelector('option[value="under"]').disabled = !!market?.threshold;
+    if (market?.threshold) side.value = "over";
     get("pv-custom").disabled = get("pv-custom-label").hidden = get("pv-source").value !== "custom";
     get("pv-log-ticket").hidden = state.data_kind !== "observed" || player.pregame_closed || !market || !["fanduel","bet365"].includes(market.book);
   }

@@ -1,4 +1,4 @@
-"""Standard full-game FanDuel markets from the dedicated FanLine Wire NBA board."""
+"""Full-game FanDuel markets from the dedicated FanLine Wire NBA board."""
 
 import json
 import os
@@ -78,6 +78,46 @@ def read_board():
         raise ValueError("FanLine Wire did not return a complete board") from None
 
 
+MILESTONE_TYPES = {
+    "points": "TO_SCORE_{}+_POINTS",
+    "rebounds": "TO_RECORD_{}+_REBOUNDS",
+    "assists": "TO_RECORD_{}+_ASSISTS",
+    "threes": "{}+_MADE_THREES",
+}
+
+
+def milestone_rows(market, game, clubs, received):
+    label = re.fullmatch(r"([1-9][0-9]{0,2})\+ (Points|Rebounds|Assists|Threes)", market.get("market_name") or "")
+    if not label or not market.get("market_id"):
+        return
+    threshold, stat = int(label[1]), label[2].lower()
+    if market.get("market_type") != MILESTONE_TYPES[stat].format(threshold):
+        return
+    stamp = market.get("updated_at")
+    try:
+        if not isinstance(stamp, str) or utc(stamp) > utc(received):
+            return
+    except (TypeError, ValueError):
+        return
+    runners = [s for s in market.get("selections") or []
+               if s.get("status") == "ACTIVE" and s.get("name") and s.get("selection_id")]
+    for person in match_players(runners, clubs):
+        if person["identityStatus"] != "verified":
+            continue
+        try:
+            price = decimal_odds(person["american"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        pid = person["playerId"]
+        yield {
+            "id": f"wire:{game['id']}:{pid}:{stat}:{threshold}+",
+            "game_id": game["id"], "team_id": str(person["teamId"]), "player_id": pid,
+            "player_name": person["name"], "stat": stat, "threshold": threshold, "line": threshold - 0.5,
+            "book": "fanduel", "over_odds": price, "observed_at": stamp, "starts_at": game["startsAt"],
+            "source": SOURCE, "market_id": str(market["market_id"]), "selection_id": str(person["selection_id"]),
+        }
+
+
 def wire_rows(markets, game, received):
     clubs = [
         {
@@ -100,7 +140,11 @@ def wire_rows(markets, game, received):
         if m.get("inplay") is not False:
             continue
         kind = re.fullmatch(r"PLAYER_[A-Z]+_(.+)", m.get("market_type") or "")
-        contract = CONTRACTS.get(kind[1]) if kind else None
+        if not kind:
+            for row in milestone_rows(m, game, clubs, received):
+                offers[row["id"]].append(row)
+            continue
+        contract = CONTRACTS.get(kind[1])
         name, sep, label = (m.get("market_name") or "").rpartition(" - ")
         if not contract or not sep or label != contract[0]:
             continue
@@ -204,36 +248,41 @@ def sync_fanline(store, day=None):
             and utc(g["startsAt"]).astimezone(TORONTO).date() == day
         ]
 
-    boards = {}
+    boards, milestones = {}, {}
     games = upcoming(started)
     received = started
     if games:
         data = read_board()
         received = datetime.now(UTC)
         games = upcoming(received)
-        boards = dict(matched_wire_boards(data, games, received))
+        for gid, rows in matched_wire_boards(data, games, received):
+            boards[gid] = [r for r in rows if "threshold" not in r]
+            milestones[gid] = [r for r in rows if "threshold" in r]
         upcoming_ids = {g["id"] for g in games}
         previous = {
-            m.id: m
+            m.id: (m.game_id, m.observed_at)
             for m in store.board_markets(received)
             if m.source == SOURCE and m.game_id in upcoming_ids
         }
-        for rows in boards.values():
+        previous.update({r["id"]: (r["game_id"], r["observed_at"])
+                         for r in store.fanduel_milestones(games, received)})
+        for rows in (*boards.values(), *milestones.values()):
             for row in rows:
                 prior = previous.get(row["id"])
-                if prior and utc(row["observed_at"]) < utc(prior.observed_at):
+                if prior and utc(row["observed_at"]) < utc(prior[1]):
                     raise ValueError(
                         "FanLine Wire returned an older update for an existing market"
                     )
         withdrawals = {
-            m.game_id: [] for m in previous.values() if m.game_id not in boards
+            gid: [] for gid, _ in previous.values() if gid not in boards
         }
         store.save_boards(
-            "fanduel", received, {**withdrawals, **boards}, started=started
+            "fanduel", received, {**withdrawals, **boards}, started=started, milestones=milestones
         )
     return {
         "received": received.isoformat(),
         "games": len(boards),
         "upcoming": len(games),
         "markets": sum(map(len, boards.values())),
+        "milestones": sum(map(len, milestones.values())),
     }
