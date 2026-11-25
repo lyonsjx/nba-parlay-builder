@@ -403,3 +403,33 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
     min-height: 32px;
   }
 }
+
+.track-live-inline { display: block; width: fit-content; min-width: 96px; max-width: 100%; margin-top: 5px; text-align: left; }
+.track-live-inline strong { font-size: 11px; color: #aebfcc; }
+.slip-progress progress { flex: 1; width: 0; height: 5px; border: 0; border-radius: 2px; overflow: hidden; appearance: none; background: #505a6a; color: #d9b785; --meter-ink: #d9b785; }
+.slip-progress progress:is([data-result="covering"],[data-result="won"]) { --meter-ink: #68ceb3; }
+.slip-progress progress[data-result="lost"] { background: #ae6875; }
+.slip-progress progress::-webkit-progress-bar { background: transparent; }
+.slip-progress progress::-webkit-progress-value { background: var(--meter-ink); }
+.slip-progress progress::-moz-progress-bar { background: var(--meter-ink); }
+.slip-games { display: grid; gap: 5px; margin-bottom: 10px; }
+.slip-games:empty, .slip-leg-live:empty { display: none; }
+.slip-game { padding: 8px 10px; background: #222a35; border-radius: 5px; display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: baseline; }
+.slip-game div { font: 600 13px var(--track-mono); }
+.slip-game div span, .slip-game small { color: #b3bfcc; }
+.slip-game strong { margin-left: 8px; color: #a5dccc; }
+.slip-game small { margin-left: auto; font-size: 11px; }
+.slip-game p { flex-basis: 100%; margin: 1px 0 0; color: #c4ccd6; font-size: 12px; }
+.slip-leg-live { grid-column: 1 / -1; display: block; }
+.slip-meter { display: block; width: 100%; height: 36px; overflow: visible; }
+.slip-meter line { stroke-linecap: round; }
+.meter-rail { stroke: #4e5868; stroke-width: 3; }
+.meter-fill { stroke: #a4b6c9; stroke-width: 4; }
+.meter-mark { stroke: #d7dfe8; stroke-width: 1.5; }
+.meter-target { fill: #c9d4e0; font: 600 10px var(--track-mono); }
+.meter-badge { fill: #dce4eb; }
+.meter-value { fill: #18232d; font: bold 11px var(--track-mono); }
+.slip-leg[data-standing="covering"] :is(.meter-badge,.meter-fill) { fill: #80ddc1; }
+.slip-leg[data-standing="covering"] .meter-fill { stroke: #80ddc1; }
+.slip-leg[data-standing="covering"] .slip-grade { color: #80ddc1; }
+.slip-leg[data-standing="short"] .slip-grade { color: #ecc590; }

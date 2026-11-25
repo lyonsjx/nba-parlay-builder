@@ -177,19 +177,25 @@ def season_roster(team, season, read):
     )
 
 
-def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
-    game = dict(schedule_game)
+def game_page(game, read, query=""):
     slug = "-vs-".join(game[s]["abbreviation"].lower() for s in ("away", "home"))
     path = f"/game/{slug}-{game['id']}/box-score"
-    payload = read(path)
+    payload = read(path + query)
     raw = payload["game"]
     if raw["gameId"] != game["id"] or any(
         str(raw[s + "Team"]["teamId"]) != game[s]["id"] for s in ("away", "home")
     ):
         raise ValueError("NBA game identity mismatch")
-    game["status"] = raw["gameStatus"]
     if utc(raw["gameTimeUTC"]) != utc(game["startsAt"]):
         raise ValueError("NBA schedule changed during import")
+    return path, payload
+
+
+def ingest_game(schedule_game, read=page, tracking=False, roster_cache=None):
+    game = dict(schedule_game)
+    path, payload = game_page(game, read)
+    raw = payload["game"]
+    game["status"] = raw["gameStatus"]
     game["source"], game["rosters"], game["inactive"] = BASE + path, {}, []
     game["positions"], game["roster_positions"] = {}, {}
     roster_cache = {} if roster_cache is None else roster_cache

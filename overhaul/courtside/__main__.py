@@ -90,7 +90,9 @@ def handler_for(store: Store, book=None, *, served_origin=None):
             feed_lock.release()
 
     from .ticket_watch import TicketWatch
+    from .live_scores import LiveScores
     watcher = TicketWatch(store,capture)
+    scores = LiveScores()
 
     class Handler(BaseHTTPRequestHandler):
         ticket_watch = watcher
@@ -119,11 +121,14 @@ def handler_for(store: Store, book=None, *, served_origin=None):
 
         def do_GET(self):
             path = urlsplit(self.path).path
-            if path in ("/api/tracker", "/api/tracker-options"):
+            if path in ("/api/tracker", "/api/tracker-options", "/api/tracker-live"):
                 from . import tracker
                 try:
                     now = datetime.now(UTC)
-                    if path == "/api/tracker":
+                    if path == "/api/tracker-live":
+                        ids = parse_qs(urlsplit(self.path).query).get("game", [])
+                        self.respond(scores.boards(store, ids, now), compress=True)
+                    elif path == "/api/tracker":
                         self.respond(dict(tracker.report(store,now), monitor=watcher.status()),compress=True)
                     else:
                         day = parse_qs(urlsplit(self.path).query).get("day", [""])[0]

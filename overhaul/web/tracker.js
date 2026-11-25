@@ -83,6 +83,147 @@ const Tracker = (() => {
     options = [],
     loadNumber = 0,
     optionNumber = 0;
+  let boards = {}, feedFailed = false, liveTimer, polling = false, lastGradeRefresh = 0;
+  const timeLabel = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const hasOpen = (t) => t.id && t.status === "open";
+  const delayedBoard = (g) => feedFailed || g?.stale || (g?.checked && Date.now() - Date.parse(g.checked) > 90000);
+  function legStanding(leg) {
+    if (leg.result !== "open") return { value: leg.actual, label: statusNames[leg.result], state: leg.result };
+    const board = boards[leg.game_id];
+    const delayed = delayedBoard(board);
+    if (!board?.checked || board.phase === "scheduled") {
+      const ahead = Date.parse(leg.starts_at) > Date.now();
+      const label = delayed ? "Feed delayed" : ahead ? "Tips " + timeLabel(leg.starts_at)
+        : board?.phase === "scheduled" ? "Pregame" : "Awaiting live stats";
+      return { label, state: "pending" };
+    }
+    const player = board.players?.[leg.team_id]?.[leg.player_id];
+    if (!player?.played) return { label: player?.inactive ? "Inactive" : !player ? "No player stats"
+      : board.phase === "final" ? "Did not play" : "Yet to play", state: "pending" };
+    const parts = leg.stat.split("_").map((stat) => player[stat]);
+    if (!parts.every(Number.isInteger)) return { label: "Stat unavailable", state: "pending" };
+    const value = parts.reduce((sum, n) => sum + n, 0);
+    const covering = leg.side === "over" ? value > leg.line : value < leg.line;
+    const label = value === leg.line ? "At line" : covering ? "Covering"
+      : leg.side === "under" ? "Above line" : board.phase === "final" ? "Below line" : "Needs " + (Math.floor(leg.line) + 1 - value);
+    return { value, label, state: covering ? "covering" : value === leg.line ? "level" : "short" };
+  }
+  function legMeter(leg, standing) {
+    const { value, label } = standing;
+    if (!Number.isInteger(value)) return '';
+    const scale = Math.max(1, value, leg.line) * 1.16;
+    const x = (n) => (4 + 92 * n / scale).toFixed(2) + "%";
+    const point = x(value), target = x(leg.line);
+    return `<svg class="slip-meter" role="img" aria-label="${safe(leg.name)}: ${value} on ${safe(leg.side)} ${safe(leg.line)} ${safe(statNames[leg.stat])}. ${safe(label)}.">
+      <line class="meter-rail" x1="4%" x2="96%" y1="23" y2="23"/>
+      <line class="meter-fill" x1="4%" x2="${point}" y1="23" y2="23"/>
+      <line class="meter-mark" x1="${target}" x2="${target}" y1="15" y2="32"/>
+      <text class="meter-target" x="${target}" y="11" text-anchor="middle">${safe(leg.line)}</text>
+      <rect class="meter-badge" x="${point}" y="16" transform="translate(-13 0)" width="26" height="15" rx="5"/>
+      <text class="meter-value" x="${point}" y="27" text-anchor="middle">${value}</text></svg>`;
+  }
+  function scoreCard(gameId) {
+    const g = boards[gameId];
+    if (!g) return "";
+    const stale = delayedBoard(g);
+    const started = ["live","final"].includes(g.phase);
+    const status = started ? g.clock || (g.phase === "final" ? "Final" : "In game")
+      : g.phase === "scheduled" ? "Pregame · " + timeLabel(g.starts_at) : "Awaiting live score";
+    const checked = g.checked ? (stale ? "Last received " : "Checked ") + timeLabel(g.checked) : "";
+    const score = (side) => `<b>${safe(g[side].team)}${started ? " " + safe(g[side].score ?? "—") : ""}</b>`;
+    return `<div class="slip-game"><div>${score("away")} <span>@</span> ${score("home")}
+      <strong>${safe(status)}</strong></div><small>${[stale && "Feed delayed",checked].filter(Boolean).map(safe).join(" · ")}</small>
+      ${started && g.play?.text ? `<p>Last play${g.play.at ? " · " + safe(timeLabel(g.play.at)) : ""} · ${safe(g.play.text)}</p>` : ""}</div>`;
+  }
+  function ticketMeter(rows, legs) {
+    return rows.map((r, i) => {
+      const leg = legs[i];
+      let fraction = 0;
+      if (r.state === "covering" || r.state === "won") fraction = 1;
+      else if (leg.side === "over" && leg.result === "open" && Number.isInteger(r.value)) {
+        fraction = Math.min(1, r.value / (Math.floor(leg.line) + 1));
+      }
+      return `<progress data-result="${safe(r.state)}" max="1" value="${fraction}"></progress>`;
+    }).join("");
+  }
+  function paintLive() {
+    for (const [index,t] of visibleTickets.entries()) {
+      if (!hasOpen(t)) continue;
+      const detail = document.getElementById("track-detail-" + index);
+      if (!detail) continue;
+      const rows = t.legs.map(legStanding);
+      const current = rows.filter(r => ["won","covering"].includes(r.state)).length;
+      const games = [...new Set(t.legs.map(l => l.game_id))];
+      const started = games.some(id => ["live","final"].includes(boards[id]?.phase));
+      const delayed = games.some(id => delayedBoard(boards[id]));
+      const known = rows.some(r => Number.isInteger(r.value));
+      const caption = known ? `${current}/${rows.length} ${rows.length === 1 ? "leg" : "legs"} covering` : rows[0].label;
+      const phase = delayed ? "Delayed" : games.some(id => boards[id]?.phase === "live") ? "Live"
+        : started ? "Final box" : "";
+      const summary = `<strong>${safe([phase,caption].filter(Boolean).join(" · "))}</strong>
+        <span aria-hidden="true">${ticketMeter(rows,t.legs)}</span>`;
+      const inline = detail.previousElementSibling.querySelector(".track-live-inline");
+      if (inline) inline.innerHTML = summary;
+      if (detail.hidden) continue;
+      detail.querySelector(".slip-progress").innerHTML = summary;
+      detail.querySelector(".slip-games").innerHTML = games.map(scoreCard).join("");
+      const closeNote = detail.querySelector(".slip-notes span:last-child");
+      if (started && closeNote?.textContent === "Awaiting tipoff") closeNote.textContent = "No qualifying leg closes";
+      for (const [i, item] of detail.querySelectorAll(".slip-double-live").entries()) {
+        const legIds = t.receipt.doubles[i].flatMap(group => t.receipt.groups[group].legs);
+        const count = legIds.filter(j => ["covering", "won"].includes(rows[j].state)).length;
+        item.textContent = legIds.some(j => rows[j].state === "lost") ? "Lost" : `${count}/${legIds.length} legs covering`;
+      }
+      for (const li of detail.querySelectorAll("[data-leg-index]")) {
+        const j = Number(li.dataset.legIndex), r = rows[j];
+        if (t.legs[j].result === "open") {
+          li.querySelector(".slip-actual").textContent = r.value ?? "—";
+          li.querySelector(".slip-grade").textContent = r.label;
+        }
+        li.dataset.standing = r.state;
+        li.querySelector(".slip-leg-live").innerHTML = legMeter(t.legs[j], r);
+      }
+    }
+  }
+  function watching() {
+    return !document.hidden && !document.getElementById("tracker").hidden && mode === "actual"
+      && visibleTickets.some(hasOpen);
+  }
+  function scheduleLive(delay = 0) {
+    clearTimeout(liveTimer);
+    if (watching() && !polling) liveTimer = setTimeout(updateLive, delay);
+  }
+  async function updateLive() {
+    if (!watching() || polling) return;
+    polling = true;
+    let delay = 20000;
+    try {
+      const legs = visibleTickets.filter(hasOpen).flatMap(t => t.legs);
+      const ids = [...new Set(legs.map(l => l.game_id).filter(id => /^\d{10}$/.test(id)))];
+      const next = {};
+      // Usually one slate. All-tickets view can also include open bets on later dates.
+      for (let start = 0; start < ids.length; start += 30) {
+        const query = new URLSearchParams(ids.slice(start,start+30).map(id => ["game",id]));
+        Object.assign(next, await request("/api/tracker-live?" + query));
+      }
+      boards = next;
+      feedFailed = false;
+      if (Object.values(next).some(g => g.loading && !g.checked)) delay = 2500;
+      if (legs.some(l => l.result === "open" && next[l.game_id]?.graded) && Date.now()-lastGradeRefresh > 60000) {
+        lastGradeRefresh = Date.now();
+        await open();
+      }
+    } catch {
+      feedFailed = true;
+    } finally {
+      polling = false;
+      if (watching()) paintLive();
+      scheduleLive(delay);
+    }
+  }
+  document.addEventListener("visibilitychange", () => scheduleLive());
+  window.addEventListener("online", () => scheduleLive());
+
   function render() {
     if (!data) return;
     const s = data.summary;
@@ -170,6 +311,8 @@ const Tracker = (() => {
       : data.monitor.capture === "Waiting for tracked games"
         ? "Automatic capture is offline."
         : data.monitor.capture;
+    paintLive();
+    scheduleLive();
   }
   const money = (cents) => "$" + (cents / 100).toLocaleString("en-CA", {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -269,10 +412,11 @@ const Tracker = (() => {
     const closeNote = close
       ? `<small class="slip-close-line">Close ${safe(close.line)} · O ${odds(close.over)} / U ${odds(close.under)} · Move ${sign(close.movement)}${safe(close.movement)} · ${safe(close.source)}${close.at ? " · " + safe(stamp(close.at)) : ""}</small>`
       : "";
-    return `<li class="slip-leg" data-result="${safe(leg.result)}">
+    return `<li class="slip-leg" data-leg-index="${leg.index}" data-result="${safe(leg.result)}">
       <span class="slip-contract">${side} <b>${safe(leg.line)}</b> ${safe(statNames[leg.stat])}</span>
       <span class="slip-actual"><span class="slip-sr">Box score </span>${safe(leg.actual ?? "—")}</span>
       <span class="slip-grade">${safe(statusNames[leg.result])}</span>
+      <span class="slip-leg-live"></span>
       ${leg.read ? `<small class="slip-close-line">${safe(decisionText(leg.read, leg))}</small>` : ""}
       ${leg.tag ? `<small class="slip-close-line">Your angle · ${safe(angles[leg.tag])}</small>` : ""}${closeNote}</li>`;
   }
@@ -315,7 +459,7 @@ const Tracker = (() => {
         ? pending + (single ? " leg open" : " legs open")
         : `${won} of ${t.legs.length} ${single ? "leg" : "legs"} won`;
     const track = t.legs.map((l) => `<i data-result="${safe(l.result)}"></i>`).join("");
-    const legs = t.legs.map((leg, i) => ({ ...leg, read: t.decision?.legs[i] }));
+    const legs = t.legs.map((leg, i) => ({ ...leg, index: i, read: t.decision?.legs[i] }));
     const pair = t.decision?.pair;
     const pairReason = pair
       ? `<p class="slip-pair-read"><b>Pairing</b> · Both hit in ${share(pair.joint)} of simulations.
@@ -339,7 +483,7 @@ const Tracker = (() => {
       ? `<ul class="slip-doubles">${doubles
           .map(
             (d) =>
-              `<li>Double ${d.map((i) => i + 1).join(" + ")}<b>${units(t.stake / doubles.length)}</b></li>`,
+              `<li>Double ${d.map((i) => i + 1).join(" + ")}<b>${units(t.stake / doubles.length)}</b>${hasOpen(t) ? '<small class="slip-double-live"></small>' : ""}</li>`,
           )
           .join("")}</ul>`
       : "";
@@ -347,6 +491,7 @@ const Tracker = (() => {
       <div><div class="slip-book">${fd ? '<img src="/fanduel.png" width="17" height="17" alt="">' : ""}${safe(bookName(t.book))}</div>
       <h3>${kind}</h3><small>${safe(date)}</small></div>
       <div class="slip-progress"><strong>${progress}</strong><span aria-hidden="true">${track}</span></div></header>
+      ${hasOpen(t) ? '<div class="slip-games"></div>' : ""}
       <div class="slip-columns" aria-hidden="true"><span>Player / prop</span><span>Box score</span><span>Result</span></div>
       ${selections}${pairReason}${pairs}</div>
       ${slipSummary(t)}</div>`;
@@ -397,7 +542,7 @@ const Tracker = (() => {
     const available = t.legs.filter((l) => l.close).length;
     const coverage = available
       ? `Closing lines on ${available} of ${t.legs.length} legs`
-      : t.started
+      : (t.started || t.legs.some(l => Date.parse(l.starts_at) <= Date.now()))
         ? "No qualifying leg closes"
         : "Awaiting tipoff";
     const actions = t.id
@@ -434,7 +579,8 @@ const Tracker = (() => {
       .join(" · ");
     return `<tr class="track-row"><td class="track-date-col">${safe(day)}</td>
       <td class="track-play"><button type="button" data-expand="${index}" aria-expanded="false" aria-controls="${detailId}">
-      <span class="track-play-name">${safe(title)}</span><small class="track-mobile-terms">${safe(mobileTerms)}</small></button></td>
+      <span class="track-play-name">${safe(title)}</span><small class="track-mobile-terms">${safe(mobileTerms)}</small>
+      ${hasOpen(t) ? '<span class="slip-progress track-live-inline"></span>' : ""}</button></td>
       <td class="track-odds-col" title="${safe(priceText)}">${decimal}</td>
       <td class="track-stake-col">${stake}${receipt?.bonus_stake ? '<small class="track-bonus">Bonus</small>' : ""}</td>
       <td class="track-result-col"><span class="track-pill track-pill-${safe(t.status || "paper")}">${safe(result)}</span></td>
@@ -447,8 +593,14 @@ const Tracker = (() => {
     try {
       const next = await request("/api/tracker");
       if (token === loadNumber) {
+        const expanded = new Set(Array.from(el("list").querySelectorAll('[aria-expanded="true"]'),
+          b => visibleTickets[Number(b.dataset.expand)]?.id));
+        if (!data && next.tickets.some(hasOpen)) el("filter").value = "open";
         data = next;
         render();
+        visibleTickets.forEach((t,i) => {
+          if (t.id && expanded.has(t.id)) el("list").querySelector(`[data-expand="${i}"]`)?.click();
+        });
       }
     } catch (e) {
       if (token === loadNumber) el("status").textContent = e.message;
@@ -782,6 +934,7 @@ const Tracker = (() => {
         cell.innerHTML = expandedTicket(visibleTickets[Number(toggle.dataset.expand)]);
       detail.hidden = !detail.hidden;
       toggle.setAttribute("aria-expanded", String(!detail.hidden));
+      if (!detail.hidden) paintLive();
     }
   };
   return { open, draft };
