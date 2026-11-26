@@ -84,3 +84,21 @@ b14a994966ee8b7acbb10bc0b81d77d39e78ffd9:docs/slate-rollover-source-hashes.json:
 
 # Verified existing main Git commit ID in the feed recovery audit; not a credential.
 d02a327f9dbd6065ff44a5dcc497a5a3ebf460f9:docs/feed-recovery-source-hashes.json:sourcegraph-access-token:2
+
+# Verified commit object recorded as the audit baseline
+96907eb322163d384df918bbb6beba42acb9657a:docs/startup-bundle-source-hashes.json:sourcegraph-access-token:2
+
+# Verified commit object recorded as the audit baseline
+feae341e90865791ef1273535c4ecdca438f5f92:docs/shadow-collection-source-hashes.json:sourcegraph-access-token:3
+
+# Verified SHA-256 of the tracked source blob at the flagged revision
+df8793df0226d3d2a2d79787760e1e509337cffb:docs/full-stack-performance-source-hashes.json:generic-api-key:17
+
+# Verified commit object recorded as the audit baseline
+c305e3b81bdb588275b8fbe9a7b9758597eb7106:docs/lab-loading-source-hashes.json:sourcegraph-access-token:2
+
+# Verified SHA-256 of the tracked source blob at the flagged revision
+96907eb322163d384df918bbb6beba42acb9657a:web/startup-assets.json:generic-api-key:82
+
+# Verified commit object recorded as the audit baseline
+768eb740cb270f34ba431f2f17a21a6e74741539:docs/connected-research-source-hashes.json:sourcegraph-access-token:3

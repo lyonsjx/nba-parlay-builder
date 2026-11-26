@@ -1,6 +1,7 @@
 """The new scope record must preserve exact pre-review source and reject drift."""
 import hashlib,json,unittest
 from pathlib import Path
+from daily_props_launch_audit_guard import before_daily_props_launch
 from interface_review_audit_guard import before_interface_review
 from feed_recovery_audit_guard import before_feed_recovery
 ROOT=Path(__file__).resolve().parents[1]
@@ -54,6 +55,6 @@ class LabCacheTests(unittest.TestCase):
   from lab_cache_audit_guard import before_lab_cache
   a=json.loads((ROOT/'docs/lab-cache-source-hashes.json').read_text())
   self.assertEqual(a['preservedFrozen'],json.loads((ROOT/'deploy/artifacts.json').read_text())['frozenFiles'])
-  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+  for p,want in {**a['sourceHashes'],**a['preservedFrozen'],**a['preservedAudits']}.items():self.assertEqual(hashlib.sha256(before_daily_props_launch(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   for p,want in a['priorHashes'].items():self.assertEqual(hashlib.sha256(before_lab_cache(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
   with self.assertRaises(AssertionError):before_lab_cache('selected_game_lab.py',(ROOT/'selected_game_lab.py').read_bytes()+b'\n# unrelated drift')

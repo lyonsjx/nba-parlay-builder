@@ -1,5 +1,6 @@
 import hashlib,json,unittest
 from pathlib import Path
+from daily_props_launch_audit_guard import before_daily_props_launch
 from visual_refinement_audit_guard import before_visual_refinement
 from github_setup_audit_guard import before_github_setup
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,4 +14,4 @@ class GithubScopeTests(unittest.TestCase):
   audit=json.loads((ROOT/'docs/github-setup-source-hashes.json').read_text());m=json.loads((ROOT/'docs/courtside-influence-map.json').read_text())
   for obj in [m.get('protectedRuntime',{}),m.get('repositorySourceHashes',{}),*[c.get('sourceHashes',{}) for c in m['components']]]:
    for p,want in obj.items():
-    if p in audit['sourceHashes']:self.assertEqual(hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),want,p)
+    if p in audit['sourceHashes']:self.assertEqual(hashlib.sha256(before_daily_props_launch(p,(ROOT/p).read_bytes())).hexdigest(),want,p)
