@@ -433,3 +433,7 @@ body:has(#tracker:not([hidden])) #notice.observed:not(.error) {
 .slip-leg[data-standing="covering"] .meter-fill { stroke: #80ddc1; }
 .slip-leg[data-standing="covering"] .slip-grade { color: #80ddc1; }
 .slip-leg[data-standing="short"] .slip-grade { color: #ecc590; }
+
+#track-exposure-rows { overflow-x: auto; padding: 0 12px 12px; }
+#track-exposure-rows table { width: 100%; border-collapse: collapse; }
+#track-exposure-rows :is(td,th) { text-align: left; padding: 8px 4px; }

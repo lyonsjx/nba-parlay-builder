@@ -343,3 +343,14 @@ body:has(#screener:not([hidden])) main {
     min-height: 26px;
   }
 }
+
+#screen-opportunity-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#screen-opportunity-form label { display: flex; align-items: center; gap: 5px; }
+#screen-opportunity p { margin: 5px 0; }
+#screen-opportunity-games { display: grid; gap: 5px; margin-top: 6px; }

@@ -254,7 +254,17 @@ def handler_for(store: Store, book=None, *, served_origin=None):
 
                     self.respond(record(app, payload))
                 elif path == "/api/paper-card":
-                    self.respond(app.paper_card())
+                    if "opportunity" in payload:
+                        if not isinstance(payload["opportunity"], dict):
+                            raise ValueError("Expected an opportunity scope")
+                        card = app.paper_card(
+                            save=False, include_scores=True, scope=payload["opportunity"]
+                        )
+                        self.respond({
+                            key: card[key] for key in ("as_of", "opportunity", "price_age_minutes")
+                        })
+                    else:
+                        self.respond(app.paper_card())
                 else:
                     self.respond(app.research(payload))
             except (ValueError, KeyError, TypeError) as error:

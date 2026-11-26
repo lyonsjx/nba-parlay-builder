@@ -90,3 +90,43 @@ node --check web/app.js
 Player research includes potential assists per game and per 36 minutes for each teammate-availability split. NBA refreshes match one-game passing totals by Eastern game date, season, team, player and credited assists. When a player is listed under a different team, the importer checks the NBA query for the team he played for and verifies his minutes. The backfill preserves earlier snapshots and reports appearances without a verified measurement. [NBA passing dashboard](https://www.nba.com/stats/players/passing)
 
 The demo uses an automatically removed temporary database. Store, pricing, scenario, correlation, ingestion, revision, identity, settlement and application tests run offline.
+
+### Opportunity and paper tracking
+
+In Prop screener, choose a book, games and an optional Eastern start-time window,
+then select **Check and log paper pick**. With no games checked, the card uses the
+screener game filter. Ranking uses the existing experimental EV threshold and
+price freshness policy. The first qualifying opportunity freezes a paper entry
+for that exact contract. A price refresh on the same contract appends a quote.
+The Paper view shows 1u flat-stake results and comparable close coverage for
+these entries. Enter manually captured bet365 Ontario two-sided prices through
+the existing price form. A manually observed close must be within five minutes
+before tip. Open exposure groups unresolved exact legs across books and allocates
+round-robin stake across the surviving component bets that still need the leg.
+
+### Research-only assists comparison
+
+On a consistent local snapshot, run:
+
+```sh
+python -m courtside.assist_trial SNAPSHOT.sqlite3 2026-11-15T00:00:00Z 2026-11-26T00:00:00Z
+```
+
+Both variants used identical historical minutes and archived FanDuel half-lines.
+The comparison used only historical player-game versions received before the
+target tip. The recorded-assists baseline used a rate over up to 20 prior games.
+The opportunity variant used potential assists per minute and a conversion rate
+shrunk toward 50%, reverting to baseline with fewer than five usable tracking
+games. The report includes sample coverage and calibration by probability decile.
+
+| Holdout cohort | Lines scored | Baseline Brier | Opportunity Brier | No-vig Brier |
+| --- | ---: | ---: | ---: | ---: |
+| All | 77 | .25871 | .25945 | .25056 |
+| Tracking covered | 37 | .27011 | .27167 | .24668 |
+| Baseline fallback | 40 | .24816 | .24816 | .25415 |
+
+Of 521 archived half-lines matched to final games, 418 lacked three usable
+point-in-time history games and 26 had missing or ungradable player outcomes.
+Weighted absolute calibration error across ten bins was .09315 baseline,
+.09298 candidate and .06484 no-vig on scored lines. Lower is better. The small
+covered cohort and worse Brier provide no basis for changing live rankings.

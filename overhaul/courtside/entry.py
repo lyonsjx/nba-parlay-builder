@@ -23,6 +23,8 @@ def record(app, payload):
     kind = payload.get("kind")
     if kind == "market":
         book = str(payload.get("book", "")).strip().casefold()
+        if book in ("bet365", "bet365 on"):
+            book = "bet365 ontario"
         if not book or len(book) > 60:
             raise ValueError("Enter the sportsbook name")
         game = next((g for g in app.game_contexts()[0] if g["id"] == payload["game_id"]), None)

@@ -233,11 +233,75 @@ const Screener = (() => {
         ? "No singles currently qualify at a fresh FanDuel price."
         : "No fresh FanDuel prices with eligible projections. Refresh odds to check the board.");
   }
+  let opportunityRequest = 0;
+  let opportunityExpiry;
+  function clearOpportunity() {
+    clearTimeout(opportunityExpiry);
+    opportunityRequest++;
+    el("opportunity").textContent = "Check the selected game and time window.";
+  }
+  el("opportunity-form").oninput = clearOpportunity;
+  el("game").addEventListener("change", clearOpportunity);
+  el("opportunity-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const responseId = ++opportunityRequest;
+    const target = el("opportunity");
+    const game = el("game").value;
+    const selected = [...el("opportunity-games").querySelectorAll("input:checked")].map(input => input.value);
+    const opportunity = {
+      games: selected.length ? selected : game ? [game] : [],
+      book: el("opportunity-book").value,
+      start: el("opportunity-start").value,
+      end: el("opportunity-end").value,
+    };
+    clearTimeout(opportunityExpiry);
+    target.textContent = "Checking pregame prices…";
+    try {
+      const result = await request("/api/paper-card", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({opportunity}),
+      }, 120000);
+      if (responseId !== opportunityRequest) return;
+      const pick = result.opportunity;
+      if (!pick) {
+        target.textContent = "No qualifying opportunity at a fresh price in this selection.";
+        return;
+      }
+      const m = pick.market, e = pick.evidence;
+      const rotation = e.rotation;
+      const role = rotation?.role ? [rotation.certainty, rotation.role].filter(Boolean).join(" ") : null;
+      const observed = Date.parse(m.observed_at);
+      const expires = Math.min(Date.parse(m.starts_at), observed + 60000 * result.price_age_minutes);
+      const stamp = new Date(observed).toLocaleTimeString("en-US", {
+        timeZone: "America/Toronto", hour: "numeric", minute: "2-digit", second: "2-digit",
+      });
+      const band = (values) => values ? values.map(v => metric(v, 1)).join("–") : "unavailable";
+      const renderRead = () => {
+        const age = Math.max(0, (Date.now() - observed) / 60000);
+        const fresh = Date.now() < expires;
+        target.innerHTML = `<b>${safe(m.player_name)} ${safe(pick.side)} ${safe(m.line)} ${safe(stats[m.stat])}</b>
+          <p>${safe(m.book)} · ${american(pick.decimal_odds)} · ${safe(m.source)} ·
+          ${safe(stamp)} ET · ${metric(age)} min old · ${fresh ? "Fresh" : "Expired"} · Paper pick logged</p>
+          <p>${percent(pick.probability_given_no_push)} model vs ${percent(pick.break_even_probability_given_no_push)} break-even (excluding pushes)
+          · ${percent(pick.expected_return_per_unit)} model EV</p>
+          <p>${metric(e.projected_minutes)} projected minutes · ${safe(e.minutes_source === "sampled_game_minutes" ? "Sampled historical minutes" : e.minutes_source)}
+          · ${e.games} historical games · ${metric(e.effective_games)} effective games</p>
+          ${role ? `<p>Pregame role evidence · ${safe(role)}</p>` : ""}
+          <p>Middle 80% of simulations · ${band(pick.projection_range)} ${safe(stats[m.stat])} · ${band(pick.minutes_range)} min</p>
+          ${e.limitations?.length ? `<details><summary>Projection limitations</summary><ul>${e.limitations.map(item => `<li>${safe(item)}</li>`).join("")}</ul></details>` : ""}`;
+        if (fresh) opportunityExpiry = setTimeout(renderRead, Math.min(30000, expires - Date.now() + 10));
+      };
+      renderRead();
+    } catch (error) {
+      if (responseId === opportunityRequest) target.textContent = error.message;
+    }
+  };
   async function open(s) {
     if (board === s && Date.now() - openedAt < 60000) {
       render();
       return;
     }
+    clearOpportunity();
     board = s;
     openedAt = Date.now();
     const token = openedAt;
@@ -253,6 +317,11 @@ const Screener = (() => {
       ...s.games.filter((g) => g.status === 1).map((g) => new Option(g.away + " @ " + g.home, g.id)),
     );
     el("game").value = [...el("game").options].some((o) => o.value === game) ? game : "";
+    const chooser = el("opportunity-games");
+    const selected = new Set([...chooser.querySelectorAll("input:checked")].map(input => input.value));
+    chooser.innerHTML = s.games.filter(g => g.status === 1).map(g =>
+      `<label><input type="checkbox" value="${safe(g.id)}"${selected.has(g.id) ? " checked" : ""}> ${safe(g.away + " @ " + g.home)}</label>`
+    ).join("") || "No upcoming games";
     el("day").textContent = s.slate_date + " · " + s.games.length + " games";
     el("schedule").hidden = s.data_kind !== "observed" || s.games.length > 0;
     el("refresh").hidden = !s.fanline_enabled;

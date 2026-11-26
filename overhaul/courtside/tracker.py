@@ -12,6 +12,7 @@ from .decision import ticket_read
 from .domain import COMBOS, STATS, finite, utc
 from .entry import american
 from .odds import TORONTO
+from .paper import opportunities
 from .pricing import two_sided_reference
 
 CLOSE_WINDOW = timedelta(minutes=5)
@@ -239,6 +240,17 @@ def update(store, data, now):
 
 
 def paper_tickets(store, now):
+    for entry in opportunities(store, now):
+        pick = entry["pick"]
+        market = pick["market"]
+        yield {
+            "placed": entry["placed"],
+            "book": market["book"],
+            "price": pick["decimal_odds"],
+            "legs": [dict(market, name=market["player_name"], side=pick["side"])],
+            "opportunity": True,
+            "quote_updates": entry["quote_updates"],
+        }
     for card in store.paper_forecasts(now):
         for pick in [*card["singles"], *card["slices"]]:
             entries = (
@@ -302,6 +314,7 @@ class GameEvidence:
         self.logs = {(r["team_id"], r["player_id"]): r for r in logs}
         self.tip = utc(self.game["startsAt"]) if row else None
         self.boards = {}
+        self.db, self.gid = db, gid
         if not self.tip or now < self.tip:
             return
         # A later empty board withdraws all earlier prices, including same-line offers.
@@ -338,6 +351,29 @@ class GameEvidence:
                 "updated": m["observed_at"],
                 "source": m["source"],
             }
+
+    def manual_market_close(self, leg, book, placed, now):
+        if not self.tip or now < self.tip or book != "bet365 ontario":
+            return None
+        rows = self.db.execute(
+            """SELECT observed_at,payload FROM markets WHERE observed_at>=? AND observed_at<?
+            AND json_extract(payload,'$.game_id')=?
+            AND json_extract(payload,'$.book')=?
+            AND json_extract(payload,'$.player_id')=?
+            AND json_extract(payload,'$.stat')=? ORDER BY observed_at DESC""",
+            (max(utc(placed), self.tip - CLOSE_WINDOW).isoformat(), self.tip.isoformat(),
+             self.gid, book, leg["player_id"], leg["stat"]),
+        )
+        for observed, raw in rows:
+            market = json.loads(raw)
+            if (market["source"] == "Observed by user" and
+                    market["team_id"] == leg["team_id"] and
+                    utc(market["starts_at"]) == self.tip):
+                return {
+                    "line": market["line"], "over": market["over_odds"],
+                    "under": market["under_odds"], "at": observed,
+                    "updated": observed, "source": market["source"],
+                }
 
     def grade(self, leg):
         if self.game.get("status") != 3:
@@ -428,6 +464,62 @@ def receipt_result(receipt, legs):
     return "review", None
 
 
+def open_exposure(tickets):
+    exposure = {}
+    for ticket in tickets:
+        if ticket["status"] != "open":
+            continue
+        legs = ticket["legs"]
+        receipt = ticket.get("receipt") or {}
+        doubles = receipt.get("doubles")
+        components = (
+            [[i for g in double for i in receipt["groups"][g]["legs"]] for double in doubles]
+            if doubles else [list(range(len(legs)))]
+        )
+        keys = set()
+        for component in components:
+            if any(legs[i]["result"] == "lost" for i in component):
+                continue
+            pending = {
+                tuple(legs[i][field] for field in FIELDS): legs[i]
+                for i in component if legs[i]["result"] in ("open", "review")
+            }
+            for key, leg in pending.items():
+                row = exposure.setdefault(key, {
+                    **{field: leg[field] for field in FIELDS}, "name": leg["name"],
+                    "tickets": 0, "cash_stake": 0, "bonus_stake": 0,
+                })
+                row["cash_stake"] += ticket["cash_stake"] / len(components)
+                row["bonus_stake"] += receipt.get("bonus_stake", 0) / len(components)
+                keys.add(key)
+        for key in keys:
+            exposure[key]["tickets"] += 1
+    return sorted(exposure.values(), key=lambda row: (-row["tickets"], -row["cash_stake"], row["name"]))
+
+
+def opportunity_results(paper):
+    selections = [t for t in paper if t.get("opportunity")]
+    outcomes = defaultdict(int)
+    net = 0
+    for ticket in selections:
+        status = ticket["legs"][0]["result"]
+        outcomes[status] += 1
+        if status == "won":
+            net += ticket["price"] - 1
+        elif status == "lost":
+            net -= 1
+    risked = sum(outcomes.get(key, 0) for key in ("won", "lost", "push"))
+    covered = [t["clv"] for t in selections if t["clv"] is not None]
+    raw = [t["raw_clv"] for t in selections if t["raw_clv"] is not None]
+    return {
+        "count": len(selections), "outcomes": dict(outcomes), "net": net, "risked": risked,
+        "roi": net / risked if risked else None,
+        "close_eligible": sum(t["started"] for t in selections),
+        "fair_covered": len(covered), "avg_fair_clv": sum(covered) / len(covered) if covered else None,
+        "raw_covered": len(raw), "avg_raw_clv": sum(raw) / len(raw) if raw else None,
+    }
+
+
 def report(store, as_of):
     now = utc(as_of)
     paper = list(paper_tickets(store, now))
@@ -486,6 +578,8 @@ def report(store, as_of):
                 game = games[gid]
                 leg["result"], leg["actual"] = game.grade(leg)
                 snapshot = game.closing(leg, ticket["book"], ticket["placed"])
+                if ticket.get("opportunity") and snapshot is None:
+                    snapshot = game.manual_market_close(leg, ticket["book"], ticket["placed"], now)
                 if len(legs) == 1 and manual and game.tip and now >= game.tip:
                     snapshot = dict(manual, source="Book close entered by user")
                 leg["close"] = (
@@ -557,6 +651,8 @@ def report(store, as_of):
     return {
         "tickets": tickets,
         "paper": paper,
+        "opportunity_results": opportunity_results(paper),
+        "open_exposure": open_exposure(tickets),
         "balance_snapshots": balances,
         "summary": {
             "count": len(included),

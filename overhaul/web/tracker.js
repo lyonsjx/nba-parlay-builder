@@ -232,14 +232,20 @@ const Tracker = (() => {
     const paper = mode === "paper",
       filter = el("filter").value;
     if (paper) {
-      const singles = data.paper.filter((t) => t.legs.length === 1);
+      const singles = data.paper.filter((t) => t.legs.length === 1 && !t.opportunity);
       const pairs = data.paper.filter((t) => t.legs.length > 1);
       const covered = singles.filter((t) => t.clv != null);
       const priced = pairs.filter((t) => t.raw_clv != null);
       const mean = (rows, key) =>
         rows.length ? rows.reduce((sum, t) => sum + t[key], 0) / rows.length : null;
+      const o = data.opportunity_results;
+      const results = o.outcomes;
       el("metrics").innerHTML =
-        metric("Saved singles", singles.length, "Paper selections") +
+        metric("Unique opportunity picks", o.count, (results.won || 0) + "W / " + (results.lost || 0) + "L / " + (results.push || 0) + "P · " + (results.void || 0) + " void · " + ((results.open || 0) + (results.review || 0)) + " pending") +
+        metric("Flat 1u ROI", pct(o.roi), units(o.net) + " net on " + units(o.risked)) +
+        metric("Opportunity fair CLV", pct(o.avg_fair_clv), o.fair_covered + " / " + o.close_eligible + " started") +
+        metric("Opportunity raw CLV", pct(o.avg_raw_clv), o.raw_covered + " / " + o.close_eligible + " started") +
+        metric("Manual paper singles", singles.length, "Paper selections") +
         metric("Saved pairs", pairs.length, "Quoted paper slices") +
         metric(
           "Average fair CLV",
@@ -262,6 +268,14 @@ const Tracker = (() => {
         ) +
         metric("Average fair CLV", pct(s.avg_clv), s.covered + " / " + s.eligible + " started singles");
     }
+    const exposure = data.open_exposure || [];
+    el("exposure").hidden = paper;
+    el("exposure-rows").innerHTML = exposure.length
+      ? table(["Exact leg", "Tickets", "Open stake"], exposure.map(row => [
+          safe(legText(row) + " · " + row.game_id), row.tickets,
+          units(row.cash_stake) + (row.bonus_stake ? " + " + units(row.bonus_stake) + " bonus" : ""),
+        ]))
+      : "<p>No unresolved legs on open tickets.</p>";
     el("actual").setAttribute("aria-pressed", String(!paper));
     el("paper").setAttribute("aria-pressed", String(paper));
     el("filter").hidden = paper;
@@ -508,6 +522,13 @@ const Tracker = (() => {
     const bonus = receipt?.bonus_stake || 0;
     if (t.id && (!bonus || t.cash_stake > 0))
       terms += metric(bonus ? "Cash stake" : "Stake", units(t.cash_stake ?? t.stake));
+    if (t.opportunity) {
+      terms += metric("Frozen quote", stamp(t.legs[0].observed_at));
+      for (const update of t.quote_updates) {
+        terms += metric("Quote update", stamp(update.observed_at) + " · " +
+          odds(update[t.legs[0].side + "_odds"]));
+      }
+    }
     if (bonus) terms += metric("Bonus stake", units(bonus));
     if (t.returned != null) terms += metric("Returned", units(t.returned));
     if (receipt?.boost_pct)
@@ -569,7 +590,7 @@ const Tracker = (() => {
       paper = !t.id;
     const decimal = t.price == null ? "—" : t.price.toFixed(2);
     const stake = paper ? "—" : t.stake.toFixed(2) + "u";
-    const result = paper ? "Research" : statusNames[t.status];
+    const result = t.opportunity ? statusNames[t.legs[0].result] : paper ? "Research" : statusNames[t.status];
     const detailId = "track-detail-" + index;
     const mobileTerms = [
       day,

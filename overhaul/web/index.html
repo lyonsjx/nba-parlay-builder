@@ -30,6 +30,17 @@
         <section id="screener" class="view" hidden aria-labelledby="screen-title">
           <header class="screen-head"><div><small id="screen-day"></small><h1 id="screen-title">Prop screener</h1></div>
             <div><button id="screen-schedule" type="button" hidden>Load NBA slate</button> <button id="screen-refresh" type="button">Refresh FanDuel odds</button></div></header>
+          <section class="screen-picks" aria-labelledby="screen-opportunity-heading">
+            <h2 id="screen-opportunity-heading">Top opportunity <small>Experimental</small></h2>
+            <form id="screen-opportunity-form" class="screen-controls">
+              <label>Book <select id="screen-opportunity-book"><option value="fanduel">FanDuel</option><option value="bet365 ontario">bet365 Ontario</option><option value="">All books</option></select></label>
+              <details><summary>Games</summary><div id="screen-opportunity-games"></div></details>
+              <label>From ET <input type="time" id="screen-opportunity-start"></label>
+              <label>Through ET <input type="time" id="screen-opportunity-end"></label>
+              <button>Check and log paper pick</button>
+            </form>
+            <div id="screen-opportunity" role="status">Uses the game filter below.</div>
+          </section>
           <section class="screen-picks"><h2>Research shortlist <small>Experimental model · up to 3 singles</small></h2><div id="screen-picks"></div></section>
           <div class="screen-panel">
             <div class="screen-controls">
@@ -71,6 +82,10 @@
             </section>
             <div id="track-metrics"></div>
           </div>
+          <section id="track-exposure" class="track-panel" hidden>
+            <div class="track-section-head"><h2>Open leg exposure</h2></div>
+            <div id="track-exposure-rows"></div>
+          </section>
           <section id="track-balances" class="track-panel" hidden aria-labelledby="track-balance-heading">
             <div class="track-section-head"><h2 id="track-balance-heading">Reported account balances</h2><span id="track-balance-total"></span></div>
             <div id="track-balance-books"></div>
@@ -227,7 +242,7 @@
           <details id="price-panel" class="panel" hidden>
             <summary>Record sportsbook prices for this player</summary>
             <form id="market-entry" class="entry">
-              <label>Sportsbook<input name="book" required value="bet365" maxlength="60" /></label>
+              <label>Sportsbook<input name="book" required value="bet365 Ontario" maxlength="60" /></label>
               <label
                 >Prop<select name="stat">
                   <option value="points">Points</option>

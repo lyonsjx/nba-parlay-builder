@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
+from courtside.application import Application
+from courtside.paper import opportunities, record_opportunity
 from courtside.bookfeeds import SOURCE
 from courtside.domain import Leg, utc
 from courtside.store import Store
@@ -48,6 +50,54 @@ class TrackerTests(unittest.TestCase):
         self.store.save_board(
             "game-A", "fanduel", stamp, [asdict(self.prop)] if rows is None else rows
         )
+
+    def test_scoped_opportunity_freezes_first_price_and_retains_pretip_updates_once(self):
+        first = market(book="bet365 ontario", source="Observed by user",
+                       observed_at=NOW, over_odds=2.5)
+        history = [log(i) for i in (1, 2, 3)]
+        self.store.import_bundle({
+            "schema_version": 1, "logs": [asdict(row) for row in history],
+            "markets": [asdict(first)],
+        })
+        app = Application(self.store, NOW)
+        scope = {"book": "bet365 ontario", "games": ["game-A"]}
+        self.assertIsNone(app.paper_card(scope=dict(scope, start="21:00"))["opportunity"])
+        card = app.paper_card(scope=scope, include_scores=True)
+        self.assertEqual(card["opportunity"]["side"], "over")
+        self.assertEqual(card["opportunity"]["minutes_range"], [30, 30])
+        record_opportunity(self.store, card, [first])
+        change = asdict(market(book=first.book, source=first.source, observed_at=CLOSE))
+        for _ in range(2):
+            self.store.import_bundle({"schema_version": 1, "markets": [change]})
+        at_close = report(self.store, FINAL)["opportunity_results"]
+        self.assertEqual(at_close["fair_covered"], 1)
+        self.assertEqual(at_close["raw_covered"], 1)
+        self.assertAlmostEqual(at_close["avg_raw_clv"], 0.25)
+        moved = dict(change, line=21.5, observed_at=LATER)
+        self.store.import_bundle({"schema_version": 1, "markets": [moved]})
+        self.assertEqual(len(opportunities(self.store, NOW)[0]["quote_updates"]), 0)
+        entries = opportunities(self.store, FINAL)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["pick"]["decimal_odds"], 2.5)
+        self.assertEqual(len(entries[0]["quote_updates"]), 1)
+        self.final()
+        result = report(self.store, FINAL)
+        summary = result["opportunity_results"]
+        self.assertEqual(summary["outcomes"], {"won": 1})
+        self.assertEqual(summary["roi"], 1.5)
+        self.assertEqual(summary["raw_covered"], 0)  # Latest close changed the line.
+        self.assertEqual(result["paper"][0]["legs"][0]["close"]["movement"], 1)
+
+    def test_exposure_groups_exact_pending_contracts_across_books(self):
+        record(self.store, self.ticket, NOW)
+        record(self.store, dict(self.ticket, id=str(uuid4()), book="bet365", stake=2), NOW)
+        record(self.store, dict(self.ticket, id=str(uuid4()), stake=4,
+                                legs=[dict(self.leg, line=21.5)]), NOW)
+        out = report(self.store, NOW)["open_exposure"]
+        self.assertEqual([(row["line"], row["tickets"], row["cash_stake"]) for row in out],
+                         [(20.5, 2, 3), (21.5, 1, 4)])
+        self.final()
+        self.assertEqual(report(self.store, FINAL)["open_exposure"], [])
 
     def test_balance_snapshot_is_per_book_as_reported_and_independent_of_results(self):
         with closing(self.store.connect()) as db, db:

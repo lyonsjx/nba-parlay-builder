@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS quotes (
 CREATE TABLE IF NOT EXISTS forecasts (
  id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS paper_opportunity_quotes (
+ contract TEXT NOT NULL, observed TEXT NOT NULL, recorded TEXT NOT NULL,
+ market TEXT NOT NULL, pick TEXT, PRIMARY KEY(contract,observed)
+);
 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -102,6 +106,8 @@ class Store:
         return db
 
     def import_bundle(self, bundle: dict) -> dict:
+        from .paper import append_quote_updates
+
         if bundle.get("schema_version") != 1:
             raise ValueError("Expected canonical import schema_version=1")
         # Validate the whole batch before changing the database.
@@ -164,6 +170,8 @@ class Store:
                     json.dumps(asdict(row), sort_keys=True),
                 )
                 self._insert_immutable(db, "markets", ("id", "observed_at"), values, counts)
+                if row.source == "Observed by user":
+                    append_quote_updates(db, [row], row.observed_at)
             for row in quotes:
                 values = (
                     row.id,
@@ -271,6 +279,8 @@ class Store:
         self.save_boards(book, received, {game_id: markets})
 
     def save_boards(self, book, received, boards, *, started=None, milestones=None):
+        from .paper import append_quote_updates
+
         received = utc(received).isoformat()
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -288,6 +298,7 @@ class Store:
                     (game_id, book, received, json.dumps(markets, sort_keys=True)), {"boards": 0},
                 )
 
+                append_quote_updates(db, (Market(**row) for row in markets), received)
                 if milestones and game_id in milestones:
                     self._insert_immutable(
                         db, "fanduel_milestones", ("game_id", "received"),

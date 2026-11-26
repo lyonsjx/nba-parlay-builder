@@ -197,11 +197,15 @@ class Application:
             else "No qualifying selections. The projection model is still being evaluated.",
         }
 
-    def paper_card(self, *, save=True, include_scores=False, book=None):
+    def paper_card(self, *, save=True, include_scores=False, book=None, scope=None):
         state = self.state()
         markets = [Market(**{k: v for k, v in m.items() if k != "leg_keys"}) for m in state["markets"]]
         if book is not None:
             markets = [m for m in markets if m.book == book]
+        if scope is not None:
+            from .paper import scoped_markets
+
+            markets = scoped_markets(markets, scope, self.policy.timezone, self.as_of)
         candidates = {
             (m.game_id, m.player_id, m.team_id)
             for m in markets
@@ -240,7 +244,12 @@ class Application:
         )
 
         card["model_version"] = MODEL_VERSION
-        if save and card["singles"]:
+        if scope is not None:
+            from .paper import record_opportunity
+
+            card["opportunity"] = next(iter(card["singles"]), None)
+            record_opportunity(self.store, card, markets)
+        elif save and card["singles"]:
             self.store.record_forecast("paper:" + self.as_of, self.as_of, card)
         return card
 

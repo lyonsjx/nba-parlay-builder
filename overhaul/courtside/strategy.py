@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from .domain import Leg, Market, PairQuote, Projection, utc
+from .domain import COMBOS, Leg, Market, PairQuote, Projection, utc
 from .pricing import outcome, pair_summary, phi, single_summary, structurally_redundant
 
 
@@ -172,6 +172,15 @@ def daily_card(
         picked.add(anchor.market.player_id)
         single = leg_view(anchor, summary)
         single["evidence"] = projection.evidence
+        if include_scores:
+            fields = COMBOS.get(anchor.market.stat, (anchor.market.stat,))
+            values = sorted(sum(draw[field] for field in fields) for draw in projection.draws)
+            minutes = sorted(draw["minutes"] for draw in projection.draws if "minutes" in draw)
+            single["projection_range"] = [values[round((len(values) - 1) * q)] for q in (0.1, 0.9)]
+            single["minutes_range"] = (
+                [minutes[round((len(minutes) - 1) * q)] for q in (0.1, 0.9)] if minutes else None
+            )
+            single["projection_as_of"] = projection.as_of
         single["stake_units"] = None  # User has not specified a singles stake.
         pair_candidates = []
         for secondary, second_summary, other_projection in usable_legs:
