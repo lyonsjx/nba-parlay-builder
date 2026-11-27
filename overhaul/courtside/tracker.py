@@ -479,12 +479,17 @@ def report(store, as_of):
                 None if (receipt or {}).get("bonus_stake") else ticket["price"]
             )
             manual = settings.get("close")
-            for leg in legs:
+            receipt_grades = (receipt or {}).get("leg_results", [])
+            for index, leg in enumerate(legs):
                 gid = leg["game_id"]
                 if gid not in games:
                     games[gid] = GameEvidence(db, gid, now)
                 game = games[gid]
                 leg["result"], leg["actual"] = game.grade(leg)
+                if receipt and "settlement" in receipt and index < len(receipt_grades):
+                    grade = receipt_grades[index]
+                    if grade in ("won", "lost", "push", "void"):
+                        leg["result"] = grade
                 snapshot = game.closing(leg, ticket["book"], ticket["placed"])
                 if len(legs) == 1 and manual and game.tip and now >= game.tip:
                     snapshot = dict(manual, source="Book close entered by user")

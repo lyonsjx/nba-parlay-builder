@@ -54,14 +54,18 @@ const Tracker = (() => {
   const cashNet = (t) => (t.returned == null ? null : t.returned - (t.cash_stake ?? t.stake));
   const tone = (v) => (v > 0 ? "track-positive" : v < 0 ? "track-negative" : "");
   const netText = (v) => (v == null ? "—" : sign(v) + v.toFixed(2));
-  const legSummary = (l) =>
-    `${l.name} ${l.side === "over" ? "Over" : "Under"} ${l.line} ${statNames[l.stat]}`;
+  function propText(leg, compact = false) {
+    if (leg.receipt_label) return leg.receipt_label;
+    const side = leg.side === "over" ? "Over" : "Under";
+    return (compact ? side[0] : side + " ") + leg.line + " " + statNames[leg.stat];
+  }
+  const legSummary = (leg) => leg.name + " " + propText(leg);
   function playSummary(ticket) {
     if (ticket.legs.length === 1) return legSummary(ticket.legs[0]);
     const players = new Map();
     for (const leg of ticket.legs) {
       if (!players.has(leg.name)) players.set(leg.name, []);
-      players.get(leg.name).push(`${leg.side === "over" ? "O" : "U"}${leg.line} ${statNames[leg.stat]}`);
+      players.get(leg.name).push(propText(leg, true));
     }
     const plays = [...players].map(([name, props]) => name + " " + props.join(" / "));
     return (ticket.receipt?.doubles ? "Round robin · " : "") + plays.join(" + ");
@@ -70,7 +74,6 @@ const Tracker = (() => {
   const stamp = (v) =>
     new Date(v).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const localInput = (d) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const legText = (l) => `${l.name} ${l.side} ${l.line} ${statNames[l.stat]}`;
   const choice = (value, label) => `<option value="${safe(value)}">${safe(label)}</option>`;
   const label = (name, html) => `<label>${name}${html}</label>`;
   const numberInput = (name, extra = "") => `<input name="${name}" type="number" required ${extra}>`;
@@ -413,7 +416,7 @@ const Tracker = (() => {
       ? `<small class="slip-close-line">Close ${safe(close.line)} · O ${odds(close.over)} / U ${odds(close.under)} · Move ${sign(close.movement)}${safe(close.movement)} · ${safe(close.source)}${close.at ? " · " + safe(stamp(close.at)) : ""}</small>`
       : "";
     return `<li class="slip-leg" data-leg-index="${leg.index}" data-result="${safe(leg.result)}">
-      <span class="slip-contract">${side} <b>${safe(leg.line)}</b> ${safe(statNames[leg.stat])}</span>
+      <span class="slip-contract">${leg.receipt_label ? safe(leg.receipt_label) : `${side} <b>${safe(leg.line)}</b> ${safe(statNames[leg.stat])}`}</span>
       <span class="slip-actual"><span class="slip-sr">Box score </span>${safe(leg.actual ?? "—")}</span>
       <span class="slip-grade">${safe(statusNames[leg.result])}</span>
       <span class="slip-leg-live"></span>
@@ -792,7 +795,7 @@ const Tracker = (() => {
         "Enter book close",
         "Save closing quote",
         "<p>" +
-          safe(single ? legText(t.legs[0]) : t.legs.map(legText).join(" + ")) +
+          safe(t.legs.map(legSummary).join(" + ")) +
           "</p>" +
           (single
             ? label("Closing line", numberInput("line", "min=0 step=0.5")) +

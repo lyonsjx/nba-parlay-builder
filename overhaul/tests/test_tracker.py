@@ -341,6 +341,17 @@ class TrackerTests(unittest.TestCase):
                 FINAL,
             )
 
+    def test_settled_receipt_grades_leg_without_a_final_box(self):
+        record(self.store, self.ticket, NOW)
+        receipt = {"groups": [{"legs": [0]}], "combined_price": 2.1,
+                   "settlement": {"status": "won", "returned": 2.1}, "leg_results": ["won"]}
+        with closing(self.store.connect()) as db, db:
+            db.execute("INSERT INTO ticket_updates VALUES (?,?,?,?,?)",
+                       (self.ticket["id"], 1, "receipt", NOW, json.dumps(receipt)))
+        ticket, = report(self.store, FINAL)["tickets"]
+        self.assertEqual((ticket["status"], ticket["legs"][0]["result"]), ("won", "won"))
+        self.assertIsNone(ticket["legs"][0]["actual"])
+
     def test_doubles_grade_purchased_combinations(self):
         receipt = {
             "groups": [{"legs": [0, 1]}, {"legs": [2]}, {"legs": [3]}],
