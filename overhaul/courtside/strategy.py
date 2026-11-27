@@ -43,6 +43,16 @@ def leg_view(leg: Leg, summary: dict) -> dict:
     }
 
 
+def add_grid_score(scores, leg, summary, projection):
+    market = leg.market
+    score = scores.setdefault(market.id, {
+        "observed_at": market.observed_at, "line": market.line,
+        "over_odds": market.over_odds, "under_odds": market.under_odds,
+        "games": projection.evidence.get("games"),
+    })
+    score[leg.side] = {"ev": summary["expected_return_per_unit"], "p": summary["win_probability"]}
+
+
 def research_partner(anchor, projection, markets, as_of, price_age, minimum_ev):
     """Rank listed half-lines by joint hit correlation and flag stale references."""
     draws = projection.draws
@@ -149,12 +159,7 @@ def daily_card(
             leg = Leg(market, side)
             summary = single_summary(projection.draws, leg)
             if include_scores:
-                score = scores.setdefault(market.id, {
-                    "observed_at": market.observed_at, "line": market.line,
-                    "over_odds": market.over_odds, "under_odds": market.under_odds,
-                    "games": projection.evidence.get("games"),
-                })
-                score[side] = {"ev": summary["expected_return_per_unit"], "p": summary["win_probability"]}
+                add_grid_score(scores, leg, summary, projection)
             usable_legs.append((leg, summary, projection))
             if summary["expected_return_per_unit"] >= policy.minimum_single_ev:
                 candidates.append((leg, summary, projection))

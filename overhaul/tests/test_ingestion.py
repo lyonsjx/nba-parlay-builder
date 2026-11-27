@@ -343,7 +343,22 @@ class IntegrationTests(unittest.TestCase):
             ],
             "insufficient_independent_history",
         )
-        self.assertFalse(Application(self.store, "2026-11-21T18:17:00Z").paper_card()["singles"])
+        later = Application(self.store, "2026-11-21T18:17:00Z")
+        self.assertFalse(later.paper_card()["singles"])
+        expired = later.paper_card(save=False, include_scores=True)
+        self.assertFalse(expired["scores"])
+        self.assertFalse(expired["singles"])
+        self.assertFalse(expired["slices"])
+        saved = expired["saved_price_scores"][m.id]
+        self.assertEqual(saved["observed_at"], m.observed_at)
+        self.assertEqual(saved["over"]["p"] + saved["under"]["p"], 1)
+        self.assertAlmostEqual(saved["over"]["ev"], saved["over"]["p"] * m.over_odds - 1)
+        fresh = market(stat="assists", line=0.5, observed_at=later.as_of)
+        self.store.import_bundle({"schema_version": 1, "markets": [asdict(fresh)]})
+        mixed = later.paper_card(save=False, include_scores=True)
+        self.assertEqual(set(mixed["scores"]), {fresh.id})
+        self.assertEqual(mixed["saved_price_scores"], {m.id: saved})
+        self.assertEqual(mixed["singles"], later.paper_card(save=False)["singles"])
 
     def test_prices_and_exact_pair_can_be_entered_then_repriced(self):
         args = dict(

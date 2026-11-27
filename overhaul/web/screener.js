@@ -29,8 +29,10 @@ const Screener = (() => {
     return { hits, n, rate: n ? hits / n : null };
   }
   function baseRows() {
+    const latestMarkets = model?.markets && model.slate_date === board.slate_date &&
+      Date.parse(model.as_of) >= Date.parse(board.as_of) ? model.markets : board.markets;
     const markets = new Map(
-      board.markets
+      latestMarkets
         .filter((m) => m.book === "fanduel")
         .map((m) => [[m.game_id, m.player_id, m.stat].join("/"), m]),
     );
@@ -57,16 +59,21 @@ const Screener = (() => {
         });
     }
   }
-  function currentScore(m) {
-    const s = m && model?.scores[m.id];
+  function matchingScore(m) {
+    const s = m && (model?.scores[m.id] || model?.saved_price_scores?.[m.id]);
     return s &&
       s.observed_at === m.observed_at &&
       s.line === m.line &&
       s.over_odds === m.over_odds &&
-      s.under_odds === m.under_odds &&
-      Date.now() - Date.parse(m.observed_at) <= model.price_age_minutes * 60000
+      s.under_odds === m.under_odds
       ? s
       : null;
+  }
+  function stalePrice(m) {
+    return m && Date.now() - Date.parse(m.observed_at) > (model?.price_age_minutes ?? 15) * 60000;
+  }
+  function currentScore(m) {
+    return m && !stalePrice(m) && model?.scores[m.id] && matchingScore(m);
   }
   function compare(a, b) {
     if (a.order == null || b.order == null) return Number(b.order != null) - Number(a.order != null);
@@ -91,7 +98,7 @@ const Screener = (() => {
         !row.search.includes(q)
       )
         continue;
-      const score = currentScore(m);
+      const score = matchingScore(m);
       const side = sideChoice !== "best" ? sideChoice : score?.under.ev > score?.over.ev ? "under" : "over";
       const price = score?.[side],
         ev = price?.ev ?? null;
@@ -140,8 +147,10 @@ const Screener = (() => {
     el("prev").disabled = page === 0;
     el("next").disabled = page + 1 >= pages;
     el("page").textContent = page + 1 + " / " + pages;
-    const coverage = model ? filtered.filter(r => r.ev != null).length + " with model EV" : "";
-    el("status").textContent = [filtered.length + " props", coverage, historyStatus, modelStatus, refreshMessage]
+    const modeled = filtered.filter(r => r.ev != null);
+    const coverage = model ? modeled.length + " with model EV" : "";
+    const saved = modeled.filter(r => stalePrice(r.m)).length;
+    el("status").textContent = [filtered.length + " props", coverage, saved && saved + " at saved prices", historyStatus, modelStatus, refreshMessage]
       .filter(Boolean)
       .join(" · ");
     renderPicks();
@@ -161,7 +170,13 @@ const Screener = (() => {
       ? `<svg class="screen-bars" role="img" aria-label="Recent results: ${safe(r.recent.join(", "))}" viewBox="0 0 ${r.recent.length * 8} 22">${bars}</svg>`
       : "—";
     const result = (x) => (x.n ? percent(x.rate) + " <small>" + x.hits + "/" + x.n + "</small>" : "—");
-    const stale = m && Date.now() - Date.parse(m.observed_at) > (model?.price_age_minutes || 15) * 60000;
+    const stale = stalePrice(m);
+    const priceTime = stale ? new Date(m.observed_at).toLocaleString("en-US", {
+      month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Toronto",
+    }) + " ET" : "";
+    const savedNote = stale ? `<small title="FanDuel last updated this price ${safe(priceTime)}">Recheck price</small>` : "";
+    const reason = !price && m && model && (model.unavailable?.[m.id] ||
+      (model.scores[m.id] || model.saved_price_scores?.[m.id] ? "Price changed" : "No projection"));
     const posLabel = (p.position || "")
       .replace(/^guard$/i, "G")
       .replace(/^forward$/i, "F")
@@ -172,7 +187,7 @@ const Screener = (() => {
     const availability = [p.status, p.pregame?.role && p.pregame.certainty + " " + p.pregame.role].filter(Boolean).join(" · ");
     const statusFlag = p.status && p.status.toLowerCase() !== "available" ? p.status : "";
     const odds = m
-      ? `${american(m.over_odds)} / ${american(m.under_odds)}${stale ? "<small>Recheck price</small>" : ""}`
+      ? `${american(m.over_odds)} / ${american(m.under_odds)}${savedNote}`
       : "—";
     const sideLabel = sideChoice === "best" && !price ? "Over ref." : side === "over" ? "Over" : "Under";
     const ranked = (value, rank) => (value == null ? "—" : `${metric(value)} <small>#${rank}</small>`);
@@ -180,7 +195,7 @@ const Screener = (() => {
     const log = m ? `<button class="track-plus" data-log="${index}" aria-label="Log ${safe(p.name)} ${side} ${safe(m.line)} ${stats[r.stat]}">+</button>` : "";
     const compactLine = m
       ? `<b>${sideLabel} ${safe(m.line)} ${stats[r.stat]}</b>
-        <span class="screen-selected-price">${american(m[side + "_odds"])} ${log}</span>${stale ? "<small>Recheck price</small>" : ""}`
+        <span class="screen-selected-price">${american(m[side + "_odds"])} ${log}</span>${savedNote}`
       : `${stats[r.stat]}<small>No line</small>`;
     return `<tr>
       <td><button class="screen-player" data-index="${index}">${avatar}<span>${safe(p.name)}<small>${safe(matchup)}<span class="screen-wide-only">${availability ? " · " + safe(availability) : ""}</span></small>${statusFlag ? `<small class="screen-compact-only">${safe(statusFlag)}</small>` : ""}</span></button></td>
@@ -188,7 +203,7 @@ const Screener = (() => {
         <span class="screen-compact-only">${compactLine}</span></td>
       <td>${odds} ${log}</td>
       <td>${chart}</td><td class="${sorted("hit")}">${result(r.hits)}</td><td>${metric(r.avg)}</td><td>${sideLabel}</td>
-      <td>${percent(price?.p)}</td><td class="${sorted("ev")} ${r.ev > 0 ? "screen-plus" : ""}">${r.ev > 0 ? "+" : ""}${percent(r.ev)}</td>
+      <td>${percent(price?.p)}${reason ? `<small>${safe(reason)}</small>` : ""}</td><td class="${sorted("ev")} ${r.ev > 0 ? "screen-plus" : ""}">${r.ev > 0 ? "+" : ""}${percent(r.ev)}${stale && price ? '<small>Saved odds</small>' : ""}${reason ? `<small class="screen-compact-only">${safe(reason)}</small>` : ""}</td>
       <td><span class="screen-fit screen-fit-${r.matchup.toLowerCase()}">${safe(r.matchup)}</span></td><td class="${sorted("h2h")}">${result(r.h2h)}</td>
       <td class="${sorted("fit")}" title="Measured team games: ${pos?.games ?? 0}">${pos ? "#" + pos.rank : "—"}</td>
       <td>${ranked(team?.def_rating, team?.def_rank)}</td><td class="${sorted("pace")}">${ranked(team?.pace, team?.pace_rank)}</td></tr>`;
@@ -245,7 +260,7 @@ const Screener = (() => {
     model = null;
     page = 0;
     historyStatus = "Loading game logs";
-    modelStatus = "Ranking fresh prices";
+    modelStatus = "Calculating projections";
     baseRows();
     const game = el("game").value;
     el("game").replaceChildren(
@@ -266,6 +281,7 @@ const Screener = (() => {
           if (token !== openedAt) return;
           if (isModel) {
             model = data;
+            baseRows();
             modelStatus =
               new Date(data.as_of).toLocaleTimeString("en-US", {
                 hour: "numeric",

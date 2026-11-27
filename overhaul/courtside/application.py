@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import asdict
 from datetime import timedelta
 from zoneinfo import ZoneInfo
@@ -13,7 +14,7 @@ from .pricing import correlation_grid, market_reference, single_summary
 from .profile import profile
 from .scenarios import split_history, summarize_scenario
 from .store import Store
-from .strategy import SelectionPolicy, daily_card
+from .strategy import SelectionPolicy, add_grid_score, daily_card
 
 
 class Application:
@@ -202,12 +203,11 @@ class Application:
         markets = [Market(**{k: v for k, v in m.items() if k != "leg_keys"}) for m in state["markets"]]
         if book is not None:
             markets = [m for m in markets if m.book == book]
-        candidates = {
-            (m.game_id, m.player_id, m.team_id)
-            for m in markets
-            if utc(self.as_of) - utc(m.observed_at)
-            <= timedelta(minutes=self.policy.maximum_price_age_minutes)
-        }
+        fresh_since = utc(self.as_of) - timedelta(minutes=self.policy.maximum_price_age_minutes)
+        candidates = defaultdict(list)
+        for market in markets:
+            if include_scores or utc(market.observed_at) >= fresh_since:
+                candidates[market.game_id, market.player_id, market.team_id].append(market)
         logs, boxes = self.store.log_history(self.as_of)
         contexts, _ = self.game_contexts()
         games = {g["id"]: g for g in contexts}
@@ -215,19 +215,34 @@ class Application:
         players = {(p["game_id"], p["id"]): p for p in state["players"]}
         rotations = RotationHistory(contexts, boxes, self.as_of) if candidates else None
         projections = []
+        saved_price_scores = {}
+        unavailable = {}
         for gid, pid, tid in sorted(candidates):
             player = players[gid, pid]
+            offers = candidates[gid, pid, tid]
             if player.get("status") in UNCERTAIN:
+                if include_scores:
+                    unavailable.update((m.id, player["status"]) for m in offers)
                 continue
             scenario = Scenario(pid, tid, tuple(player.get("inactive", [])))
             try:
                 matchup = defense.estimate(games.get(gid), tid, pid)
                 forecast = project(logs, scenario, gid, self.as_of, defense=matchup, samples=12000)
                 forecast.evidence["rotation"] = rotations.read(games.get(gid), tid, pid)
-                projections.append(forecast)
             except ValueError as error:
                 if "At least three" not in str(error):
                     raise
+                if include_scores:
+                    unavailable.update((m.id, "Needs 3 eligible games") for m in offers)
+                continue
+            if any(utc(m.observed_at) >= fresh_since for m in offers):
+                projections.append(forecast)
+            # Saved quotes support line research, but cannot qualify a single or a slice.
+            for market in offers:
+                if utc(market.observed_at) < fresh_since:
+                    for side in ("over", "under"):
+                        leg = Leg(market, side)
+                        add_grid_score(saved_price_scores, leg, single_summary(forecast.draws, leg), forecast)
         card = daily_card(
             markets,
             projections,
@@ -240,6 +255,9 @@ class Application:
         )
 
         card["model_version"] = MODEL_VERSION
+        if include_scores:
+            card.update(saved_price_scores=saved_price_scores, unavailable=unavailable,
+                        markets=[m for m in state["markets"] if book is None or m["book"] == book])
         if save and card["singles"]:
             self.store.record_forecast("paper:" + self.as_of, self.as_of, card)
         return card
