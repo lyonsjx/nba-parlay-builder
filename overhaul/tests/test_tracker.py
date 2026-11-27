@@ -294,6 +294,18 @@ class TrackerTests(unittest.TestCase):
         fetch.assert_called_once()
         self.assertTrue(watcher.last_capture)
 
+    def test_board_monitor_captures_an_untracked_upcoming_same_day_slate(self):
+        fetch = Mock(return_value={"markets": 1})
+        watcher = TicketWatch(self.store, fetch)
+        with patch("courtside.ticket_watch.fanline_key", return_value=None):
+            watcher.board_pass(utc(NOW))
+        fetch.assert_not_called()
+        with patch("courtside.ticket_watch.fanline_key", return_value="fixture"):
+            watcher.board_pass(utc(NOW))
+            watcher.board_pass(utc(START))
+        fetch.assert_called_once()
+        self.assertEqual(watcher.last_capture, utc(NOW).isoformat())
+
     def test_monitor_reconciles_only_verified_final_boxes(self):
         record(self.store, self.ticket, NOW)
         watcher = TicketWatch(self.store, Mock())

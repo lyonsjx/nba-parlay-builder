@@ -296,18 +296,18 @@ const Screener = (() => {
       if (responseId === opportunityRequest) target.textContent = error.message;
     }
   };
-  async function open(s) {
+  async function open(s, { background = false } = {}) {
     if (board === s && Date.now() - openedAt < 60000) {
       render();
       return;
     }
-    clearOpportunity();
+    if (!background) clearOpportunity();
     board = s;
     openedAt = Date.now();
     const token = openedAt;
     history = null;
     model = null;
-    page = 0;
+    if (!background) page = 0;
     historyStatus = "Loading game logs";
     modelStatus = "Ranking fresh prices";
     baseRows();
@@ -470,8 +470,31 @@ const Screener = (() => {
       el("refresh").disabled = false;
     }
   };
-  setInterval(() => {
-    if (board && !document.hidden && !document.getElementById("screener").hidden) render();
-  }, 30000);
+  const priceSignature = (s) => JSON.stringify(s.markets.map(m => [
+    m.id, m.line, m.observed_at, m.over_odds, m.under_odds,
+  ]));
+  let checkingBoard = false;
+  async function checkBoard() {
+    const visible = () => !document.hidden && !document.getElementById("screener").hidden;
+    if (!board || !visible()) return;
+    render();
+    if (checkingBoard || !board.fanline_enabled || el("refresh").disabled) return;
+    const previous = board;
+    checkingBoard = true;
+    try {
+      const latest = await request("/api/state");
+      if (board === previous && visible() && !el("refresh").disabled &&
+          priceSignature(latest) !== priceSignature(previous)) {
+        state = latest;
+        open(latest, { background: true });
+      }
+    } catch {
+      // Keep the last successfully loaded board and retry on the next poll.
+    } finally {
+      checkingBoard = false;
+    }
+  }
+  setInterval(checkBoard, 30000);
+  document.addEventListener("visibilitychange", checkBoard);
   return { open };
 })();

@@ -1,4 +1,4 @@
-"""One monitor per private database for slate availability and tracked bets."""
+"""One monitor per private database for slate availability, prices and tracked bets."""
 
 import fcntl
 import logging
@@ -14,6 +14,8 @@ from .nba import ingest_game, schedule
 from .odds import TORONTO
 from .tracker import CLOSE_WINDOW, watched_games
 
+BOARD_REFRESH_SECONDS = 5 * 60
+
 
 class TicketWatch:
     def __init__(self, store, capture):
@@ -22,7 +24,7 @@ class TicketWatch:
         self.guard = None
         self.running = False
         self.last_capture = None
-        self.capture_status = "Waiting for tracked games"
+        self.capture_status = "Waiting for upcoming games"
         self.final_status = "Waiting for final boxes"
         self.availability_status = {}
         self.next_discovery = None
@@ -38,6 +40,7 @@ class TicketWatch:
             return
         self.running = True
         self.threads = [
+            Thread(target=self.loop, args=(self.board_pass, BOARD_REFRESH_SECONDS), daemon=True),
             Thread(target=self.loop, args=(self.close_pass, 20), daemon=True),
             Thread(target=self.loop, args=(self.final_pass, 600), daemon=True),
             Thread(target=self.loop, args=(self.availability_pass, 300), daemon=True),
@@ -69,9 +72,9 @@ class TicketWatch:
                 logging.getLogger(__name__).warning(
                     "Ticket monitor %s: %s", action.__name__, type(error).__name__
                 )
-                if action == self.close_pass:
+                if action in (self.board_pass, self.close_pass):
                     self.capture_status = (
-                        "Capture unavailable; retrying during the pregame window"
+                        "FanDuel capture unavailable; will retry"
                     )
                 elif action == self.availability_pass:
                     self.availability_status = {"warnings": ["NBA availability check failed"], "checked": datetime.now(UTC).isoformat()}
@@ -86,6 +89,22 @@ class TicketWatch:
             self.next_discovery = now + timedelta(hours=1)
         self.availability_status = {**result, "checked": now.isoformat()}
 
+    def board_pass(self, now):
+        if not fanline_key():
+            self.capture_status = "FanLine Wire is not configured"
+            return
+        day = now.astimezone(TORONTO).date()
+        for _, _, game in self.store.nba_snapshots(now):
+            tip = utc(game["startsAt"])
+            if game["status"] == 1 and tip > now and tip.astimezone(TORONTO).date() == day:
+                self.capture_board(now)
+                return
+
+    def capture_board(self, now):
+        if self.capture():
+            self.last_capture = now.isoformat()
+            self.capture_status = "Checked the pregame FanDuel board"
+
     def close_pass(self, now):
         if not fanline_key():
             self.capture_status = "FanLine Wire is not configured"
@@ -97,9 +116,7 @@ class TicketWatch:
         ]
         if not any(timedelta(0) < delta <= CLOSE_WINDOW for delta in remaining):
             return
-        if self.capture():
-            self.last_capture = now.isoformat()
-            self.capture_status = "Checked the pregame FanDuel board"
+        self.capture_board(now)
 
     def final_pass(self, now):
         due = {}
