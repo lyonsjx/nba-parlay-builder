@@ -59,7 +59,7 @@ def record(app, payload):
         for side in ("over", "under")
         if m.id in eligible_ids
         and utc(m.starts_at) > utc(app.as_of)
-        and utc(app.as_of) - utc(m.observed_at)
+        and utc(app.as_of) - m.price_time
         <= timedelta(minutes=app.policy.maximum_price_age_minutes)
     }
     if len(keys) != 2 or any(key not in active for key in keys):

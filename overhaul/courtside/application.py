@@ -28,7 +28,7 @@ class Application:
     def current_markets(self):
         latest = {}
         for market in self.store.load("markets", self.as_of) + self.store.board_markets(self.as_of):
-            if market.id not in latest or utc(market.observed_at) > utc(latest[market.id].observed_at):
+            if market.id not in latest or market.price_time > latest[market.id].price_time:
                 latest[market.id] = market
         standard = {}
         for m in latest.values():
@@ -37,7 +37,7 @@ class Application:
                 if m.source in ("The Odds API", "Observed by user", FANLINE_SOURCE)
                 else (m.id,)
             )
-            if key not in standard or utc(m.observed_at) > utc(standard[key].observed_at):
+            if key not in standard or m.price_time > standard[key].price_time:
                 standard[key] = m
         return sorted(standard.values(), key=lambda m: (m.starts_at, m.player_name, m.stat, m.line))
 
@@ -144,7 +144,7 @@ class Application:
             [g for g in games if g["id"] in closed], as_of=self.as_of
         )
         research_markets = [
-            row for (gid, tid, pid, _, _), row in saved_lines.items()
+            {"confirmed_at": None, **row} for (gid, tid, pid, _, _), row in saved_lines.items()
             if (gid, pid) in players and players[gid, pid]["team_id"] == tid
         ]
         combo_markets = [asdict(m) for m in markets if m.stat not in STATS]
@@ -206,7 +206,7 @@ class Application:
         fresh_since = utc(self.as_of) - timedelta(minutes=self.policy.maximum_price_age_minutes)
         candidates = defaultdict(list)
         for market in markets:
-            if include_scores or utc(market.observed_at) >= fresh_since:
+            if include_scores or market.price_time >= fresh_since:
                 candidates[market.game_id, market.player_id, market.team_id].append(market)
         logs, boxes = self.store.log_history(self.as_of)
         contexts, _ = self.game_contexts()
@@ -235,11 +235,11 @@ class Application:
                 if include_scores:
                     unavailable.update((m.id, "Needs 3 eligible games") for m in offers)
                 continue
-            if any(utc(m.observed_at) >= fresh_since for m in offers):
+            if any(m.price_time >= fresh_since for m in offers):
                 projections.append(forecast)
             # Saved quotes support line research, but cannot qualify a single or a slice.
             for market in offers:
-                if utc(market.observed_at) < fresh_since:
+                if market.price_time < fresh_since:
                     for side in ("over", "under"):
                         leg = Leg(market, side)
                         add_grid_score(saved_price_scores, leg, single_summary(forecast.draws, leg), forecast)

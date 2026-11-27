@@ -1,7 +1,14 @@
 import unittest
 from copy import deepcopy
+from contextlib import closing
+from datetime import datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from courtside.bookfeeds import matched_wire_boards
+from courtside.bookfeeds import FeedPaused, matched_wire_boards, reserve_request, sync_fanline
+from courtside.domain import utc
+from courtside.store import Store
 from test_core import NOW, START
 from test_ingestion import game
 
@@ -149,6 +156,63 @@ class FanLineTests(unittest.TestCase):
             self.assertEqual(store.fanduel_milestones([game()], later), [])
             self.assertEqual(len(store.board_markets(first)), 1)
             self.assertEqual(store.board_markets(later), [])
+
+    def test_only_a_current_open_board_confirms_an_unchanged_price(self):
+        now = utc(NOW)
+        old = now - timedelta(hours=2)
+        market = {**self.market, "updated_at": old.isoformat()}
+        board = {"ok": True, "state": "nj", "sequence": 10, "markets": [market]}
+        with TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "test.sqlite")
+            store.save_nba_game(game(), [], [], old)
+            def capture(data, when):
+                with patch("courtside.bookfeeds.read_board", return_value=data), patch("courtside.bookfeeds.datetime") as clock:
+                    clock.now.return_value = when
+                    return sync_fanline(store)
+
+            capture(board, now)
+            self.assertEqual(store.board_markets(now)[0].price_time, old)
+            confirmed = now + timedelta(minutes=10)
+            capture({**board, "sequence": 11}, confirmed)
+            price, = store.board_markets(confirmed)
+            self.assertEqual((utc(price.observed_at), price.price_time), (old, confirmed))
+            later = confirmed + timedelta(minutes=20)
+            capture({**board, "sequence": 11}, later)
+            self.assertEqual(store.board_markets(later)[0].price_time, confirmed)
+            with self.assertRaisesRegex(ValueError, "newer FanLine Wire board"):
+                capture(board, later + timedelta(minutes=2))
+            self.assertEqual(store.wire_board_status()["received"], later.isoformat())
+            suspended = later + timedelta(minutes=4)
+            capture({**board, "sequence": 12, "markets": [{**market, "status": "SUSPENDED"}]}, suspended)
+            self.assertEqual(store.board_markets(suspended), [])
+            self.assertEqual(store.board_markets(confirmed)[0].price_time, confirmed)
+
+    def test_wire_budget_and_provider_pause_survive_restart(self):
+        now = utc(NOW)
+        with TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "budget.sqlite")
+            store.save_nba_game(game(), [], [], now)
+            with patch("courtside.bookfeeds.datetime") as clock, patch("courtside.bookfeeds.read_board") as read:
+                clock.now.return_value = now
+                read.side_effect = FeedPaused("rate limited", now + timedelta(hours=1))
+                with self.assertRaises(FeedPaused):
+                    sync_fanline(store, purpose="slate")
+                clock.now.return_value = now + timedelta(minutes=2)
+                with self.assertRaisesRegex(ValueError, "waiting before retrying"):
+                    sync_fanline(Store(store.path), purpose="close")
+                read.assert_called_once()
+            self.assertEqual(store.wire_board_status(), {})
+            later = now + timedelta(hours=2)
+            with closing(store.connect()) as db, db:
+                db.execute("UPDATE metadata SET value=json_set(value,'$.count',70) WHERE key='wire_usage'")
+            with self.assertRaisesRegex(ValueError, "budget"):
+                reserve_request(store, later, "slate")
+            self.assertTrue(reserve_request(store, later, "close"))
+            self.assertFalse(reserve_request(store, later, "close"))
+            with self.assertRaisesRegex(ValueError, "just checked"):
+                reserve_request(store, later, "manual")
+            self.assertTrue(reserve_request(store, later + timedelta(minutes=1), "manual"))
+            self.assertTrue(reserve_request(store, later + timedelta(days=1), "slate"))
 
     def test_fanduel_never_uses_shared_quota_even_when_wire_fails(self):
         from datetime import date

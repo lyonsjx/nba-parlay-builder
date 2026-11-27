@@ -10,7 +10,7 @@ from unittest.mock import patch
 from test_core import NOW, POLICY, START, log, market, projection, quote
 
 from courtside.application import Application
-from courtside.domain import Leg, Scenario
+from courtside.domain import Leg, Scenario, utc
 from courtside.entry import record
 from courtside.injuries import parse_report
 from courtside.matchup_trial import empty_bins, zone_deltas
@@ -359,6 +359,25 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(set(mixed["scores"]), {fresh.id})
         self.assertEqual(mixed["saved_price_scores"], {m.id: saved})
         self.assertEqual(mixed["singles"], later.paper_card(save=False)["singles"])
+
+    def test_new_wire_board_requalifies_an_unchanged_line_on_the_research_shortlist(self):
+        from courtside.bookfeeds import SOURCE
+
+        offer = market(book="fanduel", source=SOURCE, line=0.5)
+        self.store.import_bundle({"schema_version": 1, "logs": [asdict(log(i)) for i in (1, 2, 3)]})
+        def board(stamp, version):
+            self.store.save_boards("fanduel", stamp, {"game-A": [asdict(offer)]}, started=stamp,
+                                   wire_version=(version, utc(offer.observed_at)))
+        board(NOW, 1)
+        when = "2026-11-21T18:20:00Z"
+        app = Application(self.store, when)
+        self.assertFalse(app.paper_card(save=False)["singles"])
+        board(when, 2)
+        card = app.paper_card(save=False, include_scores=True)
+        self.assertIn(offer.id, card["scores"])
+        self.assertEqual(card["singles"][0]["market"]["observed_at"], offer.observed_at)
+        self.assertEqual(utc(card["singles"][0]["market"]["confirmed_at"]), utc(when))
+        self.assertFalse(Application(self.store, "2026-11-21T18:36:00Z").paper_card(save=False)["singles"])
 
     def test_prices_and_exact_pair_can_be_entered_then_repriced(self):
         args = dict(

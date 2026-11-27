@@ -26,6 +26,7 @@ class TicketWatch:
         self.final_status = "Waiting for final boxes"
         self.availability_status = {}
         self.next_discovery = None
+        self.next_slate_check = None
 
     def start(self):
         self.guard = self.store.path.with_suffix(".ticket-watch.lock").open("a")
@@ -70,9 +71,7 @@ class TicketWatch:
                     "Ticket monitor %s: %s", action.__name__, type(error).__name__
                 )
                 if action == self.close_pass:
-                    self.capture_status = (
-                        "Capture unavailable; retrying during the pregame window"
-                    )
+                    self.capture_status = str(error) if isinstance(error, ValueError) else "FanLine Wire check failed"
                 elif action == self.availability_pass:
                     self.availability_status = {"warnings": ["NBA availability check failed"], "checked": datetime.now(UTC).isoformat()}
                 else:
@@ -95,11 +94,24 @@ class TicketWatch:
             for g, _, books in watched_games(self.store, now)
             if g["status"] == 1 and "fanduel" in books
         ]
-        if not any(timedelta(0) < delta <= CLOSE_WINDOW for delta in remaining):
-            return
-        if self.capture():
-            self.last_capture = now.isoformat()
+        if any(timedelta(0) < delta <= CLOSE_WINDOW for delta in remaining):
+            purpose = "close"
+        else:
+            if self.next_slate_check and now < self.next_slate_check:
+                return
+            self.next_slate_check = now + timedelta(minutes=1)
+            today = now.astimezone(TORONTO).date()
+            tips = (utc(g["startsAt"]) for _, _, g in self.store.nba_snapshots(now) if g["status"] == 1)
+            if not any(tip.astimezone(TORONTO).date() == today and now < tip <= now + timedelta(hours=8)
+                       for tip in tips):
+                self.capture_status = "Outside the pregame refresh window"
+                return
+            purpose = "slate"
+        result = self.capture(purpose=purpose)
+        if result:
+            self.last_capture = result.get("received", now.isoformat())
             self.capture_status = "Checked the pregame FanDuel board"
+            self.next_slate_check = now + timedelta(minutes=10)
 
     def final_pass(self, now):
         due = {}

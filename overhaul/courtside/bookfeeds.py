@@ -4,8 +4,10 @@ import json
 import os
 import re
 from collections import defaultdict
+from contextlib import closing
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from gzip import GzipFile
 from http.client import HTTPException
 from pathlib import Path
@@ -57,12 +59,17 @@ def read_board():
         headers={
             "X-API-Key": key,
             "Accept": "application/json",
+            "Cache-Control": "no-cache",
             "Accept-Encoding": "gzip",
             "User-Agent": "Courtside/1.0 (NBA odds research)",
         },
     )
     try:
         with urlopen(req, timeout=25) as response:
+            date = response.headers.get("Date")
+            if (int(response.headers.get("Age", 0)) > 60 or
+                    (date and abs((datetime.now(UTC) - parsedate_to_datetime(date)).total_seconds()) > 120)):
+                raise ValueError("FanLine Wire returned a cached board")
             stream = (
                 GzipFile(fileobj=response)
                 if response.headers.get("Content-Encoding") == "gzip"
@@ -73,6 +80,14 @@ def read_board():
             raise ValueError("FanLine Wire board exceeded the size limit")
         return json.loads(raw)
     except HTTPError as exc:
+        if exc.code in (401, 403, 429):
+            retry = exc.headers.get("Retry-After", "")
+            now = datetime.now(UTC)
+            try:
+                delay = int(retry) if retry.isdecimal() else (parsedate_to_datetime(retry) - now).total_seconds()
+            except (TypeError, ValueError, OverflowError):
+                delay = 3600
+            raise FeedPaused(f"FanLine Wire returned HTTP {exc.code}", now + timedelta(seconds=max(60, delay))) from None
         raise ValueError(f"FanLine Wire returned HTTP {exc.code}") from None
     except (OSError, EOFError, HTTPException, UnicodeError, json.JSONDecodeError):
         raise ValueError("FanLine Wire did not return a complete board") from None
@@ -233,7 +248,42 @@ def matched_wire_boards(data, games, received):
             yield game["id"], wire_rows(matched[0], game, received)
 
 
-def sync_fanline(store, day=None):
+class FeedPaused(ValueError):
+    def __init__(self, message, until):
+        super().__init__(message)
+        self.until = until
+
+
+def reserve_request(store, now, purpose):
+    # Count attempts before HTTP, including failures and requests made by the CLI.
+    limits = {"slate": 70, "close": 90, "manual": 95}
+    limit = limits[purpose]
+    with closing(store.connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT value FROM metadata WHERE key='wire_usage'").fetchone()
+        usage = json.loads(row[0]) if row else {}
+        day = now.date().isoformat()
+        count = usage.get("count", 0) if usage.get("day") == day else 0
+        if not row:
+            # Include successful captures made today by versions before the meter.
+            count, = db.execute("SELECT count(DISTINCT received) FROM boards "
+                                "WHERE book='fanduel' AND received>=? AND received<=?",
+                                (day, now.isoformat())).fetchone()
+        if count >= limit:
+            raise ValueError("FanLine Wire daily request budget reached for " + purpose)
+        if usage.get("retry_at") and now < utc(usage["retry_at"]):
+            raise ValueError("FanLine Wire is waiting before retrying")
+        gap = timedelta(minutes=10 if purpose == "slate" else 1)
+        if usage.get("attempt") and now - utc(usage["attempt"]) < gap:
+            if purpose != "manual":
+                return False
+            raise ValueError("FanDuel was just checked. Try again in a minute.")
+        usage = {"day": day, "count": count + 1, "attempt": now.isoformat()}
+        db.execute("INSERT OR REPLACE INTO metadata VALUES ('wire_usage',?)", (json.dumps(usage),))
+    return True
+
+
+def sync_fanline(store, day=None, *, purpose="manual"):
     if store.status()["data_kind"] != "observed":
         raise ValueError("Load an observed NBA slate before refreshing FanDuel")
     started = datetime.now(UTC)
@@ -252,7 +302,15 @@ def sync_fanline(store, day=None):
     games = upcoming(started)
     received = started
     if games:
-        data = read_board()
+        if not reserve_request(store, started, purpose):
+            return None
+        try:
+            data = read_board()
+        except FeedPaused as error:
+            with closing(store.connect()) as db, db:
+                db.execute("UPDATE metadata SET value=json_set(value,'$.retry_at',?) WHERE key='wire_usage'",
+                           (error.until.isoformat(),))
+            raise
         received = datetime.now(UTC)
         games = upcoming(received)
         for gid, rows in matched_wire_boards(data, games, received):
@@ -276,8 +334,11 @@ def sync_fanline(store, day=None):
         withdrawals = {
             gid: [] for gid, _ in previous.values() if gid not in boards
         }
+        clocks = (utc(m["updated_at"]) for m in data["markets"] if m.get("league") == "nba" and m.get("updated_at"))
+        newest = max((stamp for stamp in clocks if stamp <= received), default=None)
         store.save_boards(
-            "fanduel", received, {**withdrawals, **boards}, started=started, milestones=milestones
+            "fanduel", received, {**withdrawals, **boards}, started=started, milestones=milestones,
+            wire_version=(data["sequence"], newest)
         )
     return {
         "received": received.isoformat(),

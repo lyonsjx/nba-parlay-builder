@@ -46,7 +46,7 @@ def leg_view(leg: Leg, summary: dict) -> dict:
 def add_grid_score(scores, leg, summary, projection):
     market = leg.market
     score = scores.setdefault(market.id, {
-        "observed_at": market.observed_at, "line": market.line,
+        "observed_at": market.observed_at, "confirmed_at": market.confirmed_at, "line": market.line,
         "over_odds": market.over_odds, "under_odds": market.under_odds,
         "games": projection.evidence.get("games"),
     })
@@ -81,7 +81,7 @@ def research_partner(anchor, projection, markets, as_of, price_age, minimum_ev):
             if correlation is None or correlation <= 0:
                 continue
             joint = sum(a and b for a, b in zip(wins, hits)) / len(draws)
-            fresh = as_of - utc(market.observed_at) <= price_age
+            fresh = as_of - market.price_time <= price_age
             order = (not fresh, -correlation, -joint, other.key)
             if best_order is None or order < best_order:
                 best_order = order
@@ -119,11 +119,9 @@ def daily_card(
             forecast_map[key] = projection
     latest_markets = {}
     for market in markets:
-        if utc(market.observed_at) > now:
+        if market.price_time > now:
             continue
-        if market.id not in latest_markets or utc(market.observed_at) > utc(
-            latest_markets[market.id].observed_at
-        ):
+        if market.id not in latest_markets or market.price_time > latest_markets[market.id].price_time:
             latest_markets[market.id] = market
     price_age = timedelta(minutes=policy.maximum_price_age_minutes)
     projection_age = timedelta(minutes=policy.maximum_projection_age_minutes)
@@ -136,7 +134,7 @@ def daily_card(
         projection = forecast_map.get((market.game_id, market.player_id))
         if utc(market.starts_at) <= now:
             reason = "game_started"
-        elif now - utc(market.observed_at) > price_age:
+        elif now - market.price_time > price_age:
             reason = "stale_price"
         elif projection is None:
             reason = "missing_projection"

@@ -57,6 +57,9 @@ CREATE TABLE IF NOT EXISTS nba_shooting (
  received TEXT NOT NULL, source TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(day,season,phase,series,received)
 );
+CREATE TABLE IF NOT EXISTS fanduel_board_checks (
+ received TEXT PRIMARY KEY, sequence INTEGER NOT NULL, confirmed TEXT
+);
 CREATE TABLE IF NOT EXISTS fanduel_milestones (
  game_id TEXT NOT NULL, received TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(game_id, received)
@@ -158,10 +161,13 @@ class Store:
                     db, "logs", ("game_id", "player_id", "available_at"), values, counts
                 )
             for row in markets:
+                payload = asdict(row)
+                if payload.pop("confirmed_at", None) is not None:
+                    raise ValueError("Only a verified board can confirm a market")
                 values = (
                     row.id,
                     utc(row.observed_at).isoformat(),
-                    json.dumps(asdict(row), sort_keys=True),
+                    json.dumps(payload, sort_keys=True),
                 )
                 self._insert_immutable(db, "markets", ("id", "observed_at"), values, counts)
             for row in quotes:
@@ -270,19 +276,36 @@ class Store:
     def save_board(self, game_id, book, received, markets):
         self.save_boards(book, received, {game_id: markets})
 
-    def save_boards(self, book, received, boards, *, started=None, milestones=None):
+    def save_boards(self, book, received, boards, *, started=None, milestones=None, wire_version=None):
         received = utc(received).isoformat()
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             kind = db.execute("SELECT value FROM metadata WHERE key='data_kind'").fetchone()
             if not kind or kind[0] != "observed":
                 raise ValueError("Sync an observed NBA slate before adding a sportsbook board")
+            if wire_version is not None:
+                sequence, newest = wire_version
+                prior = db.execute("SELECT received,sequence,confirmed FROM fanduel_board_checks "
+                                   "ORDER BY received DESC LIMIT 1").fetchone()
+                if prior:
+                    last_seen, last_sequence, confirmed = prior
+                    replay = sequence < last_sequence and (newest is None or newest <= utc(last_seen))
+                    if utc(last_seen) >= utc(started) or replay:
+                        raise ValueError("A newer FanLine Wire board was already seen")
+                    # A repeated version may be a frozen upstream board.
+                    if sequence != last_sequence:
+                        confirmed = received
+                else:
+                    # On first contact the only upstream clock available is market activity.
+                    confirmed = newest.isoformat() if newest else None
+                db.execute("INSERT INTO fanduel_board_checks VALUES (?,?,?)", (received, sequence, confirmed))
             for game_id, markets in boards.items():
                 if started is not None and db.execute(
                     "SELECT 1 FROM boards WHERE game_id=? AND book=? AND received>=? LIMIT 1",
                     (game_id, book, utc(started).isoformat()),
                 ).fetchone():
                     raise ValueError("A newer sportsbook capture already exists")
+                markets = [{k: v for k, v in row.items() if k != "confirmed_at"} for row in markets]
                 self._insert_immutable(
                     db, "boards", ("game_id", "book", "received"),
                     (game_id, book, received, json.dumps(markets, sort_keys=True)), {"boards": 0},
@@ -302,22 +325,36 @@ class Store:
         with closing(self.connect()) as db:
             for game in games:
                 row = db.execute("""
-                    SELECT m.payload FROM fanduel_milestones m WHERE m.game_id=? AND m.received=(
+                    SELECT m.payload,c.confirmed FROM fanduel_milestones m
+                    LEFT JOIN fanduel_board_checks c USING(received) WHERE m.game_id=? AND m.received=(
                         SELECT max(received) FROM boards WHERE game_id=? AND book='fanduel'
                         AND received<=? AND received<?)
                     """, (game["id"], game["id"], cutoff, utc(game["startsAt"]).isoformat())).fetchone()
                 if row:
-                    rows.extend(r for r in json.loads(row[0]) if utc(r["starts_at"]) == utc(game["startsAt"]))
+                    rows.extend(self.confirmed_offer(r, row[1]) for r in json.loads(row[0])
+                                if utc(r["starts_at"]) == utc(game["startsAt"]))
         return rows
 
+    @staticmethod
+    def confirmed_offer(row, confirmed):
+        if confirmed and utc(confirmed) >= utc(row["observed_at"]):
+            return {**row, "confirmed_at": confirmed}
+        return row
+
+    def wire_board_status(self):
+        with closing(self.connect()) as db:
+            row = db.execute("SELECT received,confirmed FROM fanduel_board_checks ORDER BY received DESC LIMIT 1").fetchone()
+        return {"received": row[0], "confirmed": row[1]} if row else {}
+
     def board_markets(self, as_of):
-        query = """SELECT payload FROM boards JOIN
+        query = """SELECT payload,confirmed FROM boards JOIN
           (SELECT game_id,book,max(received) received FROM boards WHERE received<=?
-           GROUP BY game_id,book) USING(game_id,book,received)"""
+           GROUP BY game_id,book) USING(game_id,book,received)
+           LEFT JOIN fanduel_board_checks c ON book='fanduel' AND c.received=boards.received"""
         with closing(self.connect()) as db:
             return [
-                Market(**row)
-                for (blob,) in db.execute(query, (utc(as_of).isoformat(),))
+                Market(**self.confirmed_offer(row, confirmed))
+                for blob, confirmed in db.execute(query, (utc(as_of).isoformat(),))
                 for row in json.loads(blob)
             ]
 

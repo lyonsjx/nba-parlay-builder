@@ -67,25 +67,22 @@ def handler_for(store: Store, book=None, *, served_origin=None):
 
     refresh = Refresh(store, book)
     feed_lock = Lock()
-    next_feed_request = 0.0
     screen_locks = {path: Lock() for path in ("/api/screener", "/api/screener-model")}
     screen_cache = {}
 
-    def capture(*, manual=False):
-        nonlocal next_feed_request
+    def capture(*, purpose="manual"):
         if not feed_lock.acquire(blocking=False):
-            if manual:
+            if purpose == "manual":
                 raise ValueError("FanDuel refresh is already running")
             return None
         try:
-            if monotonic() < next_feed_request:
-                if manual:
-                    raise ValueError("FanDuel was just checked. Try again in a minute.")
-                return None
             if not fanline_key() or store.status()["data_kind"] != "observed":
                 raise ValueError("FanDuel refresh requires a configured observed workspace")
-            next_feed_request = monotonic() + 60
-            return sync_fanline(store)
+            result = sync_fanline(store, purpose=purpose)
+            if result and result["upcoming"]:
+                watcher.last_capture = result["received"]
+                watcher.capture_status = "Checked the pregame FanDuel board"
+            return result
         finally:
             feed_lock.release()
 
@@ -165,6 +162,11 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                 self.end_headers()
                 self.wfile.write(data)
                 return
+            if path == "/api/fanduel-status":
+                snapshot = store.wire_board_status()
+                self.respond({"last_check": snapshot.get("received"), "confirmed": snapshot.get("confirmed"),
+                              "message": watcher.capture_status, "running": watcher.running})
+                return
             if path == "/api/refresh":
                 self.respond(refresh.state())
                 return
@@ -239,7 +241,7 @@ def handler_for(store: Store, book=None, *, served_origin=None):
                     self.respond(refresh.start(), 202)
                 elif path == "/api/refresh-fanduel":
                     try:
-                        self.respond(capture(manual=True))
+                        self.respond(capture())
                     except ValueError as error:
                         msg = str(error)
                         self.respond({"error": msg}, 429 if "just checked" in msg else 409 if "already running" in msg else 400)

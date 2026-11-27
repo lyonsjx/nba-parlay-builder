@@ -20,7 +20,9 @@ const Screener = (() => {
     openedAt = 0;
   let historyStatus = "",
     modelStatus = "",
-    refreshMessage = "";
+    refreshMessage = "",
+    feedMessage = "",
+    checkingFeed = false;
   const size = 20;
   function graded(values, line, side) {
     if (line == null) return { hits: 0, n: 0, rate: null };
@@ -62,7 +64,7 @@ const Screener = (() => {
   function matchingScore(m) {
     const s = m && (model?.scores[m.id] || model?.saved_price_scores?.[m.id]);
     return s &&
-      s.observed_at === m.observed_at &&
+      s.observed_at === m.observed_at && s.confirmed_at === m.confirmed_at &&
       s.line === m.line &&
       s.over_odds === m.over_odds &&
       s.under_odds === m.under_odds
@@ -70,7 +72,7 @@ const Screener = (() => {
       : null;
   }
   function stalePrice(m) {
-    return m && Date.now() - Date.parse(m.observed_at) > (model?.price_age_minutes ?? 15) * 60000;
+    return m && Date.now() - Date.parse(m.confirmed_at || m.observed_at) > (model?.price_age_minutes ?? 15) * 60000;
   }
   function currentScore(m) {
     return m && !stalePrice(m) && model?.scores[m.id] && matchingScore(m);
@@ -150,7 +152,7 @@ const Screener = (() => {
     const modeled = filtered.filter(r => r.ev != null);
     const coverage = model ? modeled.length + " with model EV" : "";
     const saved = modeled.filter(r => stalePrice(r.m)).length;
-    el("status").textContent = [filtered.length + " props", coverage, saved && saved + " at saved prices", historyStatus, modelStatus, refreshMessage]
+    el("status").textContent = [filtered.length + " props", coverage, saved && saved + " at saved prices", historyStatus, modelStatus, feedMessage, refreshMessage]
       .filter(Boolean)
       .join(" · ");
     renderPicks();
@@ -171,10 +173,10 @@ const Screener = (() => {
       : "—";
     const result = (x) => (x.n ? percent(x.rate) + " <small>" + x.hits + "/" + x.n + "</small>" : "—");
     const stale = stalePrice(m);
-    const priceTime = stale ? new Date(m.observed_at).toLocaleString("en-US", {
+    const priceTime = stale ? new Date(m.confirmed_at || m.observed_at).toLocaleString("en-US", {
       month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Toronto",
     }) + " ET" : "";
-    const savedNote = stale ? `<small title="FanDuel last updated this price ${safe(priceTime)}">Recheck price</small>` : "";
+    const savedNote = stale ? `<small title="FanDuel price last verified ${safe(priceTime)}">Recheck price</small>` : "";
     const reason = !price && m && model && (model.unavailable?.[m.id] ||
       (model.scores[m.id] || model.saved_price_scores?.[m.id] ? "Price changed" : "No projection"));
     const posLabel = (p.position || "")
@@ -248,18 +250,21 @@ const Screener = (() => {
         ? "No singles currently qualify at a fresh FanDuel price."
         : "No fresh FanDuel prices with eligible projections. Refresh odds to check the board.");
   }
-  async function open(s) {
+  async function open(s, background = false) {
     if (board === s && Date.now() - openedAt < 60000) {
       render();
       return;
     }
+    const retain = background && board?.slate_date === s.slate_date;
     board = s;
     openedAt = Date.now();
     const token = openedAt;
-    history = null;
-    model = null;
-    page = 0;
-    historyStatus = "Loading game logs";
+    if (!retain) {
+      history = null;
+      model = null;
+      page = 0;
+      historyStatus = "Loading game logs";
+    }
     modelStatus = "Calculating projections";
     baseRows();
     const game = el("game").value;
@@ -276,6 +281,7 @@ const Screener = (() => {
       ["/api/screener", false],
       ["/api/screener-model", true],
     ]) {
+      if (retain && !isModel && history) continue;
       request(path, undefined, 120000)
         .then((data) => {
           if (token !== openedAt) return;
@@ -417,8 +423,38 @@ const Screener = (() => {
       el("refresh").disabled = false;
     }
   };
-  setInterval(() => {
-    if (board && !document.hidden && !document.getElementById("screener").hidden) render();
-  }, 30000);
+  async function checkBoard() {
+    if (!board || document.hidden || document.getElementById("screener").hidden || checkingFeed) return;
+    render();
+    if (!board.fanline_enabled) return;
+    checkingFeed = true;
+    const token = openedAt;
+    try {
+      const feed = await request("/api/fanduel-status");
+      if (token !== openedAt) return;
+      feedMessage = feed.last_check ? "FanDuel checked " + new Date(feed.last_check).toLocaleTimeString(
+        "en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/Toronto"}) + " ET" : "";
+      if (feed.confirmed && Date.parse(feed.last_check) - Date.parse(feed.confirmed) > 900000)
+        feedMessage += " · No recent feed update";
+      if (feed.message && !["Checked the pregame FanDuel board", "Waiting for tracked games"].includes(feed.message))
+        feedMessage = [feedMessage, feed.message].filter(Boolean).join(" · ");
+      const today = new Date().toLocaleDateString("en-CA", {timeZone: "America/Toronto"});
+      if (Date.parse(feed.last_check) > Math.max(Date.parse(board.as_of), Date.parse(model?.as_of || board.as_of)) ||
+          today !== board.slate_date || (modelStatus === "Model unavailable")) {
+        const next = await request("/api/state", undefined, 30000);
+        if (token === openedAt) {
+          state = next;
+          open(next, true);
+        }
+      } else render();
+    } catch {
+      feedMessage = "Automatic refresh status unavailable";
+      render();
+    } finally {
+      checkingFeed = false;
+    }
+  }
+  setInterval(checkBoard, 30000);
+  document.addEventListener("visibilitychange", checkBoard);
   return { open };
 })();

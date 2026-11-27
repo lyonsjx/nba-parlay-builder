@@ -170,9 +170,9 @@ const PropView = (() => {
         <span class="pv-prices"><span>O <b class="pv-over">${over}</b></span>${under ? `<span>U <b class="pv-under">${under}</b></span>` : `<span>${market.threshold}+ milestone</span>`}</span>`;
       description = `${book}, ${line} ${props[stat]}, Over ${over}` +
         (under ? `, Under ${under}` : ` (${market.threshold}+ ${props[stat]})`);
-      const saved = player.pregame_closed || Date.now() - Date.parse(market.observed_at) > 900000;
+      const saved = player.pregame_closed || Date.now() - Date.parse(market.confirmed_at || market.observed_at) > 900000;
       if (saved) {
-        const time = new Date(market.observed_at).toLocaleTimeString("en-US", {
+        const time = new Date(market.confirmed_at || market.observed_at).toLocaleTimeString("en-US", {
           timeZone: "America/Toronto", hour: "numeric", minute: "2-digit",
         });
         get("pv-quote-note").textContent = `${player.pregame_closed ? "Saved pregame" : "Saved"} · ${time} ET`;

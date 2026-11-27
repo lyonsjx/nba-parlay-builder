@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import timedelta
 from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
@@ -232,16 +233,20 @@ class TrackerTests(unittest.TestCase):
                 report(self.store, FINAL)["summary"]["count"], int(status == "auto")
             )
 
-    def test_only_tracked_fanduel_games_trigger_automatic_capture(self):
+    def test_automatic_slate_capture_without_tickets_and_priority_close_window(self):
         fetch = Mock(return_value={"markets": 1})
         watcher = TicketWatch(self.store, fetch)
         with patch("courtside.ticket_watch.fanline_key", return_value="fixture"):
-            watcher.close_pass(utc(CLOSE))
-            record(self.store, self.ticket, NOW)
+            watcher.close_pass(utc(NOW) - timedelta(hours=6))
+            fetch.assert_not_called()
             watcher.close_pass(utc(NOW))
+            watcher.close_pass(utc(NOW) + timedelta(minutes=9))
+            fetch.assert_called_once_with(purpose="slate")
+            watcher.close_pass(utc(NOW) + timedelta(minutes=10))
+            record(self.store, self.ticket, NOW)
             watcher.close_pass(utc(CLOSE))
             watcher.close_pass(utc(START))
-        fetch.assert_called_once()
+        self.assertEqual([c.kwargs["purpose"] for c in fetch.call_args_list], ["slate", "slate", "close"])
         self.assertTrue(watcher.last_capture)
 
     def test_monitor_reconciles_only_verified_final_boxes(self):

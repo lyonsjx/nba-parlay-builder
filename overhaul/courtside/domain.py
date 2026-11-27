@@ -47,6 +47,11 @@ class Market:
     observed_at: str
     starts_at: str
     source: str
+    confirmed_at: str | None = None
+
+    @property
+    def price_time(self):
+        return utc(self.confirmed_at or self.observed_at)
 
     def __post_init__(self):
         if self.stat not in STATS and self.stat not in COMBOS:
@@ -60,7 +65,8 @@ class Market:
         for value in (self.over_odds, self.under_odds):
             if finite(value, "decimal odds", 1) <= 1:
                 raise ValueError("Decimal odds must exceed one")
-        utc(self.observed_at)
+        if self.price_time < utc(self.observed_at) or (self.confirmed_at and self.price_time >= utc(self.starts_at)):
+            raise ValueError("Invalid pregame price confirmation")
         utc(self.starts_at)
 
     def odds(self, side: Side) -> float:
